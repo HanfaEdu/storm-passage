@@ -4,6 +4,10 @@
 
 Pilot a small boat through a storm at sea in this 3D browser game. Watch for whales and drifting jellyfish beneath the waves. A flash of lightning might reveal the ruins far below.
 
+## Preview
+
+https://github.com/user-attachments/assets/34fef485-d919-4ff1-ad47-4452a3c3f353
+
 [![A small boat crossing rough seas as lightning strikes in the distance](docs/storm-horizon.jpg)](https://storm-passage.pages.dev/)
 
 ## Controls
