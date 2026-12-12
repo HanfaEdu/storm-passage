@@ -1,0 +1,24 @@
+# Storm Passage
+
+[**Play in your browser**](https://storm-passage.pages.dev/) · [Play without lightning flashes](https://storm-passage.pages.dev/?lightning=off)
+
+Pilot a small boat through a storm at sea in this 3D browser game. Watch for whales and drifting jellyfish beneath the waves. A flash of lightning might reveal the ruins far below.
+
+[![A small boat crossing rough seas as lightning strikes in the distance](src/cover.jpg)](https://storm-passage.pages.dev/)
+
+## Controls
+
+- **Desktop** — Use WASD or the arrow keys to steer and control speed. Drag to look around and scroll to zoom.
+- **Mobile** — Use the left joystick to steer and control speed. Swipe to look around and slide along the right edge to zoom.
+- **Rare encounters** — Open **Settings → Rare encounters** in the top-left corner or press **E** to toggle whales, jellyfish, underwater ruins, and rogue waves together.
+
+## Run locally
+
+Use Node.js 24 and a browser that supports WebGL 2.
+
+```sh
+npm ci
+npm run dev
+```
+
+Use `npm test` to run the test suite. For offline play, run `npm run build` and open `dist/index.html` in your browser.
