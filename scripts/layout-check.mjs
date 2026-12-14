@@ -113,6 +113,15 @@ for (const size of sizes) {
     failures.push(...problems(result, `${size.name} ${label}`))
     if (shot) await page.screenshot({ path: resolve(root, `scratch/layout-${size.name}-${shot}.png`) })
   }
+  // Click only when needed, so a check never silently tests the wrong state.
+  const panel = async (open) => {
+    const now = (await page.getAttribute('#settings-button', 'aria-expanded')) === 'true'
+    if (now !== open) await page.click('#settings-button')
+    await page.waitForFunction(
+      (want) => document.getElementById('settings-panel').hidden === !want,
+      open,
+    )
+  }
   const query = '?debug=1&lightning=off&lang=id' + (size.touch ? '&controls=touch' : '')
 
   // 1. Worst case with the game running: three long toasts, then rapid toggles.
@@ -127,12 +136,13 @@ for (const size of sizes) {
   )
   await check('warn toast with action')
   for (let i = 0; i < 5; i++) await page.click('#settings-button')
+  await panel(true) // five clicks end open; make that explicit
   await page.keyboard.press('KeyM')
   await page.keyboard.press('KeyL')
   await page.keyboard.press('KeyE')
   await page.keyboard.press('KeyM')
-  await check('after rapid clicks and keys')
-  await page.click('#settings-button')
+  await check('settings open after rapid clicks and keys')
+  await panel(true)
   await page.evaluate((text) => window.stormPassage.toast.push({ text }), longText)
   for (const wait of [0, 200, 600]) {
     await page.waitForTimeout(wait)
@@ -145,12 +155,12 @@ for (const size of sizes) {
   await page.click('#quality-later')
   await page.click('#quality [data-value="low"]')
   await page.click('#fps-switch')
-  await page.click('#settings-button')
+  await panel(false)
   await page.waitForTimeout(700)
   await check('settings closed, fps shown', 'after-close')
-  await page.click('#settings-button')
+  await panel(true)
   await page.click('#fps-switch')
-  await page.click('#settings-button')
+  await panel(false)
 
   // 2. Help dialog: opens on H, and never as a toast.
   await page.keyboard.press('KeyH')
