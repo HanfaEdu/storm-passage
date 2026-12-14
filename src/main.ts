@@ -13,8 +13,15 @@ import { Chase } from './simulation/camera.ts'
 import { Controls, initialEncounters } from './simulation/controls.ts'
 import { Encounters } from './simulation/encounters.ts'
 import { Vessel } from './simulation/vessel.ts'
+import './ui/hud.css'
+import { needsOnboarding, runOnboarding } from './ui/help.ts'
+import { applyStrings, initLang } from './ui/strings.ts'
+import { toast } from './ui/toast.ts'
 
 declare function loadingProgress(percent: number): void
+const options = new URLSearchParams(location.search)
+initLang(options)
+applyStrings()
 const loading = document.getElementById('loading')!
 const meter = document.getElementById('progress')!
 meter.dataset.started = 'true'
@@ -30,7 +37,7 @@ function showError(error: unknown) {
 }
 
 function reveal() {
-  document.getElementById('settings')!.hidden = false
+  document.getElementById('zone-tl')!.hidden = false
   loading.classList.add('ready')
   loading.setAttribute('aria-hidden', 'true')
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) loading.remove()
@@ -57,7 +64,6 @@ async function launch() {
   const vessel = new Vessel()
   const boat = makeBoat(world)
   const spray = new Spray(world, compact)
-  const options = new URLSearchParams(location.search)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const flashes = !reduced && options.get('lightning') !== 'off'
   const seed = crypto.getRandomValues(new Uint32Array(1))[0]
@@ -67,6 +73,8 @@ async function launch() {
   const post = new Lens(renderer, world, hdr)
   const controls = new Controls(canvas, camera, sound, storm, events.enabled)
   const scene = new Scene()
+  // Test hook for scripts/layout-check.mjs; inert unless the URL asks for it.
+  if (options.get('debug') === '1') Object.assign(window, { stormPassage: { toast } })
   scene.add(makeSky(world), ocean.mesh, boat.group, spray.group, storm.mesh, rain(world, compact))
   function resize() {
     const w = Math.max(1, innerWidth),
@@ -147,6 +155,7 @@ async function launch() {
     try {
       tick(ms)
       reveal()
+      if (controls.touchActive && needsOnboarding(options)) runOnboarding(() => canvas.focus())
     } catch (error) {
       showError(error)
     }

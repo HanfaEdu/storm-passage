@@ -62,7 +62,15 @@ export default defineConfig({
         const main = Object.values(files).find((file) => file.type === 'chunk' && file.isEntry)
         if (!main || main.type !== 'chunk') this.error('Missing game code')
         const code = main.code.replace(/<\/script/gi, '<\\/script')
-        const source = String(html.source)
+        let source = String(html.source)
+        // The offline game is one file, so the HUD stylesheet is embedded too.
+        for (const [name, file] of Object.entries(files)) {
+          if (file.type !== 'asset' || !name.endsWith('.css')) continue
+          const link = new RegExp('<link rel="stylesheet"[^>]* href="[^"]*' + file.fileName.split('/').pop() + '">')
+          if (!link.test(source)) this.error('Stylesheet is not linked from the page')
+          source = source.replace(link, () => '<style>' + String(file.source).trim() + '</style>')
+          delete files[name]
+        }
         const shell = source.replace(/<script type="module"[^>]* src="[^"]+"><\/script>/, '')
         if (shell === source || !shell.includes('</body>') || !textures.size)
           this.error('Cannot embed the scene')

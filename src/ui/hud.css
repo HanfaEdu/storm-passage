@@ -1,0 +1,535 @@
+:root {
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --gap: 12px;
+  --btn: 44px; /* minimum touch target */
+  --top-bar: calc(var(--safe-t) + var(--gap) + var(--btn)); /* bottom edge of the top button row */
+  --panel-bg: #071624e6;
+  --line: #bddfff38;
+  --accent: #ffbc74;
+  --ok: #3fd0a4;
+  --warn: #ff8a5c;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  outline: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+canvas:active {
+  cursor: grabbing;
+}
+canvas.idle {
+  cursor: none;
+}
+
+/* ── HUD frame ───────────────────────────────────────────────────────────
+   One fixed layer; every control lives in a named zone so nothing overlaps.
+   top-left   buttons: settings, help            (#zone-tl)
+   top-right  reserved for camera and radar      (phase 5)
+   top-centre toasts, directly under the button row (#toasts)
+   bottom     joystick (left), zoom slider (right), reserved speedometer between */
+#hud {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#hud > * {
+  pointer-events: auto;
+}
+#hud :focus-visible,
+#coach :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+#settings {
+  position: relative;
+}
+#zone-tl {
+  position: absolute;
+  top: calc(var(--safe-t) + var(--gap));
+  left: calc(var(--safe-l) + var(--gap));
+  display: flex;
+  gap: 8px;
+}
+.hud-button {
+  display: grid;
+  place-items: center;
+  width: var(--btn);
+  height: var(--btn);
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  color: #ffffffe0;
+  background: #0613213d;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.hud-button svg {
+  filter: drop-shadow(0 1px 2px #020912cf);
+}
+.hud-button:is(:hover, [aria-expanded='true']) {
+  color: white;
+  background: #081523b3;
+  border-color: #ffffff38;
+}
+
+/* ── Settings panel ── */
+#settings-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(334px, calc(100vw - 2 * var(--gap) - var(--safe-l) - var(--safe-r)));
+  border-radius: 18px;
+  background: var(--panel-bg);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 32px #0109114d;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+#settings-panel label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 17px 18px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#settings-panel small {
+  display: block;
+  margin-top: 4px;
+  color: #c1d0dc;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+#encounters {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  margin: 0;
+  width: 46px;
+  height: 28px;
+  padding: 3px;
+  border-radius: 16px;
+  background: #5b6a78;
+  cursor: pointer;
+}
+#encounters::before {
+  content: '';
+  display: block;
+  width: 22px;
+  height: 22px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #02111e66;
+}
+#encounters:checked {
+  background: #19888f;
+}
+#encounters:checked::before {
+  transform: translateX(18px);
+}
+
+/* ── Toasts ──
+   Centred under the top button row and never wider than the gap between the
+   left and right button columns, so they cannot reach the buttons above or the
+   joystick and zoom slider below. */
+#toasts {
+  position: absolute;
+  top: calc(var(--top-bar) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(420px, calc(100vw - 2 * (var(--btn) + 2 * var(--gap)) - var(--safe-l) - var(--safe-r)));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  transition: opacity 0.16s;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  padding: 10px 17px;
+  border-radius: 8px;
+  background: #030c14d9;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+  border-left: 3px solid transparent;
+}
+.toast[data-kind='ok'] {
+  border-left-color: var(--ok);
+}
+.toast[data-kind='warn'] {
+  border-left-color: var(--warn);
+}
+.toast button {
+  flex: none;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid #cfdcef80;
+  border-radius: 6px;
+  background: #ffffff14;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+#hud.modal-open #toasts {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: toast-in 0.16s ease-out;
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  #encounters::before {
+    transition: transform 0.16s;
+  }
+  #encounters {
+    transition: background-color 0.16s;
+  }
+}
+
+/* ── Help dialog and touch onboarding ── */
+#help,
+#coach {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--safe-t) + var(--gap)) calc(var(--safe-r) + var(--gap))
+    calc(var(--safe-b) + var(--gap)) calc(var(--safe-l) + var(--gap));
+  background: #02091799;
+  pointer-events: auto;
+}
+#help[hidden],
+#coach[hidden] {
+  display: none;
+}
+:is(#help, #coach) .card {
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--panel-bg);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 32px #0109114d;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+/* On a phone the touch gestures matter most, so they come before the key list. */
+@media (pointer: coarse) {
+  #help .card {
+    display: flex;
+    flex-direction: column;
+  }
+  #help .card > header {
+    order: -2;
+  }
+  #help .card > section:last-child {
+    order: -1;
+  }
+}
+#help header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#help h2,
+#coach h2 {
+  margin: 0;
+  font-size: 20px;
+}
+#help h3 {
+  margin: 18px 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #c1d0dc;
+}
+#help dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 6px 22px;
+  margin: 0;
+}
+#help dl div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+}
+#help dt {
+  flex: none;
+  min-width: 64px;
+}
+#help dd {
+  margin: 0;
+  font-size: 14px;
+}
+#help kbd {
+  display: inline-block;
+  min-width: 26px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid #ffffff40;
+  background: #ffffff14;
+  font: 600 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-align: center;
+}
+#help .gestures {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#help .gestures li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+}
+#help .art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--accent);
+}
+#help .art svg {
+  width: 100%;
+  height: 100%;
+}
+#help .icon {
+  display: grid;
+  place-items: center;
+  width: var(--btn);
+  height: var(--btn);
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff14;
+  color: inherit;
+  cursor: pointer;
+}
+
+#coach {
+  place-items: end center;
+  padding-bottom: calc(var(--safe-b) + 28vh);
+}
+#coach .step {
+  margin: 0 0 4px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #c1d0dc;
+}
+#coach .card p:not(.step) {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+#coach .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+#coach button {
+  min-height: var(--btn);
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 1px solid #cfdcef80;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#coach button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #1a1206;
+}
+#coach .quiet {
+  border-color: transparent;
+}
+#coach .ring {
+  position: fixed;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  border: 2px dashed var(--accent);
+  border-radius: 24px;
+  pointer-events: none;
+}
+#coach .ring[hidden] {
+  display: none;
+}
+
+/* ── Touch controls ── */
+#touch {
+  --edge: max(18px, calc(4.5dvh + env(safe-area-inset-bottom)));
+  --size: clamp(94px, 25vmin, 112px);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#stick,
+#zoom {
+  position: fixed;
+  bottom: var(--edge);
+  touch-action: none;
+  opacity: 0.78;
+  transition: opacity 0.14s ease-out;
+}
+#stick.live,
+#zoom:has(.live, :active, :focus-visible) {
+  opacity: 1;
+}
+#stick {
+  bottom: calc(var(--edge) + 12px);
+  left: max(clamp(24px, 5.8vw, 62px), calc(env(safe-area-inset-left) + 10px));
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1px #ffffff99,
+    0 0 5px #06142340;
+  background: #04162738;
+  cursor: grab;
+}
+#stick::after {
+  content: '';
+  position: absolute;
+  inset: 35%;
+  border-radius: 50%;
+  background: #f5fbffbf;
+  box-shadow: 0 1px 6px #06142366;
+  transform: translate(var(--x, 0px), var(--y, 0px));
+  transition: transform 0.13s ease-out;
+}
+#stick.live::after {
+  background: #f5fbffed;
+  transition: none;
+}
+#zoom {
+  right: 0;
+  width: max(56px, calc(36px + env(safe-area-inset-right)));
+  color: white;
+  filter: drop-shadow(0 1px 1.5px #020b15e6);
+}
+#zoom button {
+  display: grid;
+  justify-items: end;
+  align-items: center;
+  width: 100%;
+  height: 44px;
+  padding: 0 9px 0 0;
+  border: 0;
+  appearance: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#zoom svg {
+  width: 13px;
+  height: 13px;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+#slider {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: clamp(108px, 36vmin, 168px);
+  cursor: ns-resize;
+  touch-action: none;
+}
+#slider i {
+  height: 1px;
+  width: 7px;
+  background: #ffffff9e;
+  pointer-events: none;
+}
+#slider i:nth-child(3n + 1) {
+  width: 12px;
+}
+#slider i:nth-child(6n + 1) {
+  width: 19px;
+  background: #ffffffeb;
+}
+#slider::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: var(--zoom);
+  transform: translateY(50%);
+  width: 34px;
+  height: 3px;
+  border-radius: 2px 0 0 2px;
+  background: currentColor;
+  box-shadow: 0 0 3px #08172880;
+}
+#zoom :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+@media (max-height: 340px) {
+  #zoom {
+    bottom: max(4px, env(safe-area-inset-bottom));
+  }
+  #slider {
+    height: 96px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #stick,
+  #stick::after,
+  #zoom,
+  #toasts {
+    transition: none;
+  }
+}

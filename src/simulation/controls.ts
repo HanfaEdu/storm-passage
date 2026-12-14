@@ -4,23 +4,12 @@ import type { Chase } from './camera.ts'
 import type { Helm } from './vessel.ts'
 import type { StormAudio } from '../atmosphere/audio.ts'
 import type { Lightning } from '../atmosphere/lightning.ts'
+import { Help } from '../ui/help.ts'
+import { setModal } from '../ui/layout.ts'
+import { t } from '../ui/strings.ts'
+import { notify, toast } from '../ui/toast.ts'
 
-let messageTimer = 0
-export function notify(text: string, duration = 1800) {
-  const notice = document.getElementById('notice')!
-  clearTimeout(messageTimer)
-  notice.innerText = text
-  notice.classList.toggle('visible', Boolean(text))
-  if (duration) messageTimer = window.setTimeout(() => notice.classList.remove('visible'), duration)
-}
-
-const instructions = [
-  'W Accelerate · S Slow down or reverse · A / D Steer',
-  'Drag to look around · Scroll to zoom · R Reset view',
-  'Double-click for free look · Esc Release mouse',
-  'Space Pause · M Sound · L Lightning',
-  'E Rare encounters · F Fullscreen · H Close help',
-].join('\n')
+export { notify }
 const encountersKey = 'storm-passage.encounters'
 
 export function initialEncounters(options: URLSearchParams) {
@@ -57,9 +46,9 @@ export class Controls {
   private readonly keys = new Set<string>()
   private readonly fingers = new Map<number, Pointer>()
   private readonly touch?: ReturnType<typeof touchControls>
+  private readonly help: Help
   private hidden = false
   private stopped = false
-  private help = false
   private drawUntil = 0
   private lastCursor = 0
 
@@ -67,6 +56,11 @@ export class Controls {
 
   get encounters() {
     return this.encounterSwitch.checked
+  }
+
+  /** True when the on-screen joystick and zoom slider are in use. */
+  get touchActive() {
+    return Boolean(this.touch)
   }
 
   constructor(
@@ -85,9 +79,12 @@ export class Controls {
     const settings = document.getElementById('settings')!
     const button = document.getElementById('settings-button')!
     const panel = document.getElementById('settings-panel')!
+    this.help = new Help(canvas, document.getElementById('help-button')!)
     const showSettings = (open: boolean) => {
+      if (open) this.help.toggle(false)
       panel.hidden = !open
       button.setAttribute('aria-expanded', String(open))
+      setModal('settings', open)
     }
     button.addEventListener('click', () => {
       showSettings(panel.hidden)
@@ -102,7 +99,7 @@ export class Controls {
     const changed = () => {
       saveEncounters(this.encounters)
       wake()
-      if (panel.hidden) notify(this.encounters ? 'Rare encounters on' : 'Rare encounters off')
+      if (panel.hidden) notify(t(this.encounters ? 'encounters.on' : 'encounters.off'))
     }
     this.encounterSwitch.addEventListener('change', changed)
     wake()
@@ -133,6 +130,12 @@ export class Controls {
       if (event.ctrlKey || event.metaKey || event.altKey) return
       const key = event.code
       if (key === 'Space' && settings.contains(event.target as Node)) return
+      // The help dialog handles its own keys; the boat ignores the keyboard meanwhile.
+      if (this.help.isOpen) {
+        if (key !== 'Tab') event.preventDefault()
+        if (key === 'KeyH' || key === 'Escape') this.help.toggle(false)
+        return
+      }
       if (key === 'Escape' && !panel.hidden) {
         showSettings(false)
         canvas.focus({ preventScroll: true })
@@ -164,41 +167,38 @@ export class Controls {
       if (event.repeat) return
       wake()
       if (key !== 'KeyM' && key !== 'Escape' && key !== 'KeyE') sound.unlock()
-      if (key !== 'KeyH') {
-        if (this.help) notify('')
-        this.help = false
-      }
       switch (key) {
         case 'KeyE':
           this.encounterSwitch.checked = !this.encounters
           changed()
           break
         case 'KeyH':
-          this.help = !this.help
-          notify(this.help ? instructions : '', 0)
+          showSettings(false)
+          this.help.toggle(true)
           break
         case 'KeyF':
           if (document.fullscreenElement) void document.exitFullscreen()
           else if (document.fullscreenEnabled)
             void document.documentElement
               .requestFullscreen()
-              .catch(() => notify('Fullscreen is unavailable.'))
-          else notify('Use your browser’s fullscreen mode.')
+              .catch(() => notify(t('fullscreen.unavailable')))
+          else notify(t('fullscreen.browser'))
           break
         case 'KeyR':
           resetCamera()
           break
         case 'KeyM':
-          notify(sound.toggle() ? 'Sound on' : 'Sound off')
+          notify(t(sound.toggle() ? 'sound.on' : 'sound.off'))
           break
         case 'KeyL':
           storm.enabled = !storm.enabled
-          notify(storm.enabled ? 'Lightning on' : 'Lightning off')
+          notify(t(storm.enabled ? 'lightning.on' : 'lightning.off'))
           break
         case 'Space':
           this.stopped = !this.stopped
           sound.pause(this.paused)
-          notify(this.stopped ? 'Paused · Press Space to resume' : '')
+          if (this.stopped) toast.push({ id: 'pause', text: t('paused'), duration: 0 })
+          else toast.dismiss('pause')
           break
       }
     })
