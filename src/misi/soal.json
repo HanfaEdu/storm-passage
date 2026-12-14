@@ -1,0 +1,23 @@
+[
+  {
+    "id": "belok-kanan",
+    "tanya": "Kapal menghadap Utara, lalu belok ke kanan seperempat putaran (90°). Sekarang kapal menghadap ke mana?",
+    "pilihan": ["Barat", "Timur", "Selatan"],
+    "benar": 1,
+    "petunjuk": "Bayangkan peta: Utara di atas. Arah mana yang ada di sebelah kanan?"
+  },
+  {
+    "id": "barat-daya",
+    "tanya": "Arah yang berada tepat di antara Selatan dan Barat disebut ...",
+    "pilihan": ["Tenggara", "Barat Laut", "Barat Daya"],
+    "benar": 2,
+    "petunjuk": "Namanya diawali dengan salah satu dari dua arah itu."
+  },
+  {
+    "id": "matahari",
+    "tanya": "Pagi hari nakhoda melihat matahari terbit tepat di sebelah kanannya. Ke mana kapal menghadap?",
+    "pilihan": ["Utara", "Selatan", "Barat"],
+    "benar": 0,
+    "petunjuk": "Matahari terbit di Timur. Kalau Timur ada di kanan, apa yang ada di depan?"
+  }
+]

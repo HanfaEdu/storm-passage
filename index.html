@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#07101b" />
     <meta name="color-scheme" content="dark" />
-    <title>Storm Passage</title>
+    <title>Ekspedisi Laut Badai</title>
     <link rel="icon" href="data:," />
     <style>
       * {
@@ -399,20 +399,20 @@
   </head>
   <body>
     <section id="loading" aria-labelledby="title">
-      <h1 id="title">Storm <span>Passage</span></h1>
+      <h1 id="title">Ekspedisi <span>Laut Badai</span></h1>
       <div id="readout">
         <div
           id="progress"
           role="progressbar"
-          aria-label="Loading Storm Passage"
+          aria-label="Memuat Ekspedisi Laut Badai"
           aria-valuenow="0"
           hidden
         >
-          Loading
+          Memuat
         </div>
         <div id="failure" role="alert"></div>
-        <button id="retry" type="button" hidden>Try again</button>
-        <noscript>Enable JavaScript to play Storm Passage.</noscript>
+        <button id="retry" type="button" hidden>Coba lagi</button>
+        <noscript>Aktifkan JavaScript untuk bermain.</noscript>
       </div>
       <script>
         const meter = document.getElementById('progress')
@@ -427,7 +427,7 @@
           if (!meter.dataset.started) {
             meter.hidden = true
             document.getElementById('failure').textContent =
-              'The game could not finish loading. Check your connection and try again.'
+              'Game gagal dimuat. Periksa sambungan internet, lalu coba lagi.'
             retry.hidden = false
           }
         })
@@ -437,10 +437,10 @@
     <canvas
       tabindex="0"
       role="application"
-      aria-label="Storm Passage. W to accelerate, S to slow down or reverse, A and D to steer. Drag to look around, scroll to zoom. Space to pause, M for sound, L for lightning, E for rare encounters, H for help."
+      aria-label="Ekspedisi Laut Badai. W maju, S lambat atau mundur, A dan D belok. Geser untuk melihat sekeliling. Spasi jeda, M suara, L petir, H bantuan."
     ></canvas>
     <div id="settings" hidden>
-      <button type="button" id="settings-button" aria-label="Settings" title="Settings"
+      <button type="button" id="settings-button" aria-label="Pengaturan" title="Pengaturan"
         aria-expanded="false" aria-controls="settings-panel">
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"
           fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
@@ -452,8 +452,8 @@
       <div id="settings-panel" hidden>
         <label>
           <span>
-            <span id="encounters-title">Rare encounters</span>
-            <small id="encounters-detail">Whales, jellyfish, ruins &amp; rogue waves</small>
+            <span id="encounters-title">Penampakan langka</span>
+            <small id="encounters-detail">Paus, ubur-ubur, reruntuhan &amp; ombak raksasa</small>
           </span>
           <input type="checkbox" role="switch" id="encounters" aria-labelledby="encounters-title"
             aria-describedby="encounters-detail" aria-keyshortcuts="E" autocomplete="off" />
@@ -464,22 +464,22 @@
       <div
         id="stick"
         role="group"
-        aria-label="Joystick. Move up or down to control speed and left or right to steer."
+        aria-label="Tuas kemudi. Atas-bawah mengatur laju, kiri-kanan untuk belok."
       ></div>
-      <div id="zoom" role="group" aria-label="Camera distance">
-        <button type="button" aria-label="Zoom in">
+      <div id="zoom" role="group" aria-label="Jarak kamera">
+        <button type="button" aria-label="Perbesar">
           <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 8h12M8 2v12" /></svg>
         </button>
         <div
           id="slider"
           role="slider"
-          aria-label="Zoom level"
+          aria-label="Tingkat zoom"
           tabindex="0"
           aria-orientation="vertical"
           aria-valuemin="0"
           aria-valuemax="100"
         ></div>
-        <button type="button" aria-label="Zoom out">
+        <button type="button" aria-label="Perkecil">
           <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 8h12" /></svg>
         </button>
       </div>

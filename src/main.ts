@@ -2,6 +2,7 @@ import { Scene, WebGLRenderer } from 'three'
 import { StormAudio } from './atmosphere/audio.ts'
 import { Lightning } from './atmosphere/lightning.ts'
 import { rain } from './atmosphere/rain.ts'
+import { buatMisi } from './misi/alur.ts'
 import { makeSky } from './atmosphere/sky.ts'
 import { Spray } from './atmosphere/spray.ts'
 import { makeBoat } from './boat/boat.ts'
@@ -18,14 +19,14 @@ declare function loadingProgress(percent: number): void
 const loading = document.getElementById('loading')!
 const meter = document.getElementById('progress')!
 meter.dataset.started = 'true'
-meter.textContent = 'Preparing scene'
+meter.textContent = 'Menyiapkan lautan'
 loadingProgress(100)
 
 function showError(error: unknown) {
   console.error(error)
   meter.hidden = true
   document.getElementById('failure')!.textContent =
-    'Unable to start the game. Check that WebGL 2 and hardware acceleration are enabled.'
+    'Game tidak bisa dimulai. Pastikan browser mendukung WebGL 2 dan akselerasi grafis aktif.'
   document.getElementById('retry')!.hidden = false
 }
 
@@ -68,6 +69,14 @@ async function launch() {
   const controls = new Controls(canvas, camera, sound, storm, events.enabled)
   const scene = new Scene()
   scene.add(makeSky(world), ocean.mesh, boat.group, spray.group, storm.mesh, rain(world, compact))
+  const misi = buatMisi({
+    tahan: (ditahan) => controls.hold(ditahan),
+    kamera: () => camera.behind(),
+    petir: (nyala) => {
+      storm.enabled = nyala
+    },
+  })
+  scene.add(misi.group)
   function resize() {
     const w = Math.max(1, innerWidth),
       h = Math.max(1, innerHeight)
@@ -118,6 +127,7 @@ async function launch() {
         ocean.upload(renderer, vessel, time)
         world.uStorm.value = ocean.sea.surge
       }
+      misi.update(vessel, ocean.sea, time)
       camera.update(vessel, ocean.sea, delta)
       const thunder = storm.update(
         time - startTime,

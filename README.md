@@ -25,7 +25,7 @@ npm ci
 npm run dev
 ```
 
-Use `npm test` to run the test suite. For offline play, run `npm run build` and open `dist/index.html` in your browser.
+Use `npm test` to run the test suite. For offline play, run `npm run build:offline` and open `dist/index.html` in your browser.
 
 ## License
 

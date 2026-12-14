@@ -29,15 +29,17 @@ function streamTextures(header: string, code: string) {
   return blocks.join('\n')
 }
 
-export default defineConfig({
+// Build biasa: banyak berkas untuk dipasang online.
+// `npm run build:offline`: satu berkas HTML yang bisa dibuka tanpa internet.
+export default defineConfig(({ mode }) => ({
   base: './',
   build: {
-    assetsInlineLimit: 4 * 1024 * 1024,
+    assetsInlineLimit: mode === 'offline' ? 4 * 1024 * 1024 : 4096,
     modulePreload: false,
     chunkSizeWarningLimit: 4096,
     rollupOptions: { output: { inlineDynamicImports: true } },
   },
-  plugins: [
+  plugins: mode !== 'offline' ? [] : [
     {
       name: 'stream-textures',
       apply: 'build',
@@ -77,4 +79,4 @@ export default defineConfig({
       },
     },
   ],
-})
+}))

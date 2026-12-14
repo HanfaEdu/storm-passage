@@ -45,6 +45,12 @@ export class Chase {
     this.range = clamp(this.range * Math.exp(clamp(delta, -1, 1)), nearRange, farRange)
   }
 
+  /** Pandangan dari belakang kapal, agar tujuan misi di depan masuk layar. */
+  behind() {
+    this.yaw = Math.round(this.yaw / (2 * Math.PI)) * 2 * Math.PI + 0.12
+    this.tilt = 0.2
+  }
+
   reset() {
     this.yaw = Math.round(this.yaw / (2 * Math.PI)) * 2 * Math.PI + 0.623
     this.tilt = 0.093

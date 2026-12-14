@@ -15,11 +15,11 @@ export function notify(text: string, duration = 1800) {
 }
 
 const instructions = [
-  'W Accelerate · S Slow down or reverse · A / D Steer',
-  'Drag to look around · Scroll to zoom · R Reset view',
-  'Double-click for free look · Esc Release mouse',
-  'Space Pause · M Sound · L Lightning',
-  'E Rare encounters · F Fullscreen · H Close help',
+  'W Maju · S Lambat atau mundur · A / D Belok',
+  'Geser untuk melihat sekeliling · Gulir untuk zoom · R Atur ulang pandangan',
+  'Klik dua kali untuk pandangan bebas · Esc Lepas mouse',
+  'Spasi Jeda · M Suara · L Petir',
+  'E Penampakan langka · F Layar penuh · H Tutup bantuan',
 ].join('\n')
 const encountersKey = 'storm-passage.encounters'
 
@@ -60,6 +60,8 @@ export class Controls {
   private hidden = false
   private stopped = false
   private help = false
+  private held = false
+  private release = () => {}
   private drawUntil = 0
   private lastCursor = 0
 
@@ -102,7 +104,7 @@ export class Controls {
     const changed = () => {
       saveEncounters(this.encounters)
       wake()
-      if (panel.hidden) notify(this.encounters ? 'Rare encounters on' : 'Rare encounters off')
+      if (panel.hidden) notify(this.encounters ? 'Penampakan langka aktif' : 'Penampakan langka mati')
     }
     this.encounterSwitch.addEventListener('change', changed)
     wake()
@@ -121,6 +123,12 @@ export class Controls {
       this.fingers.clear()
       this.touch?.clear()
     }
+    this.release = () => {
+      clear()
+      sound.pause(this.paused)
+      wake()
+      if (!this.held) canvas.focus({ preventScroll: true })
+    }
     document.addEventListener('visibilitychange', () => {
       this.hidden = document.hidden
       clear()
@@ -132,6 +140,8 @@ export class Controls {
     window.addEventListener('keydown', (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return
       const key = event.code
+      // Kartu misi punya isian dan tombol sendiri; laut tidak boleh mengambil tombolnya.
+      if (this.held || (event.target as Element).closest?.('#misi')) return
       if (key === 'Space' && settings.contains(event.target as Node)) return
       if (key === 'Escape' && !panel.hidden) {
         showSettings(false)
@@ -182,23 +192,23 @@ export class Controls {
           else if (document.fullscreenEnabled)
             void document.documentElement
               .requestFullscreen()
-              .catch(() => notify('Fullscreen is unavailable.'))
-          else notify('Use your browser’s fullscreen mode.')
+              .catch(() => notify('Layar penuh tidak tersedia.'))
+          else notify('Gunakan mode layar penuh browser.')
           break
         case 'KeyR':
           resetCamera()
           break
         case 'KeyM':
-          notify(sound.toggle() ? 'Sound on' : 'Sound off')
+          notify(sound.toggle() ? 'Suara aktif' : 'Suara mati')
           break
         case 'KeyL':
           storm.enabled = !storm.enabled
-          notify(storm.enabled ? 'Lightning on' : 'Lightning off')
+          notify(storm.enabled ? 'Petir aktif' : 'Petir mati')
           break
         case 'Space':
           this.stopped = !this.stopped
           sound.pause(this.paused)
-          notify(this.stopped ? 'Paused · Press Space to resume' : '')
+          notify(this.stopped ? 'Dijeda · Tekan Spasi untuk lanjut' : '')
           break
       }
     })
@@ -260,7 +270,11 @@ export class Controls {
   }
 
   get paused() {
-    return this.stopped || this.hidden
+    return this.stopped || this.hidden || this.held
+  }
+  hold(held: boolean) {
+    this.held = held
+    this.release()
   }
   get needsDraw() {
     return !this.paused || performance.now() < this.drawUntil
