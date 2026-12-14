@@ -1,7 +1,8 @@
 # Catatan pengembangan: Ekspedisi Laut Badai
 
 ## Status
-Tahap 1 (pondasi misi) di branch `tahap-1-pondasi`. Belum diuji di HP/laptop sekolah.
+Tahap 1 (pondasi misi) di branch `tahap-1-pondasi`. Ada mode hemat (bawaan aktif di HP).
+Game asli gagal dibuka di Chrome HP pengembang (pesan WebGL 2); belum diuji di perangkat sekolah.
 
 ## Peta berkas
 - `src/misi/alur.ts`: layar mulai, urutan pelampung, soal, rangkuman

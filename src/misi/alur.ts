@@ -17,6 +17,8 @@ interface Kendali {
   tahan(ditahan: boolean): void
   petir(nyala: boolean): void
   kamera(): void
+  hematAwal: boolean
+  hemat(nyala: boolean): void
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, teks = '', kelas = '') {
@@ -47,6 +49,8 @@ export function buatMisi(kendali: Kendali) {
   document.body.append(root)
 
   let nama = ''
+  let hemat = kendali.hematAwal
+  kendali.hemat(hemat)
   let nomor = -1
   let berlayar = false
   let pakaiBantuan = false
@@ -87,9 +91,18 @@ export function buatMisi(kendali: Kendali) {
     petir.checked = !matchMedia('(prefers-reduced-motion: reduce)').matches
     const label = el('label')
     label.append(petir, 'Tampilkan kilatan petir')
+    const irit = el('input')
+    irit.type = 'checkbox'
+    irit.checked = hemat
+    irit.addEventListener('change', () => {
+      hemat = irit.checked
+      kendali.hemat(hemat)
+    })
+    const labelIrit = el('label')
+    labelIrit.append(irit, 'Mode hemat (untuk HP)')
     const form = el('form')
     const mulai = el('button', 'Mulai berlayar', 'utama')
-    form.append(isian, el('p'), label, mulai)
+    form.append(isian, el('p'), label, labelIrit, mulai)
     form.addEventListener('submit', (e) => {
       e.preventDefault()
       nama = isian.value.trim() || 'Nakhoda'
@@ -102,6 +115,7 @@ export function buatMisi(kendali: Kendali) {
       hud.hidden = false
       berikutnya()
     })
+    kendali.tahan(true)
     tampil(
       el('h2', 'Misi 1: Cari Pelampung'),
       el('p', 'Temukan 3 pelampung. Cocokkan posisi kapalmu dengan koordinat tujuan, lalu jawab soalnya.'),
@@ -160,7 +174,6 @@ export function buatMisi(kendali: Kendali) {
       el('p', `Benar pada percobaan pertama: ${nilai} dari ${tujuan.length}.`),
       ...(salah.length ? [el('p', 'Bahas lagi bersama guru:'), daftar] : []),
       tombol('Main lagi', () => {
-        kendali.tahan(false)
         layarAwal()
       }, 'utama'),
     )

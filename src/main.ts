@@ -11,7 +11,7 @@ import { Ocean } from './ocean/grid.ts'
 import { Lens } from './render/post.ts'
 import { loadMaps, placeLights, worldUniforms } from './render/world.ts'
 import { Chase } from './simulation/camera.ts'
-import { Controls, initialEncounters } from './simulation/controls.ts'
+import { Controls, initialEncounters, notify } from './simulation/controls.ts'
 import { Encounters } from './simulation/encounters.ts'
 import { Vessel } from './simulation/vessel.ts'
 
@@ -69,7 +69,18 @@ async function launch() {
   const controls = new Controls(canvas, camera, sound, storm, events.enabled)
   const scene = new Scene()
   scene.add(makeSky(world), ocean.mesh, boat.group, spray.group, storm.mesh, rain(world, compact))
+  // Mode hemat: piksel jauh lebih sedikit, tanpa anti-alias, maksimal 30 gambar per detik.
+  let hemat = false
+  canvas.addEventListener('webglcontextlost', () =>
+    notify('Memori grafis HP penuh. Tutup aplikasi lain, lalu buka ulang.', 0),
+  )
   const misi = buatMisi({
+    hematAwal: compact,
+    hemat: (nyala) => {
+      hemat = nyala
+      post.smooth(!nyala)
+      resize()
+    },
     tahan: (ditahan) => controls.hold(ditahan),
     kamera: () => camera.behind(),
     petir: (nyala) => {
@@ -80,7 +91,7 @@ async function launch() {
   function resize() {
     const w = Math.max(1, innerWidth),
       h = Math.max(1, innerHeight)
-    const scale = Math.min(devicePixelRatio, Math.sqrt((compact ? 1.31e6 : 2.53e6) / (w * h)))
+    const scale = Math.min(devicePixelRatio, Math.sqrt((hemat ? 3.6e5 : compact ? 1.31e6 : 2.53e6) / (w * h)))
     post.resize(Math.round(w * scale), Math.round(h * scale))
     camera.resize(w / h)
   }
@@ -103,6 +114,10 @@ async function launch() {
   }
   function tick(ms: number) {
     const first = last === 0
+    if (hemat && !first && ms - last < 31) {
+      requestAnimationFrame(tick)
+      return
+    }
     const delta = first ? 1 / 60 : Math.max(0, Math.min(0.067, (ms - last) * 0.001))
     last = ms
     if (first || controls.needsDraw) {

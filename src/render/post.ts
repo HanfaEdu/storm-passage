@@ -60,6 +60,11 @@ export class Lens {
       uWet: this.wet,
     })
   }
+  /** Anti-alias 4x mahal di HP lama; bisa dimatikan. */
+  smooth(on: boolean) {
+    this.frame.samples = on ? 4 : 0
+    this.frame.dispose()
+  }
   resize(w: number, h: number) {
     this.world.uSize.value.set(w, h)
     this.renderer.setSize(w, h, false)
