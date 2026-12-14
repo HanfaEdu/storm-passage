@@ -495,6 +495,12 @@ canvas.idle {
   display: none;
 }
 
+/* The settings panel is modal and tall; the joystick and zoom slider are not
+   usable behind it, so they step aside instead of showing through. */
+#hud.settings-open ~ #touch {
+  visibility: hidden;
+}
+
 /* ── Touch controls ── */
 #touch {
   --edge: max(18px, calc(4.5dvh + env(safe-area-inset-bottom)));

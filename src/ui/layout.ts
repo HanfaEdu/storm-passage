@@ -7,7 +7,10 @@ const open = new Set<string>()
 export function setModal(name: string, isOpen: boolean) {
   if (isOpen) open.add(name)
   else open.delete(name)
-  document.getElementById('hud')?.classList.toggle('modal-open', open.size > 0)
+  const hud = document.getElementById('hud')
+  hud?.classList.toggle('modal-open', open.size > 0)
+  // Per-panel class, so CSS can treat one panel differently (e.g. `settings-open`).
+  hud?.classList.toggle(name + '-open', isOpen)
   toast.hold(open.size > 0)
 }
 
