@@ -26,6 +26,7 @@
 #misi .kompas { font-size: 20px; font-weight: 700; color: #ffe1a7; }
 #misi .baris { color: #c1d0dc; font-size: 13px; }
 #misi .baris b { color: #f1f5fc; }
+#misi .aksi { display: flex; flex-wrap: wrap; gap: 8px; }
 #misi .bantu {
   margin-top: 8px;
   padding: 6px 12px;
@@ -48,6 +49,7 @@
 #misi h2 { margin: 0 0 8px; font-size: 20px; }
 #misi p { margin: 0 0 12px; }
 #misi label { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+#misi select,
 #misi input[type='text'] {
   width: 100%;
   padding: 10px 12px;

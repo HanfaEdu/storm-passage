@@ -36,12 +36,12 @@ void main() {
   if (axis.y>.67) uv = vLocal.xz;
   float patina = texture2D(uSteel,uv*.355).r;
   float bead = texture2D(uSteel,uv*1.33).r;
-  float weathering = sat((.69-patina)*6. + (.64-bead)*1.6);
+  float weathering = .12 * sat((.69-patina)*6. + (.64-bead)*1.6);
   float drips = texture2D(uSteel, uv*vec2(.68,.272)).r;
   float run = smoothstep(.51,.74,drips);
   float streak = texture2D(uSteel,uv*vec2(1.131,.124)).r;
-  float chips = smoothstep(.678,.729,patina - .37*(drips-.65));
-  float rust = (1.-smoothstep(.575,.631,streak))*(1.-axis.y);
+  float chips = 0.; // lapisan komposit baru, tanpa cat terkelupas
+  float rust = 0.;
   float paint = (1.-smoothstep(.34,.64,vFinish.y))*(1.-axis.y);
   float plate = step(.86,axis.y)*smoothstep(.94,1.21,vLocal.y)*(1.-smoothstep(1.62,2.3,vLocal.y));
   float pool = texture2D(uSteel,uv*vec2(.113,.14)+.273).r;

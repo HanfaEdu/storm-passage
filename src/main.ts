@@ -1,11 +1,11 @@
-import { Scene, WebGLRenderer } from 'three'
+import { Scene, Vector3, WebGLRenderer } from 'three'
 import { StormAudio } from './atmosphere/audio.ts'
 import { Lightning } from './atmosphere/lightning.ts'
 import { rain } from './atmosphere/rain.ts'
 import { buatMisi } from './misi/alur.ts'
 import { makeSky } from './atmosphere/sky.ts'
 import { Spray } from './atmosphere/spray.ts'
-import { makeBoat } from './boat/boat.ts'
+import { bentukKapal, makeBoat } from './boat/boat.ts'
 import { Depth } from './depth/depth.ts'
 import { Ocean } from './ocean/grid.ts'
 import { Lens } from './render/post.ts'
@@ -74,7 +74,20 @@ async function launch() {
   canvas.addEventListener('webglcontextlost', () =>
     notify('Memori grafis HP penuh. Tutup aplikasi lain, lalu buka ulang.', 0),
   )
+  let lajuMisi: number | null = null
+  const pandang = new Vector3()
   const misi = buatMisi({
+    suara: () => sound.unlock(),
+    petirAcak: (nyala) => {
+      storm.auto = nyala
+    },
+    sambar: (jarak) => {
+      camera.camera.getWorldDirection(pandang)
+      storm.strike(jarak, Math.atan2(pandang.x, -pandang.z))
+    },
+    kecepatan: (mps) => {
+      lajuMisi = mps
+    },
     hematAwal: compact,
     hemat: (nyala) => {
       hemat = nyala
@@ -86,8 +99,8 @@ async function launch() {
     petir: (nyala) => {
       storm.enabled = nyala
     },
-  })
-  scene.add(misi.group)
+  }, bentukKapal())
+  scene.add(...misi.group)
   function resize() {
     const w = Math.max(1, innerWidth),
       h = Math.max(1, innerHeight)
@@ -118,9 +131,15 @@ async function launch() {
       requestAnimationFrame(tick)
       return
     }
+    sound.submerge(misi.menyelam)
     const delta = first ? 1 / 60 : Math.max(0, Math.min(0.067, (ms - last) * 0.001))
     last = ms
-    if (first || controls.needsDraw) {
+    if (!first && misi.menyelam) {
+      if (controls.needsDraw) {
+        misi.selam(controls.paused ? 0 : delta, controls.sample())
+        misi.laut.render(renderer)
+      }
+    } else if (first || controls.needsDraw) {
       const dt = controls.paused ? 0 : delta
       const changed = controls.encounters !== events.enabled
       if (first || dt > 0 || changed) {
@@ -133,6 +152,7 @@ async function launch() {
         if (first || dt > 0) {
           ocean.sea.update(time, dt)
           vessel.step(dt, ocean.sea, controls.sample())
+          if (lajuMisi !== null) vessel.speed += (lajuMisi - vessel.speed) * Math.min(1, dt * 2)
         } else {
           // Rebase a paused hull without advancing the clock or helm.
           vessel.followWave(ocean.sea)

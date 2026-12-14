@@ -32,3 +32,16 @@ export function koordinat(timur: number, utara: number) {
     u = bulat(utara)
   return `${Math.abs(u)} m ${u < 0 ? 'Selatan' : 'Utara'}, ${Math.abs(t)} m ${t < 0 ? 'Barat' : 'Timur'}`
 }
+
+/** Petunjuk belok dari haluan (radian) menuju suatu arah (radian). */
+export function relatif(haluan: number, tujuan: number) {
+  const selisih = Math.atan2(Math.sin(tujuan - haluan), Math.cos(tujuan - haluan))
+  if (Math.abs(selisih) < 0.3) return 'lurus'
+  if (Math.abs(selisih) > 2.6) return 'di belakang'
+  return selisih > 0 ? 'belok kanan' : 'belok kiri'
+}
+
+/** Jarak petir (m) dari jeda kilat ke guntur, dibulatkan per 10 m. */
+export function jarakPetir(detik: number) {
+  return Math.round((detik * 343) / 10) * 10
+}

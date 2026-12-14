@@ -107,6 +107,9 @@ export class Lightning {
   reveal = 0
   pressure = 0
   enabled: boolean
+  /** Petir acak bisa dimatikan agar misi mengatur sendiri. */
+  auto = true
+  private ordered: { distance: number; azimuth: number } | null = null
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>
   constructor(world: World, enabled = true, seed = 568) {
     this.random = randomStream(seed)
@@ -144,19 +147,34 @@ export class Lightning {
     this.mesh.frustumCulled = false
   }
 
+  /** Pesan satu sambaran pada jarak (m) dan arah kompas (radian) tertentu. */
+  strike(distance: number, azimuth: number) {
+    this.ordered = { distance, azimuth }
+  }
+
   update(elapsed: number, eye: Vector3, focus: Vector3, encounters = true) {
     let thunder = 0
     if (!this.enabled) this.deepStrike = false
     if (!this.enabled || !encounters) this.illuminate = false
-    if (elapsed >= this.next && this.enabled) {
+    const order = this.ordered
+    this.ordered = null
+    // Guntur tetap berbunyi walau kilatan dimatikan.
+    if (order && !this.enabled) thunder = order.distance / 343
+    if (this.enabled && (order || (this.auto && elapsed >= this.next))) {
       // Discharges belong to the weather. They know nothing about nearby
       // ruins or the camera heading, and often strike behind the viewer.
       const rand = this.weather
-      const deep = (this.deepStrike = !this.first && rand() < 0.156)
+      const deep = (this.deepStrike = !order && !this.first && rand() < 0.156)
       this.illuminate = deep && encounters
-      const azimuth = this.first ? -0.248 : rand() * TAU
-      const distance = deep ? 180 + rand() * 178 : this.first ? 726 : 456 + rand() * 519
-      const height = (deep ? 0.34 : this.first ? 0.17 : 0.145 + rand() * 0.193) * distance
+      const azimuth = order ? order.azimuth : this.first ? -0.248 : rand() * TAU
+      const distance = order
+        ? order.distance
+        : deep
+          ? 180 + rand() * 178
+          : this.first
+            ? 726
+            : 456 + rand() * 519
+      const height = (deep ? 0.34 : order || this.first ? 0.17 : 0.145 + rand() * 0.193) * distance
       this.mesh.position.set(
         focus.x + distance * Math.sin(azimuth),
         0,

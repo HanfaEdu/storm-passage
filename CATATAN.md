@@ -1,19 +1,26 @@
-# Catatan pengembangan: Ekspedisi Laut Badai
+# Catatan pengembangan: Nusantara X (dari Storm Passage)
 
 ## Status
-Tahap 1 (pondasi misi) di branch `tahap-1-pondasi`. Mode hemat selalu aktif di HP; di laptop opsional.
-Redmi Note 10 Pro: lancar dengan mode hemat, layar putih tanpa mode hemat. Belum diuji di perangkat sekolah.
+Empat misi sudah jalan, di branch `tahap-1-pondasi`. Kapal baru (bisa jadi kapal selam) dan langit aurora.
+Mode hemat selalu aktif di HP; di laptop opsional.
+Redmi Note 10 Pro: Tahap 1 lancar dengan mode hemat, layar putih tanpa mode hemat.
+Misi 2-4 baru diuji otomatis di komputer (belum di HP atau perangkat sekolah).
 
 ## Peta berkas
-- `src/misi/alur.ts`: layar mulai, urutan pelampung, soal, rangkuman
-- `src/misi/navigasi.ts`: kompas dan koordinat
-- `src/misi/pelampung.ts`: pelampung di laut
-- `src/misi/soal.json`: bank soal (`benar` dihitung dari 0)
+- `src/misi/alur.ts`: layar mulai, urutan misi, rangkuman
+- `src/misi/misi1.ts` .. `misi4.ts`: kompas, jarak petir, jejak paus, pulang sebelum badai
+- `src/misi/ui.ts`: HUD dan kartu soal; `konteks.ts`: tipe bersama
+- `src/misi/navigasi.ts`: hitungan arah, koordinat, jarak
+- `src/misi/pelampung.ts`: pelampung dan mercusuar
+- `src/misi/soal.json`: bank soal per misi (`benar` dihitung dari 0)
+- `src/selam/laut-dalam.ts`: dunia bawah laut, kapal selam, paus
+- `src/boat/kapal.ts`: bentuk kapal
 
 ## Perintah
 `npm test`, `npm run build` (online), `npm run build:offline` (satu HTML).
+Layar awal punya pilihan "mulai dari misi" untuk uji coba.
 
 ## Berikutnya
-Tahap 2: Misi 1 (penyempurnaan) dan Misi 2 (jarak petir).
+Uji di HP dan bersama beberapa siswa, lalu sesuaikan soal dan tingkat kesulitan.
 
 Asal: fork dari heldeneye/storm-passage (lisensi MIT).

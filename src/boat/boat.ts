@@ -1,4 +1,3 @@
-import { fittings } from './details.ts'
 import { hullShadows } from './shadows.ts'
 import shadows from './shadow.glsl?raw'
 import { Group, Matrix3, Mesh, ShaderMaterial, type WebGLRenderer } from 'three'
@@ -7,16 +6,21 @@ import type { World } from '../render/world.ts'
 import common from '../render/common.glsl?raw'
 import finish from './finish.glsl?raw'
 import { Yard } from './yard.ts'
-import { hull } from './hull.ts'
-import { cabin, rigging, rotatingRadar, wiperBlade } from './cabin.ts'
+import { antena, badanKapal, pendorong } from './kapal.ts'
+
+function bangun(isi: (y: Yard) => void) {
+  const yard = new Yard()
+  isi(yard)
+  return yard.finish()
+}
+
+/** Salinan bentuk kapal untuk mode selam: badan, pendorong kiri, pendorong kanan. */
+export function bentukKapal() {
+  return [bangun(badanKapal), ...[-1, 1].map((s) => bangun((y) => pendorong(y, s)))]
+}
 
 export function makeBoat(world: World) {
-  const yard = new Yard()
-  hull(yard)
-  cabin(yard)
-  fittings(yard)
-  rigging(yard)
-  const geometry = yard.finish()
+  const geometry = bangun(badanKapal)
   const lighting = hullShadows(geometry)
   const toHull = new Matrix3()
   const material = new ShaderMaterial({
@@ -37,16 +41,18 @@ export function makeBoat(world: World) {
     fragmentShader: common + shadows + finish,
   })
   const group = new Group()
-  const cabinMesh = new Mesh(geometry, material)
-  const radar = new Mesh(rotatingRadar(), material)
-  radar.position.set(0, 6.98, 1.054)
-  const blade = wiperBlade()
-  const wipers = [-0.882, 0, 0.882].map((x) => {
-    const wiper = new Mesh(blade, material)
-    wiper.position.set(x, 2.762, -3.329)
-    return wiper
+  const badan = new Mesh(geometry, material)
+  const radar = new Mesh(bangun(antena), material)
+  radar.position.set(0, 2.9, 1.95)
+  const sayap = [-1, 1].map((s) => {
+    const mesh = new Mesh(
+      bangun((y) => pendorong(y, s)),
+      material,
+    )
+    mesh.position.set(s * 2.15, 0.95, 3.2)
+    return mesh
   })
-  group.add(cabinMesh, radar, ...wipers)
+  group.add(badan, radar, ...sayap)
   return {
     group,
     update(vessel: Vessel, t: number, renderer: WebGLRenderer) {
@@ -56,9 +62,6 @@ export function makeBoat(world: World) {
       group.updateMatrix()
       toHull.setFromMatrix4(group.matrix).transpose()
       radar.rotation.y = t * 1.65
-      for (const wiper of wipers) {
-        wiper.rotation.z = 0.383 * Math.cos(t * 4.24 + wiper.position.x * 0.18)
-      }
     },
   }
 }

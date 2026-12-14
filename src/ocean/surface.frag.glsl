@@ -21,6 +21,7 @@ vec3 reflectedSky(vec3 r) {
   vec3 base = vec3(.026,.052,.094) + vec3(.139,.179,.228)*exp(-t*6.);
   base += vec3(.24,.32,.44)*front*exp(-abs(t-.18)*3.4);
   base += vec3(.44,.58,.74)*glint(r,uLight,58.);
+  base += aurora(vec3(r.x,max(.0,r.y),r.z),uTime)*1.1;
   base += whiteFlash * uFlash * (.094 + bolt * .74 + glint(r,uBolt,126.)*2.1);
   // The lower hemisphere reflects the surrounding water and distant foam.
   // Keep its blue bounce in grazing reflections between overlapping swells.

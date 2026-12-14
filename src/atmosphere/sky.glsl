@@ -41,6 +41,7 @@ void main() {
   float source = glint(d,uBolt,34.);
   float core = glint(d,uBolt,992.);
   color += whiteFlash * uFlash * ((.024+source*.43) * (.108+1.06*y) + .71*core);
+  color += aurora(d,uTime) * 1.15;
   color = mix(mist(d), color, smoothstep(-.042,.111+.036*away,d.y+.019*(downpour-.5)));
   gl_FragColor = vec4(color+beamMist(d,1600.),1.);
 }

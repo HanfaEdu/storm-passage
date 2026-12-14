@@ -4,6 +4,17 @@ uniform vec3 uSearch, uForward;
 uniform vec4 uAxis;
 uniform vec2 uSize;
 uniform sampler2D uSky;
+// Tirai aurora: dipakai langit dan pantulannya di ombak.
+vec3 aurora(vec3 d, float t) {
+  float a = atan(d.x, -d.z);
+  float h = d.y;
+  float gelombang = .06*sin(a*3.+t*.11) + .035*sin(a*7.-t*.17);
+  float tirai = smoothstep(.035,.11,h-gelombang) * exp(-4.2*max(0.,h-gelombang-.11));
+  float serat = .55 + .45*sin(a*38.+5.*sin(a*9.+t*.23)+t*.35);
+  float rumpun = smoothstep(-.35,.8,sin(a*2.+t*.05)+.5*sin(a*5.-t*.08));
+  vec3 warna = mix(vec3(.03,.55,.33), vec3(.26,.09,.55), smoothstep(.08,.34,h-gelombang));
+  return warna * tirai * serat * rumpun;
+}
 const vec3 whiteFlash = vec3(.69, .82, 1.);
 const vec3 incandescent = vec3(1., .316, .041);
 const vec3 searchColor = vec3(1.,.576,.235);

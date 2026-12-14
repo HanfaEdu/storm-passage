@@ -83,6 +83,7 @@ void main() {
   }
   col += soft(tight,uv,3.7)*.113 + soft(broad,uv,12.)*.201 + soft(halo,uv,28.)*.27;
   col *= uIris*(1.-.186*dot(v,v));
+  col *= vec3(.9,1.03,1.12);
   vec3 c = grade(col);
   c += (hash(gl_FragCoord.xy+fract(uTime)*173.)-.5) * .018;
   gl_FragColor=vec4(c,1.);

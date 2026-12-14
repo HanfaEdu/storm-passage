@@ -14,6 +14,8 @@ type Noise = {
 class Mixer {
   readonly context: AudioContext
   private readonly master: GainNode
+  /** Meredam suara saat kapal menyelam. */
+  private readonly air: BiquadFilterNode
   private readonly dry: AudioBuffer
   private readonly rumble: AudioBuffer
   private readonly rain: Noise
@@ -46,7 +48,10 @@ class Mixer {
     limiter.attack.value = 0.003
     limiter.release.value = 0.36
     this.master.gain.value = 0
-    this.master.connect(limiter).connect(ctx.destination)
+    this.air = ctx.createBiquadFilter()
+    this.air.type = 'lowpass'
+    this.air.frequency.value = 20000
+    this.master.connect(this.air).connect(limiter).connect(ctx.destination)
     this.bow = ctx.createStereoPanner()
     this.stern = ctx.createStereoPanner()
     this.sky = ctx.createStereoPanner()
@@ -245,6 +250,10 @@ class Mixer {
     }
   }
 
+  submerge(value: boolean) {
+    this.air.frequency.setTargetAtTime(value ? 420 : 20000, this.context.currentTime, 0.3)
+  }
+
   fade(active: boolean) {
     const now = this.context.currentTime
     this.master.gain.setTargetAtTime(active ? 0.56 : 0, now, active ? 0.175 : 0.055)
@@ -257,6 +266,7 @@ export class StormAudio {
   private running = false
   private muted = false
   private paused = false
+  private diving = false
   private nextThunder = Infinity
 
   constructor() {
@@ -289,6 +299,12 @@ export class StormAudio {
     this.sync()
     return !this.muted
   }
+  submerge(value: boolean) {
+    if (value === this.diving || !this.mix) return
+    this.diving = value
+    this.mix.submerge(value)
+  }
+
   pause(value: boolean) {
     this.paused = value
     this.sync()
