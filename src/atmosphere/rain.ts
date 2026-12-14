@@ -5,16 +5,17 @@ import {
   Mesh,
   ShaderMaterial,
 } from 'three'
+import type { Quality } from '../game/quality.ts'
 import type { World } from '../render/world.ts'
 import { randomStream } from '../simulation/math.ts'
 import common from '../render/common.glsl?raw'
 
 // Drops are distributed in a moving volume, with velocity projected into
 // the camera plane. Near streaks leave the frame much faster than distant ones.
-export function rain(world: World, compact: boolean) {
+export function rain(world: World, quality: Quality) {
   const geom = new InstancedBufferGeometry()
   const rand = randomStream(676)
-  const count = compact ? 20700 : 37100
+  const count = quality.rain
   geom.setAttribute('position', new Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3))
   geom.setIndex([0, 1, 2, 2, 1, 3])
   const seeds = new Float32Array(count * 4)

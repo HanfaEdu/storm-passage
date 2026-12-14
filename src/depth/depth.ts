@@ -8,6 +8,7 @@ import {
   type PerspectiveCamera,
   type WebGLRenderer,
 } from 'three'
+import type { Quality } from '../game/quality.ts'
 import type { World } from '../render/world.ts'
 import type { Encounters, OffshoreField } from '../simulation/encounters.ts'
 import { makeWhale } from './whale.ts'
@@ -22,6 +23,8 @@ class Layer {
   private readonly target: WebGLRenderTarget
   private readonly subject: Mesh
   private readonly scale: number
+  /** True once the target holds a picture, so a skipped frame still has one to show. */
+  drawn = false
 
   constructor(subject: Mesh, scale: number, hdr: boolean) {
     this.subject = subject
@@ -46,6 +49,7 @@ class Layer {
     target.setSize(Math.max(1, Math.round(x * scale)), Math.max(1, Math.round(y * scale)))
     renderer.setRenderTarget(target)
     renderer.render(this.scene, camera)
+    this.drawn = true
   }
 }
 
@@ -55,9 +59,13 @@ export class Depth {
   private readonly jellyfish: Layer
   private readonly abyss: Layer
   private readonly scale: number
-  constructor(world: World, hdr: boolean, compact: boolean) {
+  private readonly every: number
+  private frame = 0
+  constructor(world: World, hdr: boolean, quality: Quality) {
     this.world = world
-    this.scale = compact ? 0.61 : 0.79
+    this.scale = quality.depthScale
+    this.every = quality.depthEvery
+    const compact = quality.level !== 'high'
     const whale = makeWhale(world)
     whale.scale.setScalar(2.14)
     const ruins = makeAbyss(world, compact)
@@ -79,11 +87,20 @@ export class Depth {
     amounts.set(whale.visibility, jellyfish.visibility, abyss.visibility * reveal, 0)
     if (!amounts.x && !amounts.y && !amounts.z) return
     amounts.w = Math.log2((world.uSize.value.y * this.scale) / 640)
+    // Lighter tiers redraw the underwater layers every other frame; the target
+    // keeps the last picture in between. A layer never drawn is always drawn.
+    const skip = this.frame++ % this.every !== 0
     const alpha = renderer.getClearAlpha()
     renderer.setClearAlpha(0)
-    if (amounts.x) this.whale.draw(renderer, camera, whale, world)
-    if (amounts.y) this.jellyfish.draw(renderer, camera, jellyfish, world)
-    if (amounts.z) this.abyss.draw(renderer, camera, abyss, world)
+    const layers = [
+      [amounts.x, this.whale, whale],
+      [amounts.y, this.jellyfish, jellyfish],
+      [amounts.z, this.abyss, abyss],
+    ] as const
+    for (const [amount, layer, field] of layers) {
+      if (!amount) layer.drawn = false
+      else if (!skip || !layer.drawn) layer.draw(renderer, camera, field, world)
+    }
     renderer.setClearAlpha(alpha)
   }
 }

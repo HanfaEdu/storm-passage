@@ -202,8 +202,31 @@
                 <span id="encounters-title" data-i18n="encounters">Rare encounters</span>
                 <small id="encounters-detail" data-i18n="encounters.detail">Whales, jellyfish, ruins &amp; rogue waves</small>
               </span>
-              <input type="checkbox" role="switch" id="encounters" aria-labelledby="encounters-title"
+              <input type="checkbox" role="switch" id="encounters" class="switch" aria-labelledby="encounters-title"
                 aria-describedby="encounters-detail" aria-keyshortcuts="E" autocomplete="off" />
+            </label>
+            <div class="setting" id="quality-group">
+              <span id="quality-title" data-i18n="quality">Graphics quality</span>
+              <small id="quality-detail" data-i18n="quality.detail">Low is lighter for phones; High is sharpest.</small>
+              <div id="quality" class="segmented" role="radiogroup" aria-labelledby="quality-title"
+                aria-describedby="quality-detail">
+                <button type="button" role="radio" data-value="low" data-i18n="quality.low" aria-checked="false" tabindex="-1">Low</button>
+                <button type="button" role="radio" data-value="medium" data-i18n="quality.medium" aria-checked="false" tabindex="-1">Medium</button>
+                <button type="button" role="radio" data-value="high" data-i18n="quality.high" aria-checked="false" tabindex="-1">High</button>
+                <button type="button" role="radio" data-value="auto" data-i18n="quality.auto" aria-checked="false" tabindex="-1">Auto</button>
+              </div>
+              <div id="quality-apply" role="group" aria-live="polite" hidden>
+                <span data-i18n="quality.apply">Apply now? The game will reload.</span>
+                <span class="row">
+                  <button type="button" id="quality-reload" data-i18n="quality.reload">Reload</button>
+                  <button type="button" id="quality-later" class="quiet" data-i18n="quality.later">Later</button>
+                </span>
+              </div>
+            </div>
+            <label>
+              <span id="fps-title" data-i18n="fps">Show FPS</span>
+              <input type="checkbox" role="switch" id="fps-switch" class="switch"
+                aria-labelledby="fps-title" autocomplete="off" />
             </label>
           </div>
         </div>
@@ -215,6 +238,9 @@
             <path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2 1-1.2 1.9M12 16.8v.1" />
           </svg>
         </button>
+      </div>
+      <div id="zone-tr" hidden>
+        <output id="fps" aria-hidden="true" hidden></output>
       </div>
       <div id="toasts"></div>
     </div>

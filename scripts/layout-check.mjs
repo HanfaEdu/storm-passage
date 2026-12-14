@@ -32,6 +32,7 @@ const interactive = [
   '.toast',
   '#stick',
   '#zoom',
+  '#fps',
   '#help .card',
   '#coach .card',
 ]
@@ -96,6 +97,8 @@ for (const size of sizes) {
   const open = async (query, onboarded) => {
     await page.addInitScript((value) => {
       try {
+        localStorage.removeItem('storm-passage.quality')
+        localStorage.removeItem('storm-passage.fps')
         if (value) localStorage.setItem('storm-passage.onboarded', '1')
         else localStorage.removeItem('storm-passage.onboarded')
       } catch {}
@@ -135,9 +138,19 @@ for (const size of sizes) {
     await page.waitForTimeout(wait)
     await check(`settings open +${wait}ms`, wait === 600 ? 'settings' : undefined)
   }
+  // Picking another quality shows the apply row; the FPS readout joins the HUD.
+  await page.click('#quality [data-value="high"]')
+  await page.waitForSelector('#quality-apply:not([hidden])')
+  await check('quality apply row', 'quality')
+  await page.click('#quality-later')
+  await page.click('#quality [data-value="low"]')
+  await page.click('#fps-switch')
   await page.click('#settings-button')
-  await page.waitForTimeout(400)
-  await check('settings closed again', 'after-close')
+  await page.waitForTimeout(700)
+  await check('settings closed, fps shown', 'after-close')
+  await page.click('#settings-button')
+  await page.click('#fps-switch')
+  await page.click('#settings-button')
 
   // 2. Help dialog: opens on H, and never as a toast.
   await page.keyboard.press('KeyH')

@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --experimental-strip-types --test test/*.test.mjs",
-    "check:layout": "npm run build && node scripts/layout-check.mjs"
+    "check:layout": "npm run build && node scripts/layout-check.mjs",
+    "bench:quality": "npm run build && node scripts/quality-bench.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

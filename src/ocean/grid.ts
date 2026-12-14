@@ -14,6 +14,7 @@ import {
   WebGLRenderTarget,
   type WebGLRenderer,
 } from 'three'
+import type { Quality } from '../game/quality.ts'
 import { clipCamera, fullScreen, type World } from '../render/world.ts'
 import type { Vessel } from '../simulation/vessel.ts'
 import { N, Sea, type WaveBand } from './spectrum.ts'
@@ -114,7 +115,7 @@ export class Ocean {
   private bands: ReturnType<typeof makeBand>[]
   private world: World
 
-  constructor(renderer: WebGLRenderer, world: World, hdr: boolean, compact: boolean) {
+  constructor(renderer: WebGLRenderer, world: World, hdr: boolean, quality: Quality) {
     this.world = world
     const linear = renderer.extensions.has('OES_texture_float_linear')
     this.bands = this.sea.bands.map((b) => makeBand(b, linear, hdr))
@@ -142,7 +143,7 @@ export class Ocean {
       vertexShader: common + wake + vertex,
       fragmentShader: common + wake + fragment,
     })
-    this.mesh = new Mesh(compact ? polarGrid(336, 208) : polarGrid(512, 320), shader)
+    this.mesh = new Mesh(polarGrid(...quality.oceanGrid), shader)
     this.mesh.frustumCulled = false
   }
 

@@ -8,6 +8,7 @@ import {
   ShaderMaterial,
   Vector3,
 } from 'three'
+import type { Quality } from '../game/quality.ts'
 import { randomStream, smooth, TAU } from '../simulation/math.ts'
 import { speedScale, type Vessel } from '../simulation/vessel.ts'
 import type { World } from '../render/world.ts'
@@ -111,10 +112,10 @@ export class Spray {
   private readonly detail: number
   private lastDepth = new Float32Array(28).fill(NaN)
   private impacts = new Float32Array(28)
-  constructor(world: World, compact: boolean) {
-    this.detail = compact ? 0.61 : 1
+  constructor(world: World, quality: Quality) {
+    this.detail = quality.sprayDetail
     this.cloud = new Droplets(world, 2304, true)
-    this.drops = new Droplets(world, compact ? 28672 : 65536, false)
+    this.drops = new Droplets(world, quality.spray, false)
     this.group.add(this.cloud.points, this.drops.points)
   }
 

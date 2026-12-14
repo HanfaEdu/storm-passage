@@ -9,6 +9,7 @@ import {
   type Scene,
   type PerspectiveCamera,
 } from 'three'
+import type { Quality } from '../game/quality.ts'
 import { clipCamera, fullScreen, type World } from './world.ts'
 import film from './film.glsl?raw'
 
@@ -36,15 +37,16 @@ export class Lens {
   private iris = { value: 1 }
   private shadow = 0
 
-  constructor(renderer: WebGLRenderer, world: World, hdr: boolean) {
+  constructor(renderer: WebGLRenderer, world: World, hdr: boolean, quality: Quality) {
     this.renderer = renderer
     this.world = world
     const type = hdr ? HalfFloatType : UnsignedByteType
-    this.frame = new WebGLRenderTarget(1, 1, { type, depthBuffer: true, samples: 4 })
+    this.frame = new WebGLRenderTarget(1, 1, { type, depthBuffer: true, samples: quality.msaa })
     this.pyramid = Array.from(
-      { length: 5 },
+      { length: quality.bloomLevels },
       () => new WebGLRenderTarget(1, 1, { type, depthBuffer: false }),
     )
+    const last = this.pyramid.length - 1
     this.bloom = fullScreen(blur, {
       source: { value: null },
       size: { value: new Vector2() },
@@ -53,9 +55,10 @@ export class Lens {
     this.final = fullScreen(film, {
       ...world,
       frame: { value: this.frame.texture },
-      tight: { value: this.pyramid[1].texture },
-      broad: { value: this.pyramid[3].texture },
-      halo: { value: this.pyramid[4].texture },
+      // The film shader reads levels 1, 3 and 4; fewer levels reuse the deepest one.
+      tight: { value: this.pyramid[Math.min(1, last)].texture },
+      broad: { value: this.pyramid[Math.min(3, last)].texture },
+      halo: { value: this.pyramid[Math.min(4, last)].texture },
       uIris: this.iris,
       uWet: this.wet,
     })
