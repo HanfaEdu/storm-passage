@@ -99,7 +99,9 @@ export function buatMisi(kendali: Kendali) {
       kendali.hemat(hemat)
     })
     const labelIrit = el('label')
-    labelIrit.append(irit, 'Mode hemat (untuk HP)')
+    labelIrit.append(irit, 'Mode hemat (untuk laptop lama)')
+    // Di HP grafis penuh bisa membuat layar putih, jadi mode hemat tidak bisa dimatikan.
+    labelIrit.hidden = kendali.hematAwal
     const form = el('form')
     const mulai = el('button', 'Mulai berlayar', 'utama')
     form.append(isian, el('p'), label, labelIrit, mulai)

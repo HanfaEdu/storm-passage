@@ -1,8 +1,8 @@
 # Catatan pengembangan: Ekspedisi Laut Badai
 
 ## Status
-Tahap 1 (pondasi misi) di branch `tahap-1-pondasi`. Ada mode hemat (bawaan aktif di HP).
-Game asli gagal dibuka di Chrome HP pengembang (pesan WebGL 2); belum diuji di perangkat sekolah.
+Tahap 1 (pondasi misi) di branch `tahap-1-pondasi`. Mode hemat selalu aktif di HP; di laptop opsional.
+Redmi Note 10 Pro: lancar dengan mode hemat, layar putih tanpa mode hemat. Belum diuji di perangkat sekolah.
 
 ## Peta berkas
 - `src/misi/alur.ts`: layar mulai, urutan pelampung, soal, rangkuman
