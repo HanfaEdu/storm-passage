@@ -11,9 +11,10 @@ export function nextMode(mode: CameraMode): CameraMode {
   return cameraModes[(cameraModes.indexOf(mode) + 1) % cameraModes.length]
 }
 
-// Eye in the wheelhouse, in the boat's frame (bow towards -Z). The windscreen
-// and wiper sit at z = -3.33, so this looks forward through them.
-export const bridgeEye = { x: 0, y: 2.45, z: -2.2 }
+// Eye at the front of the wheelhouse, in the boat's frame (bow towards -Z). The
+// wheelhouse is a solid shell without an interior, so the eye sits just ahead of
+// the windscreen (z = -3.17), at window height, looking out over the foredeck.
+export const bridgeEye = { x: 0, y: 3.5, z: -3.45 }
 const lookLimit = { yaw: (110 * Math.PI) / 180, pitch: (35 * Math.PI) / 180 }
 const blendTime = 0.6
 const returnAfter = 2
