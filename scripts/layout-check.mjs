@@ -141,7 +141,15 @@ for (const size of sizes) {
   }
   const sheetOpen = (page) => page.evaluate(() => !document.getElementById('settings-sheet').hidden)
   const openSheet = async (page) => {
-    if (!(await sheetOpen(page))) await page.click('#settings-button')
+    if (!(await sheetOpen(page))) {
+      // While a menu is up it covers the HUD button, so use the menu's own button.
+      const opener = await page.evaluate(() => {
+        const menu = document.getElementById('menu')
+        if (menu.hidden) return '#settings-button'
+        return menu.dataset.screen === 'paused' ? '#pause-settings' : '#menu-settings'
+      })
+      await page.click(opener)
+    }
     await page.waitForSelector('#settings-sheet:not([hidden])')
   }
   const closeSheet = async (page) => {
@@ -149,6 +157,7 @@ for (const size of sizes) {
     await page.waitForSelector('#settings-sheet', { state: 'hidden' })
   }
 
+  try {
   // ── A. Main menu, then free roam with the worst-case HUD ──
   let page = await tab()
   await check(page, 'main menu', 'menu')
@@ -295,6 +304,9 @@ for (const size of sizes) {
     }
     await page.waitForSelector('#coach', { state: 'hidden' })
     await page.close()
+  }
+  } catch (error) {
+    fail(`script stopped early: ${String(error.message).split('\n')[0]}`)
   }
   if (errors.length) fail(`page errors: ${[...new Set(errors)].join(' | ')}`)
   console.log(`${size.name}: ${seen} states checked`)
