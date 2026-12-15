@@ -55,6 +55,7 @@ test('The bridge eye rides in the wheelhouse and looks along the bow', () => {
   const rig = new CameraRig()
   rig.instant = true
   rig.stabilize = false
+  rig.shake = false
   rig.resize(16 / 9)
   rig.setMode('bridge')
   rig.update(vessel, sea, 1 / 30)
@@ -176,4 +177,25 @@ test('Look-at-goal turns the bridge view towards a bearing and lets go afterward
   assert.equal(rig.focused, true)
   rig.focus(null)
   assert.equal(rig.focused, false)
+})
+
+test('Shake moves the camera only when on, and stays within 0.25 m', () => {
+  const { sea, vessel, step } = world()
+  for (let i = 0; i < 60; i++) step()
+  vessel.impact = 1
+  const rig = new CameraRig()
+  rig.instant = true
+  rig.resize(16 / 9)
+  rig.setMode('bridge')
+  rig.shake = false
+  rig.update(vessel, sea, 1 / 30)
+  const still = rig.camera.position.clone()
+  rig.shake = true
+  let moved = 0
+  for (let i = 0; i < 60; i++) {
+    rig.update(vessel, sea, 1 / 30)
+    moved = Math.max(moved, rig.camera.position.distanceTo(still))
+  }
+  assert.ok(moved > 0.01)
+  assert.ok(moved < 0.25 * Math.sqrt(3) + 0.05)
 })

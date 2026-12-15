@@ -35,6 +35,8 @@ export class Lens {
   private final: Mesh
   private wet = { value: 0 }
   private iris = { value: 1 }
+  /** 0 = hull sound, 1 = about to sink; drawn as a red edge. */
+  readonly damage = { value: 0 }
   private shadow = 0
 
   constructor(renderer: WebGLRenderer, world: World, hdr: boolean, quality: Quality) {
@@ -61,6 +63,7 @@ export class Lens {
       halo: { value: this.pyramid[Math.min(4, last)].texture },
       uIris: this.iris,
       uWet: this.wet,
+      uDamage: this.damage,
     })
   }
   resize(w: number, h: number) {

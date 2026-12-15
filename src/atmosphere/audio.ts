@@ -1,6 +1,7 @@
 import { Vector3, type Camera } from 'three'
 import { clamp, randomStream, smooth } from '../simulation/math.ts'
 import type { Vessel } from '../simulation/vessel.ts'
+import { cues, CueGate, type CueName } from '../game/cues.ts'
 import type { Encounters } from '../simulation/encounters.ts'
 
 type Noise = {
@@ -14,6 +15,7 @@ type Noise = {
 class Mixer {
   readonly context: AudioContext
   private readonly master: GainNode
+  private readonly cueBus: GainNode
   private readonly dry: AudioBuffer
   private readonly rumble: AudioBuffer
   private readonly rain: Noise
@@ -34,27 +36,36 @@ class Mixer {
   private readonly rand = randomStream(952)
   private lastImpact = -2
 
-  /** A two-tone ship's horn, a little over a second. */
-  horn(level: number) {
+  /** Play a short synthesized cue; it does not depend on the storm's fade. */
+  cue(name: CueName, level: number) {
     const ctx = this.context
-    const now = ctx.currentTime
-    const gain = ctx.createGain()
-    const tone = ctx.createBiquadFilter()
-    tone.type = 'lowpass'
-    tone.frequency.value = 900
-    gain.gain.setValueAtTime(0, now)
-    gain.gain.linearRampToValueAtTime(0.32 * level, now + 0.06)
-    gain.gain.setValueAtTime(0.32 * level, now + 0.95)
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.5)
-    for (const hz of [138.6, 207.7]) {
+    const start = ctx.currentTime + 0.005
+    for (const note of cues[name]) {
+      const at = start + note.at
+      const end = at + note.length
+      const gain = ctx.createGain()
+      const peak = note.gain * level
+      const attack = Math.min(0.02, note.length * 0.25)
+      gain.gain.setValueAtTime(0.0001, at)
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), at + attack)
+      gain.gain.setValueAtTime(Math.max(0.0002, peak), Math.max(at + attack, end - note.length * 0.4))
+      gain.gain.exponentialRampToValueAtTime(0.0002, end)
       const osc = ctx.createOscillator()
-      osc.type = 'sawtooth'
-      osc.frequency.value = hz
-      osc.connect(tone)
-      osc.start(now)
-      osc.stop(now + 1.6)
+      osc.type = note.wave
+      osc.frequency.setValueAtTime(note.from, at)
+      if (note.to !== note.from) osc.frequency.exponentialRampToValueAtTime(note.to, end)
+      let node: AudioNode = osc
+      if (note.lowpass) {
+        const tone = ctx.createBiquadFilter()
+        tone.type = 'lowpass'
+        tone.frequency.value = note.lowpass
+        osc.connect(tone)
+        node = tone
+      }
+      node.connect(gain).connect(this.cueBus)
+      osc.start(at)
+      osc.stop(end + 0.02)
     }
-    tone.connect(gain).connect(this.master)
   }
 
   constructor() {
@@ -70,7 +81,9 @@ class Mixer {
     limiter.attack.value = 0.003
     limiter.release.value = 0.36
     this.master.gain.value = 0
+    this.cueBus = ctx.createGain()
     this.master.connect(limiter).connect(ctx.destination)
+    this.cueBus.connect(limiter)
     this.bow = ctx.createStereoPanner()
     this.stern = ctx.createStereoPanner()
     this.sky = ctx.createStereoPanner()
@@ -283,6 +296,7 @@ export class StormAudio {
   private paused = false
   private nextThunder = Infinity
   private level = 1
+  private readonly gate = new CueGate()
 
   constructor() {
     this.prepare()
@@ -318,10 +332,21 @@ export class StormAudio {
     this.paused = value
     this.sync()
   }
-  /** Sound the ship's horn (needs a user gesture to have unlocked sound). */
-  horn() {
+  /**
+   * Play an event cue. Sound unlocks on the first call (it is always made from
+   * a click or key press); nothing plays while muted or paused.
+   */
+  cue(name: CueName) {
+    if (this.muted) return
     this.unlock()
-    if (this.mix && this.started && !this.muted) this.mix.horn(1)
+    if (!this.mix || !this.started) return
+    const ctx = this.mix.context
+    if (ctx.state !== 'running' || !this.gate.allow(name, ctx.currentTime)) return
+    this.mix.cue(name, this.level)
+  }
+  /** Sound the ship's horn. */
+  horn() {
+    this.cue('horn')
   }
   /** Master volume, 0 to 1. */
   setVolume(volume: number) {

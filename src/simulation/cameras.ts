@@ -18,6 +18,20 @@ export const bridgeEye = { x: 0, y: 3.5, z: -3.45 }
 const lookLimit = { yaw: (110 * Math.PI) / 180, pitch: (35 * Math.PI) / 180 }
 const blendTime = 0.6
 const returnAfter = 2
+const shakeMeters = 0.25
+const shakeRadians = (1.2 * Math.PI) / 180
+
+/**
+ * Slow, bounded wobble that grows with the hull's impact (0..1+). Three
+ * incommensurate sines per axis make it look random without any random state,
+ * so it is repeatable and testable. Every value stays within +-1.
+ */
+export function shakeNoise(t: number, seed: number) {
+  return (Math.sin(t * 23.1 + seed) + Math.sin(t * 37.7 + seed * 2.3) * 0.6 + Math.sin(t * 11.3 + seed * 4.1) * 0.4) / 2
+}
+export function shakeAmount(impact: number) {
+  return clamp(impact, 0, 1)
+}
 
 /**
  * One camera, three viewpoints. The `Chase` camera stays the single
@@ -31,6 +45,8 @@ export class CameraRig {
   mode: CameraMode = 'chase'
   /** Keep the horizon calmer in the bridge view by damping most of the roll. */
   stabilize = true
+  /** Shake the view on heavy impacts (settings, off with reduced motion). */
+  shake = true
   /** Switch instantly instead of blending (reduced motion). */
   instant = false
   private menu = false
@@ -161,6 +177,18 @@ export class CameraRig {
       camera.quaternion.slerpQuaternions(from.quaternion, camera.quaternion, e)
       camera.fov = from.fov + (camera.fov - from.fov) * e
       camera.updateProjectionMatrix()
+    }
+    const amount = this.shake ? shakeAmount(boat.impact) : 0
+    if (amount > 0.02) {
+      const c = this.clock
+      const { camera } = this
+      camera.position.x += shakeNoise(c, 1) * shakeMeters * amount
+      camera.position.y += shakeNoise(c, 2) * shakeMeters * amount
+      camera.position.z += shakeNoise(c, 3) * shakeMeters * amount
+      this.turn.setFromEuler(
+        this.euler.set(shakeNoise(c, 4) * shakeRadians * amount, shakeNoise(c, 5) * shakeRadians * amount, shakeNoise(c, 6) * shakeRadians * amount),
+      )
+      camera.quaternion.multiply(this.turn)
     }
   }
 
