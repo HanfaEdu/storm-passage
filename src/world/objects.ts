@@ -118,7 +118,7 @@ export class MissionWorld {
       stone: material(world, { tint: [0.22, 0.23, 0.25] }),
       ring: material(world, { tint: [1, 0.62, 0.22], glow: 2.2, blink: 1.2, additive: true, alwaysVisible: true }),
       beacon: material(world, { tint: [1, 0.12, 0.06], glow: 2.8, blink: 0.6, additive: true }),
-      beam: material(world, { tint: [1, 0.92, 0.7], glow: 1.1, additive: true }),
+      beam: material(world, { tint: [1, 0.92, 0.7], glow: 0.45, additive: true }),
       flare: material(world, { tint: [1, 0.2, 0.1], glow: 6, additive: true, alwaysVisible: true }),
     }
     this.ring = new Mesh(new RingGeometry(0.93, 1, 72), this.shared.ring)
