@@ -1,0 +1,60 @@
+// Hull integrity for missions: 100 down to 0. Pure logic, fed once per step
+// with what the vessel feels. Slow, careful sailing in heavy water repairs it.
+export interface HullFeel {
+  slam: number // 0..1 bow impact from the vessel
+  roll: number // radians
+  speed: number // m/s over the water
+  /** True while a rogue crest is on top of the boat. */
+  crest: boolean
+}
+
+export const hullRules = {
+  slamThreshold: 0.35,
+  slamRate: 3, // per second per unit of slam above the threshold
+  spikeLevel: 0.8,
+  spikeDamage: 0.35,
+  spikeGap: 0.6, // seconds between single hits
+  beamRoll: 0.6,
+  beamDamage: 10,
+  beamGap: 2,
+  repairRate: 0.4,
+  repairSpeed: 3,
+  repairQuiet: 5, // seconds without a slam before repairs start
+}
+
+export class Hull {
+  value = 100
+  private quiet = Infinity
+  private spikeWait = 0
+  private beamWait = 0
+
+  reset() {
+    this.value = 100
+    this.quiet = Infinity
+    this.spikeWait = this.beamWait = 0
+  }
+
+  get broken() {
+    return this.value <= 0
+  }
+
+  update(dt: number, feel: HullFeel) {
+    const r = hullRules
+    this.spikeWait = Math.max(0, this.spikeWait - dt)
+    this.beamWait = Math.max(0, this.beamWait - dt)
+    if (feel.slam > 0.1) this.quiet = 0
+    else this.quiet += dt
+    let damage = Math.max(0, feel.slam - r.slamThreshold) * r.slamRate * dt
+    if (feel.slam > r.spikeLevel && this.spikeWait === 0) {
+      damage += r.spikeDamage
+      this.spikeWait = r.spikeGap
+    }
+    if (feel.crest && Math.abs(feel.roll) > r.beamRoll && this.beamWait === 0) {
+      damage += r.beamDamage
+      this.beamWait = r.beamGap
+    }
+    if (damage > 0) this.value = Math.max(0, this.value - damage)
+    else if (feel.speed < r.repairSpeed && this.quiet > r.repairQuiet)
+      this.value = Math.min(100, this.value + r.repairRate * dt)
+  }
+}

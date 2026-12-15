@@ -38,6 +38,9 @@ export interface MenuActions {
 export interface MenuData {
   hasProgress: boolean
   missions: MissionCard[]
+  /** Localized journal lines and distance sailed in free roam, in metres. */
+  journal: string[]
+  distance: number
 }
 
 const star = (on: boolean) => (on ? '★' : '☆')
@@ -96,7 +99,7 @@ export class Menu {
     }
     const title = (text: string, small = false) => add(el(small ? 'h2' : 'h1', small ? 'sub' : 'title', text))
 
-    const { hasProgress, missions } = this.data()
+    const { hasProgress, missions, journal, distance } = this.data()
     if (screen === 'menu') {
       title('Storm Passage')
       const list = add(el('div', 'buttons'))
@@ -111,9 +114,19 @@ export class Menu {
           hint: missions.length === 0 ? t('menu.missions.soon') : undefined,
         }),
         button(t('menu.free'), () => this.act.startFree(), { id: 'menu-free', primary: missions.length === 0 }),
+        button(t('menu.journal'), () => this.flow.openJournal(), { id: 'menu-journal' }),
         button(t('settings'), () => this.act.openSettings(), { id: 'menu-settings' }),
         button(t('help'), () => this.act.openHelp(), { id: 'menu-help' }),
       )
+    } else if (screen === 'journal') {
+      title(t('journal.title'), true)
+      add(el('p', 'story', t('journal.distance', { km: (distance / 1000).toFixed(1) })))
+      if (journal.length === 0) add(el('p', 'story', t('journal.empty')))
+      else {
+        const ul = add(el('ul', 'objectives'))
+        for (const line of journal) ul.append(el('li', undefined, line))
+      }
+      add(button(t('missions.back'), () => this.flow.back(), { id: 'journal-back' }))
     } else if (screen === 'missions') {
       title(t('missions.title'), true)
       const list = add(el('div', 'cards'))

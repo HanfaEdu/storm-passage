@@ -16,6 +16,47 @@ export class RogueWave {
   private current = NaN
   private peak = 0
   private offset = 0
+  // A scripted wave (missions) replaces the natural train until released.
+  private forced = false
+  private forcedPeak = 0
+  private saved?: { x: number; z: number; nx: number; nz: number }
+
+  /**
+   * Send one exceptional crest at the point (atX, atZ), arriving `eta` seconds
+   * after clock time `now` (the same clock that is passed to `update`). `from`
+   * is the compass-style bearing the swell comes from, in the boat's heading
+   * convention (0 = towards -Z, clockwise positive).
+   */
+  trigger(now: number, atX: number, atZ: number, from: number, eta: number, peak = 135) {
+    this.saved ??= { x: this.x, z: this.z, nx: this.nx, nz: this.nz }
+    this.x = atX
+    this.z = atZ
+    this.nx = Math.sin(from)
+    this.nz = -Math.cos(from)
+    this.leading = 29 * (now + eta)
+    this.forced = true
+    this.forcedPeak = peak
+    this.current = NaN
+  }
+
+  /** Give the sea back to its natural train of swells. */
+  release() {
+    if (!this.forced && !this.saved) return
+    if (this.saved) Object.assign(this, this.saved)
+    this.saved = undefined
+    this.forced = false
+    this.current = NaN
+    this.amplitude = 0
+  }
+
+  get scripted() {
+    return this.forced
+  }
+
+  /** Signed distance of a point behind the crest line: negative while the crest is still to come. */
+  offsetAt(x: number, z: number) {
+    return (x - this.x) * this.nx + (z - this.z) * this.nz - this.distance
+  }
 
   setWeather(seed: number) {
     const rand = randomStream(seed)
@@ -33,8 +74,12 @@ export class RogueWave {
   update(t: number, x: number, z: number) {
     const along = (x - this.x) * this.nx + (z - this.z) * this.nz
     const leading = this.leading - 29 * t
-    const id = Math.round((along - leading) / this.spacing)
-    if (id !== this.current) {
+    const id = this.forced ? 0 : Math.round((along - leading) / this.spacing)
+    if (this.forced && this.current !== 0) {
+      this.peak = this.forcedPeak
+      this.offset = 0
+      this.current = 0
+    } else if (!this.forced && id !== this.current) {
       const rand = randomStream(this.seed ^ Math.imul(id, 0x51d7348d))
       this.peak = 121 + 23 * rand()
       // Irregular spacing between packets, bounded so the nearest one only

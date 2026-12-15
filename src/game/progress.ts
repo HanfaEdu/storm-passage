@@ -9,12 +9,13 @@ export interface Progress {
   unlocked: number // highest mission number the player may start (1-based)
   best: Record<string, Best>
   journal: string[]
+  distance: number // metres sailed in free roam
 }
 
 export const progressKey = 'storm-passage.progress'
 
 export function emptyProgress(): Progress {
-  return { unlocked: 1, best: {}, journal: [] }
+  return { unlocked: 1, best: {}, journal: [], distance: 0 }
 }
 
 export function sanitizeProgress(raw: unknown): Progress {
@@ -29,6 +30,7 @@ export function sanitizeProgress(raw: unknown): Progress {
         out.best[id] = { stars: Math.min(3, Math.max(0, Math.floor(v.stars))), time: Math.max(0, v.time) }
     }
   }
+  if (typeof o.distance === 'number' && Number.isFinite(o.distance)) out.distance = Math.max(0, o.distance)
   if (Array.isArray(o.journal)) out.journal = o.journal.filter((e): e is string => typeof e === 'string').slice(0, 200)
   return out
 }
@@ -45,7 +47,7 @@ export function loadProgress(read: (key: string) => string | null): Progress {
 
 /** True once the player has done anything worth a "Continue" button. */
 export function hasProgress(p: Progress) {
-  return p.unlocked > 1 || Object.keys(p.best).length > 0 || p.journal.length > 0
+  return p.unlocked > 1 || Object.keys(p.best).length > 0 || p.journal.length > 0 || p.distance > 0
 }
 
 /**
@@ -60,7 +62,13 @@ export function recordResult(p: Progress, id: string, number: number, stars: num
     unlocked: Math.max(p.unlocked, number + 1),
     best: better ? { ...p.best, [id]: { stars, time } } : p.best,
     journal: p.journal,
+    distance: p.distance,
   }
+}
+
+/** Add metres sailed in free roam. */
+export function addDistance(p: Progress, metres: number): Progress {
+  return metres > 0 ? { ...p, distance: p.distance + metres } : p
 }
 
 /** Add a discovery once; ignores repeats. */
