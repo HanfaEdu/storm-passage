@@ -15,6 +15,7 @@ export interface Settings {
   lightning: boolean
   encounters: boolean
   vibrate: boolean
+  radar: boolean
   lang: Lang
 }
 
@@ -31,6 +32,7 @@ export const defaults: Settings = {
   lightning: true,
   encounters: true,
   vibrate: true,
+  radar: true,
   lang: 'id',
 }
 
@@ -52,6 +54,7 @@ export function sanitize(raw: unknown): Settings {
     lightning: bool(o.lightning, defaults.lightning),
     encounters: bool(o.encounters, defaults.encounters),
     vibrate: bool(o.vibrate, defaults.vibrate),
+    radar: bool(o.radar, defaults.radar),
     lang: o.lang === 'en' || o.lang === 'id' ? o.lang : defaults.lang,
   }
 }

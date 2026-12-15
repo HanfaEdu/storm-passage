@@ -530,11 +530,7 @@ canvas.idle {
    left and right button columns, so they cannot reach the buttons above or the
    joystick and zoom slider below. */
 #toasts {
-  position: absolute;
-  top: calc(var(--top-bar) + 10px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(420px, calc(100vw - 2 * (var(--btn) + 2 * var(--gap)) - var(--safe-l) - var(--safe-r)));
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -578,12 +574,8 @@ canvas.idle {
 }
 /* Temporary objective line; phase 5 replaces it with the compass and goal card. */
 #objective {
-  position: absolute;
-  top: calc(var(--top-bar) + 10px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(420px, calc(100vw - 2 * (var(--btn) + 2 * var(--gap)) - var(--safe-l) - var(--safe-r)));
   box-sizing: border-box;
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -615,9 +607,6 @@ canvas.idle {
   flex: none;
   font-variant-numeric: tabular-nums;
   color: #cfe4f2;
-}
-#hud.on-mission #toasts {
-  top: calc(var(--top-bar) + 10px + 46px);
 }
 #hud.modal-open #objective {
   opacity: 0;
@@ -964,5 +953,271 @@ canvas.idle {
   #zoom,
   #toasts {
     transition: none;
+  }
+}
+
+/* ── Navigation HUD (phase 5) ──────────────────────────────────────────
+   top centre   compass, goal card, toasts (one column, so they never overlap)
+   top right    mini radar (below the FPS readout)
+   bottom       speed, throttle and hull gauges, between joystick and zoom
+   bottom left  horn and look-at-goal buttons, above the joystick           */
+#top-col {
+  position: absolute;
+  top: calc(var(--top-bar) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(420px, calc(100vw - 2 * (var(--btn) + 2 * var(--gap)) - var(--safe-l) - var(--safe-r)));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+#hud:not(.playing) .play-only {
+  display: none;
+}
+#compass {
+  position: relative;
+  width: min(240px, 100%);
+  height: 30px;
+  overflow: hidden;
+  border-radius: 15px;
+  background: #0613213d;
+  border: 1px solid #ffffff1f;
+  backdrop-filter: blur(6px);
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  pointer-events: none;
+}
+#compass-strip {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 100%;
+  width: 0;
+  transition: transform 0.1s linear;
+}
+#compass-strip span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 0;
+}
+#compass-strip span::before {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: -0.5px;
+  width: 1px;
+  height: 5px;
+  background: #ffffff80;
+}
+#compass-strip span.major::before {
+  height: 8px;
+  background: #fff;
+}
+#compass-strip span b {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #e6f2fb;
+}
+#compass-mark {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 0;
+  height: 0;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: #fff;
+}
+#compass-goal {
+  position: absolute;
+  bottom: 2px;
+  left: calc(50% + var(--gx, 0) * 50%);
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  background: var(--accent);
+  transform: rotate(45deg);
+  transition: left 0.1s linear;
+}
+#compass-goal[hidden] {
+  display: none;
+}
+#hud.modal-open #compass,
+#hud.modal-open #gauges,
+#hud.modal-open #radar,
+#hud.modal-open #marker,
+#hud.modal-open #zone-bl {
+  opacity: 0;
+  pointer-events: none;
+}
+#marker {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  transition: transform 0.1s linear;
+  filter: drop-shadow(0 1px 3px #020b15cc);
+}
+#marker[hidden] {
+  display: none;
+}
+#marker .diamond {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 2px solid var(--accent);
+  background: #ffbc7440;
+  transform: rotate(45deg);
+}
+#marker .arrow {
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 0;
+  height: 0;
+  border: 9px solid transparent;
+  border-bottom: 16px solid var(--accent);
+  border-top: 0;
+  transform: rotate(var(--angle, 0rad));
+}
+#marker .distance {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px #020b15;
+}
+#marker[data-edge='true'] .diamond,
+#marker[data-edge='false'] .arrow {
+  display: none;
+}
+#radar {
+  position: absolute;
+  top: calc(var(--top-bar) + 4px);
+  right: calc(var(--safe-r) + var(--gap));
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: #0613213d;
+  box-shadow: inset 0 0 0 1px #ffffff2e;
+  pointer-events: none;
+}
+#radar[hidden] {
+  display: none;
+}
+#gauges {
+  position: absolute;
+  bottom: max(18px, calc(4.5dvh + var(--safe-b)));
+  left: 50%;
+  transform: translateX(-50%);
+  width: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px 8px;
+  box-sizing: border-box;
+  border-radius: 14px;
+  background: #0613213d;
+  border: 1px solid #ffffff1f;
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+#speed {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  line-height: 1;
+}
+#speed b {
+  font-size: 30px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#speed small {
+  font-size: 12px;
+  color: #cfe4f2;
+}
+#throttle,
+#hull {
+  position: relative;
+  width: 100%;
+  height: 5px;
+  border-radius: 3px;
+  background: #ffffff26;
+  overflow: hidden;
+}
+#hull[hidden] {
+  display: none;
+}
+#throttle i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  background: #cfe4f2;
+  transition: left 0.1s linear, width 0.1s linear;
+}
+#hull i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: var(--ok);
+  transition: width 0.1s linear;
+}
+#hull[data-tone='warn'] i {
+  background: var(--warn);
+}
+#hull[data-tone='critical'] i {
+  background: #ff4d4d;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #hull[data-tone='critical'] {
+    animation: hull-blink 0.7s steps(2, jump-none) infinite;
+  }
+  @keyframes hull-blink {
+    50% {
+      opacity: 0.45;
+    }
+  }
+}
+#zone-bl {
+  position: absolute;
+  left: max(clamp(24px, 5.8vw, 62px), calc(var(--safe-l) + 10px));
+  bottom: max(18px, calc(4.5dvh + var(--safe-b)));
+  display: flex;
+  gap: 8px;
+}
+#hud.touch #zone-bl {
+  bottom: calc(max(18px, calc(4.5dvh + var(--safe-b))) + 12px + clamp(94px, 25vmin, 112px) + 10px);
+}
+@media (max-width: 600px), (max-height: 500px) {
+  #radar {
+    width: 96px;
+    height: 96px;
+  }
+}
+/* A radar in the corner leaves a narrow portrait column no room: start below it. */
+@media (max-width: 600px) and (orientation: portrait) {
+  #hud.radar-on #top-col {
+    top: calc(var(--top-bar) + 4px + 96px + 8px);
   }
 }

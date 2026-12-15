@@ -33,6 +33,30 @@ class Mixer {
   private readonly harmonics: OscillatorNode[] = []
   private readonly rand = randomStream(952)
   private lastImpact = -2
+
+  /** A two-tone ship's horn, a little over a second. */
+  horn(level: number) {
+    const ctx = this.context
+    const now = ctx.currentTime
+    const gain = ctx.createGain()
+    const tone = ctx.createBiquadFilter()
+    tone.type = 'lowpass'
+    tone.frequency.value = 900
+    gain.gain.setValueAtTime(0, now)
+    gain.gain.linearRampToValueAtTime(0.32 * level, now + 0.06)
+    gain.gain.setValueAtTime(0.32 * level, now + 0.95)
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.5)
+    for (const hz of [138.6, 207.7]) {
+      const osc = ctx.createOscillator()
+      osc.type = 'sawtooth'
+      osc.frequency.value = hz
+      osc.connect(tone)
+      osc.start(now)
+      osc.stop(now + 1.6)
+    }
+    tone.connect(gain).connect(this.master)
+  }
+
   constructor() {
     const ctx = (this.context = new AudioContext({ latencyHint: 'interactive' }))
     // Opening the system device can take hundreds of milliseconds. Prepare it
@@ -293,6 +317,11 @@ export class StormAudio {
   pause(value: boolean) {
     this.paused = value
     this.sync()
+  }
+  /** Sound the ship's horn (needs a user gesture to have unlocked sound). */
+  horn() {
+    this.unlock()
+    if (this.mix && this.started && !this.muted) this.mix.horn(1)
   }
   /** Master volume, 0 to 1. */
   setVolume(volume: number) {

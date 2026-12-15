@@ -15,7 +15,7 @@ export function dropUrlParam(name: string) {
   }
 }
 
-type Bool = 'showFps' | 'uiSounds' | 'invertY' | 'shake' | 'lightning' | 'encounters' | 'vibrate'
+type Bool = 'showFps' | 'uiSounds' | 'invertY' | 'shake' | 'lightning' | 'encounters' | 'vibrate' | 'radar'
 
 const qualityChoices: Setting[] = ['low', 'medium', 'high', 'auto']
 const langChoices: { value: Lang; label: string }[] = [
@@ -121,6 +121,7 @@ export class SettingsPanel {
         this.switchRow('lightning', 'lightning', 'lightning-switch', 'L'),
         this.switchRow('encounters', 'encounters', 'encounters', 'E', 'encounters.detail'),
         this.switchRow('vibrate', 'vibrate'),
+        this.switchRow('radar', 'radar', 'radar-switch'),
       ]),
       this.group('settings.language', [this.language()]),
     )

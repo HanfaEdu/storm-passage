@@ -22,6 +22,8 @@ export interface ControlHooks {
   /** Esc / P / the menu button: pause, resume or go back one screen. */
   togglePause(): void
   openSettings(): void
+  /** K or the horn button. */
+  horn(): void
 }
 
 type Pointer = { x: number; y: number }
@@ -47,6 +49,11 @@ export class Controls {
   }
 
   /** True when the on-screen joystick and zoom slider are in use. */
+  /** True while a key is down (for hold-to-use keys such as T). */
+  isHeld(code: string) {
+    return this.keys.has(code)
+  }
+
   get touchActive() {
     return Boolean(this.touch)
   }
@@ -126,6 +133,8 @@ export class Controls {
           'KeyE',
           'KeyL',
           'KeyM',
+          'KeyK',
+          'KeyT',
           'KeyP',
           'Space',
           'ArrowUp',
@@ -159,6 +168,9 @@ export class Controls {
           break
         case 'KeyR':
           resetCamera()
+          break
+        case 'KeyK':
+          hooks.horn()
           break
         case 'KeyM':
           notify(t(sound.toggle() ? 'sound.on' : 'sound.off'))

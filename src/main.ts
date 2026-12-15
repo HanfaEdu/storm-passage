@@ -29,6 +29,7 @@ import {
 } from './game/progress.ts'
 import { browserStore } from './game/settings.ts'
 import { mountFps } from './ui/fps.ts'
+import { Hud } from './ui/hud.ts'
 import './ui/hud.css'
 import { needsOnboarding, runOnboarding } from './ui/help.ts'
 import { Menu, type MissionCard, type ResultView } from './ui/menu.ts'
@@ -102,13 +103,9 @@ async function launch() {
   const settings = new SettingsPanel(store, canvas)
   let progress = loadStoredProgress()
   const hull = new Hull()
-  const hud = document.getElementById('hud')!
-  const objective = {
-    root: document.getElementById('objective')!,
-    arrow: document.getElementById('objective-arrow')!,
-    text: document.getElementById('objective-text')!,
-    extra: document.getElementById('objective-extra')!,
-  }
+  const hudUi = new Hud()
+  const focusButton = document.getElementById('focus-button')!
+  let focusHeld = false
   // The running mission, or null in free roam and at the menu.
   let session: { def: MissionDef; runner: MissionRunner } | null = null
   let sinceHud = 1
@@ -136,7 +133,16 @@ async function launch() {
   const controls = new Controls(canvas, camera, sound, storm, store, {
     togglePause,
     openSettings: () => settings.toggle(),
+    horn: () => sound.horn(),
   })
+  hudUi.setTouch(controls.touchActive)
+  document.getElementById('horn-button')!.addEventListener('click', () => sound.horn())
+  focusButton.addEventListener('pointerdown', (e) => {
+    focusHeld = true
+    focusButton.setPointerCapture(e.pointerId)
+  })
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    focusButton.addEventListener(type, () => (focusHeld = false))
   const minutes = (seconds: number) => {
     const s = Math.floor(seconds)
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -155,8 +161,7 @@ async function launch() {
       save(addDistance(progress, freeMeters))
       freeMeters = 0
     }
-    objective.root.hidden = true
-    hud.classList.remove('on-mission')
+    hudUi.clearGoal()
   }
   function beginSession() {
     endSession()
@@ -168,8 +173,6 @@ async function launch() {
       runner: new MissionRunner(def, { x: vessel.position.x, z: vessel.position.z, heading: vessel.heading }),
     }
     storm.tempo = 1 + (def.stormier ?? 0)
-    objective.root.hidden = false
-    hud.classList.add('on-mission')
     sinceHud = 1
   }
   const labelFor = (kind: string, n: number, total: number) =>
@@ -217,27 +220,6 @@ async function launch() {
       toast.push({ id: 'wave', kind: 'warn', text: t('obj.wave-missed'), duration: 4500 })
     } else finish(event)
   }
-  function showObjective() {
-    if (!session) return
-    const { runner } = session
-    const view = runner.viewFrom(vessel.position)
-    if (!view) return
-    const surviveSeconds = session.def.objectives.reduce((a, o) => (o.type === 'survive' ? o.seconds : a), 0)
-    let text = labelFor(view.kind, view.n, view.total)
-    if (view.kind === 'raft' && view.distance !== null && view.distance <= view.radius * 2) text = t('obj.rescue')
-    objective.text.textContent = text
-    let extra = view.distance === null ? '' : `${Math.round(view.distance)} m`
-    if (view.kind === 'survive') extra = minutes(Math.max(0, surviveSeconds - runner.elapsed))
-    else if (runner.remaining !== null) extra += `${extra ? ' · ' : ''}${minutes(runner.remaining)}`
-    objective.extra.textContent = extra
-    // An arrow towards the goal, relative to the bow.
-    if (view.bearing === null) objective.arrow.textContent = ''
-    else {
-      const rel = Math.atan2(Math.sin(view.bearing - vessel.heading), Math.cos(view.bearing - vessel.heading))
-      const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖']
-      objective.arrow.textContent = arrows[Math.round(rel / (Math.PI / 4) + 8) % 8]
-    }
-  }
   const menu = new Menu(
     flow,
     {
@@ -269,6 +251,7 @@ async function launch() {
     if (f.playing && (from !== 'paused' || restartPending)) beginSession()
     else if (f.screen === 'menu' || f.screen === 'result') endSession()
     restartPending = false
+    hudUi.setPlaying(f.playing)
     controls.inputLocked = !f.playing
     controls.frozen = f.frozen
     sound.pause(controls.paused)
@@ -295,6 +278,7 @@ async function launch() {
   onLang(() => {
     settings.rebuild()
     controls.help.build()
+    hudUi.buildCompass()
     menu.render()
   })
   // Test hook for scripts/layout-check.mjs; inert unless the URL asks for it.
@@ -369,9 +353,39 @@ async function launch() {
   }
   let lastX = vessel.position.x
   let lastZ = vessel.position.z
+  // The navigation HUD, about ten times a second.
+  function refreshHud() {
+    const goal = session?.runner.viewFrom(vessel.position) ?? null
+    const surviveSeconds = session?.def.objectives.reduce((a, o) => (o.type === 'survive' ? o.seconds : a), 0) ?? 0
+    hudUi.update({
+      boat: {
+        x: vessel.position.x,
+        z: vessel.position.z,
+        heading: vessel.heading,
+        speed: vessel.speed,
+        throttle: vessel.throttle,
+      },
+      hull: session ? hull.value : null,
+      goal,
+      goals: session?.runner.markers ?? [],
+      remaining: session?.runner.remaining ?? null,
+      surviveLeft: session && goal?.kind === 'survive' ? surviveSeconds - session.runner.elapsed : null,
+      creature:
+        events.enabled && events.whale.visibility > 0.3
+          ? { x: events.whale.center.x, z: events.whale.center.z }
+          : null,
+      camera: camera.camera,
+      radar: store.value.radar,
+    })
+  }
   // Everything the mission and the journal need once per simulated step.
   function playStep(dt: number) {
     const wave = events.rogue
+    sinceHud += dt
+    if (sinceHud >= 0.1) {
+      sinceHud = 0
+      refreshHud()
+    }
     if (session) {
       const crest = events.enabled && wave.amplitude > 40
       const d = wave.offsetAt(vessel.position.x, vessel.position.z)
@@ -390,11 +404,6 @@ async function launch() {
         rogue: { bearing: Math.atan2(wave.nx, -wave.nz), d, active: crest },
       })
       for (const event of found) handle(event)
-      sinceHud += dt
-      if (sinceHud >= 0.25) {
-        sinceHud = 0
-        showObjective()
-      }
       return
     }
     // Free roam: distance and discoveries for the journal.
@@ -446,6 +455,8 @@ async function launch() {
         ocean.upload(renderer, vessel, time)
         world.uStorm.value = ocean.sea.surge
       }
+      const lookAt = flow.playing && (focusHeld || controls.isHeld('KeyT')) ? session?.runner.viewFrom(vessel.position)?.bearing : null
+      camera.focus(lookAt ?? null)
       camera.update(vessel, ocean.sea, delta)
       const thunder = storm.update(
         time - startTime,
