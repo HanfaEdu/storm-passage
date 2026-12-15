@@ -101,31 +101,24 @@ const trace = process.argv.includes('--trace')
 const browser = await chromium.launch()
 const failures = []
 for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
-  const context = await browser.newContext({
-    viewport: { width: size.width, height: size.height },
-    deviceScaleFactor: 1,
-    hasTouch: size.touch,
-    isMobile: size.touch,
-  })
+  const contexts = []
   const errors = []
   let seen = 0
   const fail = (message) => failures.push(`${size.name}: ${message}`)
   const query = '?debug=1&lightning=off' + (size.touch ? '&controls=touch' : '')
 
-  // Each scenario is a fresh tab. The first load of a tab starts from clean
-  // storage; reloads in the same tab keep what the player saved.
-  async function tab(extra = '', onboarded = true) {
+  // Each scenario gets a fresh browser context, so storage starts empty and
+  // survives reloads within the scenario. `onboarding=0` hides the touch hints.
+  async function tab(extra = '&onboarding=0') {
+    const context = await browser.newContext({
+      viewport: { width: size.width, height: size.height },
+      deviceScaleFactor: 1,
+      hasTouch: size.touch,
+      isMobile: size.touch,
+    })
+    contexts.push(context)
     const page = await context.newPage()
     page.on('pageerror', (e) => errors.push(e.message))
-    await page.addInitScript((value) => {
-      try {
-        if (!sessionStorage.getItem('layout-check')) {
-          localStorage.clear()
-          sessionStorage.setItem('layout-check', '1')
-          if (value) localStorage.setItem('storm-passage.onboarded', '1')
-        }
-      } catch {}
-    }, onboarded)
     await page.goto(pathToFileURL(game) + query + extra)
     await page.waitForSelector('#zone-tl:not([hidden])', { timeout: 90000 })
     await page.waitForSelector('#loading', { state: 'detached', timeout: 5000 })
@@ -302,7 +295,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
 
   // ── F. Touch onboarding (touch sizes only) ──
   if (size.touch) {
-    page = await tab('&onboarding=1', false)
+    page = await tab('&onboarding=1')
     await page.click('#menu-free')
     for (let step = 0; step < 3; step++) {
       await page.waitForSelector('#coach:not([hidden])')
@@ -317,7 +310,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   }
   if (errors.length) fail(`page errors: ${[...new Set(errors)].join(' | ')}`)
   console.log(`${size.name}: ${seen} states checked`)
-  await context.close()
+  for (const context of contexts) await context.close()
 }
 await browser.close()
 

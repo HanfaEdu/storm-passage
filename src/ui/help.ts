@@ -142,6 +142,7 @@ const steps: Step[] = [
 ]
 
 export function needsOnboarding(options: URLSearchParams) {
+  if (options.get('onboarding') === '0') return false
   if (options.get('onboarding') === '1') return true
   try {
     return localStorage.getItem(onboardedKey) !== '1'
