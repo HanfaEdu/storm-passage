@@ -1,6 +1,6 @@
 import { touchControls } from './touch.ts'
 import { clamp } from './math.ts'
-import type { Chase } from './camera.ts'
+import type { CameraRig } from './cameras.ts'
 import type { Helm } from './vessel.ts'
 import type { StormAudio } from '../atmosphere/audio.ts'
 import type { Lightning } from '../atmosphere/lightning.ts'
@@ -24,6 +24,8 @@ export interface ControlHooks {
   openSettings(): void
   /** K or the horn button. */
   horn(): void
+  /** C or the camera button. */
+  cycleCamera(): void
 }
 
 type Pointer = { x: number; y: number }
@@ -60,7 +62,7 @@ export class Controls {
 
   constructor(
     canvas: HTMLCanvasElement,
-    camera: Chase,
+    camera: CameraRig,
     sound: StormAudio,
     storm: Lightning,
     private readonly store: SettingsStore,
@@ -135,6 +137,7 @@ export class Controls {
           'KeyM',
           'KeyK',
           'KeyT',
+          'KeyC',
           'KeyP',
           'Space',
           'ArrowUp',
@@ -171,6 +174,9 @@ export class Controls {
           break
         case 'KeyK':
           hooks.horn()
+          break
+        case 'KeyC':
+          hooks.cycleCamera()
           break
         case 'KeyM':
           notify(t(sound.toggle() ? 'sound.on' : 'sound.off'))
@@ -245,7 +251,7 @@ export class Controls {
     )
   }
 
-  private pan(camera: Chase, dx: number, dy: number) {
+  private pan(camera: CameraRig, dx: number, dy: number) {
     const { sensitivity, invertY } = this.store.value
     camera.pan(dx * sensitivity, dy * sensitivity * (invertY ? -1 : 1))
   }

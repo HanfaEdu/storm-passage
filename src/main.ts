@@ -9,7 +9,7 @@ import { Depth } from './depth/depth.ts'
 import { Ocean } from './ocean/grid.ts'
 import { Lens } from './render/post.ts'
 import { loadMaps, placeLights, worldUniforms } from './render/world.ts'
-import { Chase } from './simulation/camera.ts'
+import { CameraRig } from './simulation/cameras.ts'
 import { Controls, initialEncounters } from './simulation/controls.ts'
 import { Encounters } from './simulation/encounters.ts'
 import { Vessel } from './simulation/vessel.ts'
@@ -97,7 +97,11 @@ async function launch() {
   const seed = crypto.getRandomValues(new Uint32Array(1))[0]
   const storm = new Lightning(world, flashes && store.value.lightning, seed ^ 0x243f6a88)
   const events = new Encounters(ocean.sea.rogue, seed, initialEncounters(options, store.value.encounters))
-  const camera = new Chase()
+  const camera = new CameraRig()
+  // No fly-in from the origin on the first frame; blends only apply after start-up.
+  camera.instant = true
+  camera.setMode(store.value.camera)
+  camera.stabilize = store.value.horizon
   const post = new Lens(renderer, world, hdr, quality)
   const flow = new Flow()
   const settings = new SettingsPanel(store, canvas)
@@ -124,6 +128,11 @@ async function launch() {
       stars: progress.best[m.id]?.stars ?? 0,
       locked: m.number > progress.unlocked,
     }))
+  function cycleCamera() {
+    const mode = camera.cycle()
+    store.set({ camera: mode })
+    toast.push({ id: 'camera', kind: 'info', text: t('camera.set', { name: t(`camera.${mode}` as StringKey) }), duration: 1600 })
+  }
   const togglePause = () => {
     if (settings.isOpen) settings.close()
     else if (flow.playing) flow.pause()
@@ -134,7 +143,9 @@ async function launch() {
     togglePause,
     openSettings: () => settings.toggle(),
     horn: () => sound.horn(),
+    cycleCamera,
   })
+  document.getElementById('camera-button')!.addEventListener('click', cycleCamera)
   hudUi.setTouch(controls.touchActive)
   document.getElementById('horn-button')!.addEventListener('click', () => sound.horn())
   focusButton.addEventListener('pointerdown', (e) => {
@@ -273,6 +284,8 @@ async function launch() {
     if (changed.includes('volume')) sound.setVolume(value.volume / 100)
     if (changed.includes('lightning')) storm.enabled = value.lightning
     if (changed.includes('showFps')) fpsMeter.show(value.showFps)
+    if (changed.includes('camera')) camera.setMode(value.camera)
+    if (changed.includes('horizon')) camera.stabilize = value.horizon
     controls.poke()
   })
   onLang(() => {
@@ -330,6 +343,7 @@ async function launch() {
     camera.update(vessel, ocean.sea, 0.05)
     spray.update(vessel, ocean.sea, camera.camera.position, t, 0.05)
   }
+  camera.instant = reduced
   function watchFrames(real: number) {
     const verdict = guard.sample(real, !controls.paused)
     if (verdict === 'suggest-lower')

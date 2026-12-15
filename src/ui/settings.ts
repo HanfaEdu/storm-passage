@@ -1,5 +1,6 @@
 import type { Setting } from '../game/quality.ts'
 import type { Lang, Settings, SettingsStore } from '../game/settings.ts'
+import { cameraModes } from '../simulation/cameras.ts'
 import { el, setModal, trapFocus } from './layout.ts'
 import { setLang, t, type StringKey } from './strings.ts'
 
@@ -15,7 +16,7 @@ export function dropUrlParam(name: string) {
   }
 }
 
-type Bool = 'showFps' | 'uiSounds' | 'invertY' | 'shake' | 'lightning' | 'encounters' | 'vibrate' | 'radar'
+type Bool = 'showFps' | 'uiSounds' | 'invertY' | 'shake' | 'lightning' | 'encounters' | 'vibrate' | 'radar' | 'horizon'
 
 const qualityChoices: Setting[] = ['low', 'medium', 'high', 'auto']
 const langChoices: { value: Lang; label: string }[] = [
@@ -114,6 +115,8 @@ export class SettingsPanel {
       this.group('settings.sound', [this.slider('volume', 'volume', 0, 100, 1, (v) => v + '%'), this.switchRow('ui.sounds', 'uiSounds')]),
       this.group('settings.camera', [
         this.slider('sensitivity', 'sensitivity', 0.5, 2, 0.1, (v) => v.toFixed(1) + '×'),
+        this.view(),
+        this.switchRow('horizon', 'horizon'),
         this.switchRow('invert', 'invertY'),
         this.switchRow('shake', 'shake'),
       ]),
@@ -257,6 +260,20 @@ export class SettingsPanel {
     actions.append(reload, later)
     this.applyRow.append(el('span', undefined, t('quality.apply')), actions)
     wrap.append(name, detail, group, this.applyRow)
+    return wrap
+  }
+
+  private view() {
+    const wrap = el('div', 'row block')
+    wrap.append(
+      this.segmented(
+        'camera-view',
+        'camera.view',
+        cameraModes.map((value) => ({ value, label: t(`camera.${value}` as StringKey) })),
+        () => this.store.value.camera,
+        (value) => this.store.set({ camera: value }),
+      ),
+    )
     return wrap
   }
 

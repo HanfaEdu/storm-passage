@@ -91,6 +91,11 @@ export class Chase {
     return this.looking !== null
   }
 
+  /** While the slow orbit runs, the rig may breathe the distance in and out. */
+  cinematicRange(range: number) {
+    if (this.saved !== null) this.range = clamp(range, nearRange, farRange)
+  }
+
   reset() {
     this.yaw = Math.round(this.yaw / (2 * Math.PI)) * 2 * Math.PI + 0.623
     this.tilt = 0.093
