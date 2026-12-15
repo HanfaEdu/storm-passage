@@ -1,4 +1,4 @@
-import type { Chase } from './camera.ts'
+import type { CameraRig } from './cameras.ts'
 import { clamp } from './math.ts'
 import type { Helm } from './vessel.ts'
 
@@ -35,7 +35,7 @@ function drag(
   return reset
 }
 
-export function touchControls(camera: Chase, unlock: () => void, wake: () => void) {
+export function touchControls(camera: CameraRig, unlock: () => void, wake: () => void) {
   const panel = document.getElementById('touch')!
   const stick = document.getElementById('stick')!
   const track = document.getElementById('slider')!

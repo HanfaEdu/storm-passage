@@ -1,4 +1,5 @@
 // All player settings live in one JSON object under `storm-passage.settings`.
+import { cameraModes, type CameraMode } from '../simulation/cameras.ts'
 // Pure logic plus a thin storage wrapper; nothing here touches the DOM.
 import { isSetting, type Setting } from './quality.ts'
 
@@ -16,6 +17,8 @@ export interface Settings {
   encounters: boolean
   vibrate: boolean
   radar: boolean
+  camera: CameraMode
+  horizon: boolean
   lang: Lang
 }
 
@@ -33,6 +36,8 @@ export const defaults: Settings = {
   encounters: true,
   vibrate: true,
   radar: true,
+  camera: 'chase',
+  horizon: true,
   lang: 'id',
 }
 
@@ -55,6 +60,8 @@ export function sanitize(raw: unknown): Settings {
     encounters: bool(o.encounters, defaults.encounters),
     vibrate: bool(o.vibrate, defaults.vibrate),
     radar: bool(o.radar, defaults.radar),
+    camera: cameraModes.includes(o.camera as CameraMode) ? (o.camera as CameraMode) : defaults.camera,
+    horizon: bool(o.horizon, defaults.horizon),
     lang: o.lang === 'en' || o.lang === 'id' ? o.lang : defaults.lang,
   }
 }
