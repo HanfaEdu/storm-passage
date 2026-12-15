@@ -173,7 +173,9 @@ export class Hud {
     const w = innerWidth
     const h = innerHeight
     // Keep clear of the buttons, the compass column, the gauges and the thumb zones.
-    const box = { left: 60, right: w - 64, top: Math.min(h * 0.45, 150), bottom: h - Math.min(h * 0.3, 160) }
+    const bottom = h - Math.min(h * 0.3, 160)
+    const under = (this.card.hidden ? this.compass : this.card).getBoundingClientRect().bottom + 10
+    const box = { left: 60, right: w - 64, top: Math.max(0, Math.min(under, bottom - 50)), bottom }
     const m = placeMarker(p.x, p.y, behind, w, h, box)
     this.marker.hidden = false
     this.marker.dataset.edge = String(!m.onScreen)

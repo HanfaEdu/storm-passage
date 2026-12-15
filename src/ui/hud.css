@@ -971,6 +971,8 @@ canvas.idle {
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  max-height: calc(100dvh - var(--top-bar) - 10px - 190px);
+  overflow: hidden;
   pointer-events: none;
 }
 #hud:not(.playing) .play-only {
@@ -1055,8 +1057,7 @@ canvas.idle {
 #hud.modal-open #radar,
 #hud.modal-open #marker,
 #hud.modal-open #zone-bl {
-  opacity: 0;
-  pointer-events: none;
+  visibility: hidden;
 }
 #marker {
   position: fixed;
@@ -1108,12 +1109,15 @@ canvas.idle {
 #marker[data-edge='false'] .arrow {
   display: none;
 }
+#hud {
+  --radar: 120px;
+}
 #radar {
   position: absolute;
-  top: calc(var(--top-bar) + 4px);
+  top: calc(var(--safe-t) + var(--gap));
   right: calc(var(--safe-r) + var(--gap));
-  width: 120px;
-  height: 120px;
+  width: var(--radar);
+  height: var(--radar);
   border-radius: 50%;
   background: #0613213d;
   box-shadow: inset 0 0 0 1px #ffffff2e;
@@ -1206,18 +1210,30 @@ canvas.idle {
   display: flex;
   gap: 8px;
 }
-#hud.touch #zone-bl {
-  bottom: calc(max(18px, calc(4.5dvh + var(--safe-b))) + 12px + clamp(94px, 25vmin, 112px) + 10px);
+@media (max-width: 600px) {
+  #hud.touch #zone-bl {
+    bottom: calc(max(18px, calc(4.5dvh + var(--safe-b))) + 12px + clamp(94px, 25vmin, 112px) + 10px);
+  }
 }
 @media (max-width: 600px), (max-height: 500px) {
-  #radar {
-    width: 96px;
-    height: 96px;
+  #hud {
+    --radar: 96px;
   }
+}
+/* The FPS readout steps left of the radar. */
+#hud.playing.radar-on #zone-tr {
+  right: calc(var(--safe-r) + var(--gap) + var(--radar) + 8px);
 }
 /* A radar in the corner leaves a narrow portrait column no room: start below it. */
 @media (max-width: 600px) and (orientation: portrait) {
   #hud.radar-on #top-col {
-    top: calc(var(--top-bar) + 4px + 96px + 8px);
+    top: calc(var(--safe-t) + var(--gap) + var(--radar) + 8px);
+  }
+}
+/* Wide screens have room beside the joystick for the horn and look buttons. */
+@media (min-width: 601px) {
+  #hud.touch #zone-bl {
+    left: calc(max(clamp(24px, 5.8vw, 62px), calc(var(--safe-l) + 10px)) + clamp(94px, 25vmin, 112px) + 14px);
+    bottom: calc(max(18px, calc(4.5dvh + var(--safe-b))) + 12px);
   }
 }
