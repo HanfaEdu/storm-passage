@@ -12,10 +12,10 @@ import {
   Vector3,
   Vector4,
 } from 'three'
-import skyUrl from '../textures/sky.jpg'
-import sprayUrl from '../textures/spray.jpg'
-import foamUrl from '../textures/foam.jpg'
-import steelUrl from '../textures/metal.jpg'
+import skyUrl from '../textures/sky.webp'
+import sprayUrl from '../textures/spray.webp'
+import foamUrl from '../textures/foam.webp'
+import steelUrl from '../textures/metal.webp'
 import type { Vessel } from '../simulation/vessel.ts'
 
 export async function loadMaps() {

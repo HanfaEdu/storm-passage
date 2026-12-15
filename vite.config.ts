@@ -43,8 +43,8 @@ export default defineConfig({
       apply: 'build',
       enforce: 'pre',
       load(id) {
-        if (!id.endsWith('.jpg') || !id.includes('/src/textures/')) return
-        textures.set(id, 'data:image/jpeg;base64,' + readFileSync(id, 'base64'))
+        if (!id.endsWith('.webp') || !id.includes('/src/textures/')) return
+        textures.set(id, 'data:image/webp;base64,' + readFileSync(id, 'base64'))
         const index = [...textures.keys()].indexOf(id)
         return (
           'export default Array.from(document.querySelectorAll(\'[data-texture="' +

@@ -1,0 +1,16 @@
+{
+  "name": "Storm Passage",
+  "short_name": "Storm Passage",
+  "description": "Sail a small boat through a storm: missions, rogue waves and a lighthouse to find.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#07101b",
+  "theme_color": "#07101b",
+  "icons": [
+    { "src": "icon-192.webp", "sizes": "192x192", "type": "image/webp", "purpose": "any" },
+    { "src": "icon-512.webp", "sizes": "512x512", "type": "image/webp", "purpose": "any" }
+  ]
+}
