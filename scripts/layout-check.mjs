@@ -39,6 +39,7 @@ const interactive = [
   '#marker .diamond',
   '#marker .arrow',
   '#marker .distance',
+  '#zone-bl #camera-button',
   '#zone-bl #horn-button',
   '#zone-bl #focus-button',
   '#stick',
