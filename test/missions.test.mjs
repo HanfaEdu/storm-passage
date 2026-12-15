@@ -182,3 +182,25 @@ test('An autopilot finishes Mission 2 before the 300 s limit', () => {
   assert.equal(result?.type, 'mission-complete', JSON.stringify(result))
   assert.ok(result.time < 300, `took ${result.time}s`)
 })
+
+test('A scripted rogue wave reaches the chosen point on time, from the chosen bearing, and can be released', async () => {
+  const { RogueWave } = await import('../src/ocean/rogue.ts')
+  const wave = new RogueWave()
+  wave.setWeather(12345)
+  const natural = { x: wave.x, z: wave.z, nx: wave.nx, nz: wave.nz }
+  // From due east (bearing π/2): the crest travels towards -X and arrives in 60 s.
+  wave.trigger(10, 100, 200, Math.PI / 2, 60)
+  assert.ok(Math.abs(wave.nx - 1) < 1e-12 && Math.abs(wave.nz) < 1e-12)
+  wave.update(10, 100, 200)
+  assert.ok(wave.offsetAt(100, 200) < -1000, 'far away at the start')
+  assert.ok(wave.amplitude === 0, 'still lost in the haze')
+  wave.update(40, 100, 200)
+  assert.ok(wave.amplitude > 100, 'visible while it approaches')
+  wave.update(70, 100, 200)
+  assert.ok(Math.abs(wave.offsetAt(100, 200)) < 1, `crest at the point at t=70, offset ${wave.offsetAt(100, 200)}`)
+  assert.ok(wave.height(100, 200) > 100)
+  assert.equal(wave.scripted, true)
+  wave.release()
+  assert.equal(wave.scripted, false)
+  assert.deepEqual({ x: wave.x, z: wave.z, nx: wave.nx, nz: wave.nz }, natural)
+})
