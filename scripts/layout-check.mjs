@@ -33,6 +33,14 @@ const interactive = [
   '#help-button',
   '.toast',
   '#objective',
+  '#compass',
+  '#gauges',
+  '#radar',
+  '#marker .diamond',
+  '#marker .arrow',
+  '#marker .distance',
+  '#zone-bl #horn-button',
+  '#zone-bl #focus-button',
   '#stick',
   '#zoom',
   '#fps',
@@ -65,6 +73,9 @@ async function measure(page) {
         out.push({
           id: selector + (i ? '#' + i : ''),
           modal: Boolean(el.closest('#help, #coach, #menu')),
+          // The goal marker floats over the sea; a toast may pass over it.
+          overlay: selector.startsWith('#marker'),
+          toast: selector === '.toast',
           scrolls: Boolean(el.closest('#menu')),
           x: r.left,
           y: r.top,
@@ -89,6 +100,7 @@ function problems({ boxes, vw, vh }, label) {
       const a = boxes[i], b = boxes[j]
       // Menus and dialogs are meant to cover the screen behind them.
       if (a.modal || b.modal) continue
+      if ((a.overlay && b.toast) || (b.overlay && a.toast)) continue
       const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)
       const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)
       if (w > 1 && h > 1) found.push(`${label}: ${a.id} overlaps ${b.id} by ${Math.round(w)}x${Math.round(h)}`)

@@ -22,6 +22,7 @@ export class Chase {
   private started = false
   private orbit = 0
   private saved: { range: number; tilt: number } | null = null
+  private looking: { yaw: number; tilt: number } | null = null
 
   resize(aspect: number) {
     this.camera.aspect = aspect
@@ -65,6 +66,29 @@ export class Chase {
       this.orbit = 0
       this.yaw = Math.round(this.yaw / (2 * Math.PI)) * 2 * Math.PI + 0.623
     }
+  }
+
+  /**
+   * Swing the camera to look along a bearing (heading convention) while held,
+   * e.g. at the goal. Passing null puts the view back where it was.
+   */
+  focus(bearing: number | null) {
+    if (bearing === null) {
+      if (this.looking) {
+        this.yaw = this.looking.yaw
+        this.tilt = this.looking.tilt
+        this.looking = null
+      }
+      return
+    }
+    this.looking ??= { yaw: this.yaw, tilt: this.tilt }
+    const wanted = this.track - bearing
+    this.yaw += Math.atan2(Math.sin(wanted - this.yaw), Math.cos(wanted - this.yaw))
+    this.tilt = 0.093
+  }
+
+  get focused() {
+    return this.looking !== null
   }
 
   reset() {
