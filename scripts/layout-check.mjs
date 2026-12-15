@@ -95,9 +95,12 @@ function problems({ boxes, vw, vh }, label) {
   return found
 }
 
+// `node scripts/layout-check.mjs 360x640` runs one size; `--trace` logs saved settings per step.
+const only = process.argv.slice(2).filter((a) => !a.startsWith('--'))
+const trace = process.argv.includes('--trace')
 const browser = await chromium.launch()
 const failures = []
-for (const size of sizes) {
+for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   const context = await browser.newContext({
     viewport: { width: size.width, height: size.height },
     deviceScaleFactor: 1,
@@ -129,6 +132,10 @@ for (const size of sizes) {
     return page
   }
   async function check(page, label, shot) {
+    if (trace)
+      console.log(label.padEnd(36), await page.evaluate(() => {
+        try { const v = JSON.parse(localStorage.getItem('storm-passage.settings') ?? 'null'); return v ? `volume=${v.volume} fps=${v.showFps}` : 'NO SETTINGS' } catch { return 'unreadable' }
+      }).catch(() => 'n/a'))
     const result = await measure(page)
     seen++
     for (const p of problems(result, `${size.name} ${label}`)) failures.push(p)
