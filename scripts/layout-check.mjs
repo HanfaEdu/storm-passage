@@ -1,6 +1,8 @@
-// Fails when two HUD boxes overlap, or a box leaves the screen, at any of four
-// screen sizes, in the worst case: settings open, long toasts, help dialog,
-// touch onboarding. Uses the built single-file game (run `npm run build` first).
+// Fails when two HUD boxes overlap, or a box leaves the screen, at four screen
+// sizes, in the worst case: menus, settings, help, long toasts, onboarding, and
+// English text. Also exercises keyboard-only use, focus trapping, saved
+// settings and the Esc/P flow. Uses the built single-file game (run
+// `npm run build` first, or `npm run check:layout`).
 import { existsSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
@@ -10,8 +12,8 @@ const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
 
 const root = resolve(import.meta.dirname, '..')
-const page_ = resolve(root, 'dist/index.html')
-if (!existsSync(page_)) {
+const game = resolve(root, 'dist/index.html')
+if (!existsSync(game)) {
   console.error('dist/index.html is missing. Run `npm run build` first.')
   process.exit(2)
 }
@@ -26,16 +28,28 @@ const sizes = [
 const longText =
   'Grafis terasa berat sekali di perangkat ini, coba turunkan kualitas ke Hemat supaya tetap lancar'
 const interactive = [
+  '#menu-button',
   '#settings-button',
   '#help-button',
-  '#settings-panel',
   '.toast',
   '#stick',
   '#zoom',
   '#fps',
+  '#settings-sheet .sheet',
+  '#menu .column',
   '#help .card',
   '#coach .card',
 ]
+const demoMissions = [1, 2, 3].map((n) => ({
+  id: 'm' + n,
+  number: n,
+  title: `Misi ${n}: Lepas Tambat yang Sangat Panjang Judulnya`,
+  summary: 'Ringkasan misi yang cukup panjang supaya baris membungkus dan kartu tetap rapi di layar sempit.',
+  story: 'Badai datang dari barat. Kapal harus melewati beberapa pelampung sebelum gelombang berikutnya menghantam.',
+  objectives: ['Capai pelampung pertama', 'Capai pelampung kedua', 'Capai pelampung ketiga'],
+  stars: n - 1,
+  locked: n === 3,
+}))
 
 async function measure(page) {
   return page.evaluate((selectors) => {
@@ -43,16 +57,14 @@ async function measure(page) {
     for (const selector of selectors)
       for (const [i, el] of document.querySelectorAll(selector).entries()) {
         const style = getComputedStyle(el)
-        if (el.closest('[hidden]') || style.display === 'none' || style.visibility === 'hidden')
-          continue
-        // Toasts hidden by an open panel keep their box but are invisible.
-        if (el.closest('#toasts') && getComputedStyle(document.getElementById('toasts')).opacity === '0')
-          continue
+        if (el.closest('[hidden]') || style.display === 'none' || style.visibility === 'hidden') continue
+        if (el.closest('#toasts') && getComputedStyle(document.getElementById('toasts')).opacity === '0') continue
         const r = el.getBoundingClientRect()
         if (r.width === 0 || r.height === 0) continue
         out.push({
           id: selector + (i ? '#' + i : ''),
-          modal: Boolean(el.closest('#help, #coach')),
+          modal: Boolean(el.closest('#help, #coach, #menu')),
+          scrolls: Boolean(el.closest('#menu')),
           x: r.left,
           y: r.top,
           w: r.width,
@@ -66,13 +78,15 @@ async function measure(page) {
 function problems({ boxes, vw, vh }, label) {
   const found = []
   for (const b of boxes) {
-    if (b.x < -0.5 || b.y < -0.5 || b.x + b.w > vw + 0.5 || b.y + b.h > vh + 0.5)
+    // A menu column may be taller than a short screen; the menu scrolls.
+    const tooLow = !b.scrolls && (b.y < -0.5 || b.y + b.h > vh + 0.5)
+    if (b.x < -0.5 || b.x + b.w > vw + 0.5 || tooLow)
       found.push(`${label}: ${b.id} leaves the screen (${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.w)}x${Math.round(b.h)} in ${vw}x${vh})`)
   }
   for (let i = 0; i < boxes.length; i++)
     for (let j = i + 1; j < boxes.length; j++) {
       const a = boxes[i], b = boxes[j]
-      // A modal dialog is meant to cover the screen; its own card is checked above.
+      // Menus and dialogs are meant to cover the screen behind them.
       if (a.modal || b.modal) continue
       const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)
       const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)
@@ -81,108 +95,222 @@ function problems({ boxes, vw, vh }, label) {
   return found
 }
 
+// `node scripts/layout-check.mjs 360x640` runs one size; `--trace` logs saved settings per step.
+const only = process.argv.slice(2).filter((a) => !a.startsWith('--'))
+const trace = process.argv.includes('--trace')
 const browser = await chromium.launch()
 const failures = []
-for (const size of sizes) {
-  const context = await browser.newContext({
-    viewport: { width: size.width, height: size.height },
-    deviceScaleFactor: 1,
-    hasTouch: size.touch,
-    isMobile: size.touch,
-  })
-  const page = await context.newPage()
+for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
+  const contexts = []
   const errors = []
-  page.on('pageerror', (e) => errors.push(e.message))
-  const seen = []
-  const open = async (query, onboarded) => {
-    await page.addInitScript((value) => {
-      try {
-        localStorage.removeItem('storm-passage.quality')
-        localStorage.removeItem('storm-passage.fps')
-        if (value) localStorage.setItem('storm-passage.onboarded', '1')
-        else localStorage.removeItem('storm-passage.onboarded')
-      } catch {}
-    }, onboarded)
-    await page.goto(pathToFileURL(page_) + query)
-    await page.waitForSelector('#zone-tl:not([hidden])', { timeout: 60000 })
+  let seen = 0
+  const fail = (message) => failures.push(`${size.name}: ${message}`)
+  const query = '?debug=1&lightning=off' + (size.touch ? '&controls=touch' : '')
+
+  // Each scenario gets a fresh browser context, so storage starts empty and
+  // survives reloads within the scenario. `onboarding=0` hides the touch hints.
+  async function tab(extra = '&onboarding=0') {
+    const context = await browser.newContext({
+      viewport: { width: size.width, height: size.height },
+      deviceScaleFactor: 1,
+      hasTouch: size.touch,
+      isMobile: size.touch,
+    })
+    contexts.push(context)
+    const page = await context.newPage()
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.goto(pathToFileURL(game) + query + extra)
+    await page.waitForSelector('#zone-tl:not([hidden])', { timeout: 90000 })
     await page.waitForSelector('#loading', { state: 'detached', timeout: 5000 })
+    return page
   }
-  const check = async (label, shot) => {
+  async function check(page, label, shot) {
+    if (trace)
+      console.log(label.padEnd(36), await page.evaluate(() => {
+        try { const v = JSON.parse(localStorage.getItem('storm-passage.settings') ?? 'null'); return v ? `volume=${v.volume} fps=${v.showFps}` : 'NO SETTINGS' } catch { return 'unreadable' }
+      }).catch(() => 'n/a'))
     const result = await measure(page)
-    seen.push(label)
-    failures.push(...problems(result, `${size.name} ${label}`))
+    seen++
+    for (const p of problems(result, `${size.name} ${label}`)) failures.push(p)
     if (shot) await page.screenshot({ path: resolve(root, `scratch/layout-${size.name}-${shot}.png`) })
   }
-  // Click only when needed, so a check never silently tests the wrong state.
-  const panel = async (open) => {
-    const now = (await page.getAttribute('#settings-button', 'aria-expanded')) === 'true'
-    if (now !== open) await page.click('#settings-button')
-    await page.waitForFunction(
-      (want) => document.getElementById('settings-panel').hidden === !want,
-      open,
-    )
+  const screen = (page) => page.evaluate(() => window.stormPassage.flow.screen)
+  const expectScreen = async (page, want, label) => {
+    const got = await screen(page)
+    if (got !== want) fail(`${label}: expected screen "${want}", got "${got}"`)
   }
-  const query = '?debug=1&lightning=off&lang=id' + (size.touch ? '&controls=touch' : '')
+  const sheetOpen = (page) => page.evaluate(() => !document.getElementById('settings-sheet').hidden)
+  const openSheet = async (page) => {
+    if (!(await sheetOpen(page))) {
+      // While a menu is up it covers the HUD button, so use the menu's own button.
+      const opener = await page.evaluate(() => {
+        const menu = document.getElementById('menu')
+        if (menu.hidden) return '#settings-button'
+        return menu.dataset.screen === 'paused' ? '#pause-settings' : '#menu-settings'
+      })
+      await page.click(opener)
+    }
+    await page.waitForSelector('#settings-sheet:not([hidden])')
+  }
+  const closeSheet = async (page) => {
+    if (await sheetOpen(page)) await page.click('#settings-close')
+    await page.waitForSelector('#settings-sheet', { state: 'hidden' })
+  }
 
-  // 1. Worst case with the game running: three long toasts, then rapid toggles.
-  await open(query, true)
-  await check('idle', 'idle')
+  try {
+  // ── A. Main menu, then free roam with the worst-case HUD ──
+  let page = await tab()
+  await check(page, 'main menu', 'menu')
+  await expectScreen(page, 'menu', 'at start')
+  const focusedFirst = await page.evaluate(() => document.activeElement?.id)
+  if (focusedFirst !== 'menu-free') fail(`main menu should focus "menu-free", focus is on "${focusedFirst}"`)
+  await page.click('#menu-free')
+  await page.waitForSelector('#menu', { state: 'hidden' })
+  await expectScreen(page, 'playing', 'after Free Roam')
+  await check(page, 'free roam idle', 'idle')
   await page.evaluate((text) => {
     for (const n of [1, 2, 3]) window.stormPassage.toast.push({ text: `${n}. ${text}` })
   }, longText)
-  await check('three long toasts', 'toasts')
+  await check(page, 'three long toasts', 'toasts')
   await page.evaluate(() =>
     window.stormPassage.toast.push({ kind: 'warn', text: 'Turunkan?', action: { label: 'Turunkan' }, duration: 0 }),
   )
-  await check('warn toast with action')
-  for (let i = 0; i < 5; i++) await page.click('#settings-button')
-  await panel(true) // five clicks end open; make that explicit
-  await page.keyboard.press('KeyM')
-  await page.keyboard.press('KeyL')
-  await page.keyboard.press('KeyE')
-  await page.keyboard.press('KeyM')
-  await check('settings open after rapid clicks and keys')
-  await panel(true)
+  await check(page, 'warn toast with action')
+  for (const key of ['KeyM', 'KeyL', 'KeyE', 'KeyM', 'KeyL', 'KeyE']) await page.keyboard.press(key)
+  await check(page, 'after rapid keys')
+
+  // Settings sheet: open and close repeatedly, then every control in it.
+  for (let i = 0; i < 3; i++) {
+    await openSheet(page)
+    await closeSheet(page)
+  }
+  await openSheet(page)
   await page.evaluate((text) => window.stormPassage.toast.push({ text }), longText)
   for (const wait of [0, 200, 600]) {
     await page.waitForTimeout(wait)
-    await check(`settings open +${wait}ms`, wait === 600 ? 'settings' : undefined)
+    await check(page, `settings open +${wait}ms`, wait === 600 ? 'settings' : undefined)
   }
-  // Picking another quality shows the apply row; the FPS readout joins the HUD.
   await page.click('#quality [data-value="high"]')
   await page.waitForSelector('#quality-apply:not([hidden])')
-  await check('quality apply row', 'quality')
+  await check(page, 'quality apply row', 'quality')
   await page.click('#quality-later')
   await page.click('#quality [data-value="low"]')
   await page.click('#fps-switch')
-  await panel(false)
+  await page.evaluate(() => {
+    const r = document.getElementById('volume-range')
+    r.value = '35'
+    r.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await closeSheet(page)
   await page.waitForTimeout(700)
-  await check('settings closed, fps shown', 'after-close')
-  await panel(true)
-  await page.click('#fps-switch')
-  await panel(false)
+  await check(page, 'settings closed, fps shown', 'after-close')
 
-  // 2. Help dialog: opens on H, and never as a toast.
+  // Focus stays inside the sheet however many times Tab is pressed; Esc closes it.
+  await openSheet(page)
+  for (let i = 0; i < 45; i++) await page.keyboard.press('Tab')
+  const inside = await page.evaluate(() => document.getElementById('settings-sheet').contains(document.activeElement))
+  if (!inside) fail('Tab left the settings sheet')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('#settings-sheet', { state: 'hidden' })
+  await expectScreen(page, 'playing', 'Esc inside settings must not pause the game')
+
+  // Help is a dialog, not a toast.
   await page.keyboard.press('KeyH')
   await page.waitForSelector('#help:not([hidden])')
-  const helpToast = await page.evaluate(() => [...document.querySelectorAll('.toast')].some((t) => /W Accelerate|Drag to look/.test(t.textContent)))
-  if (helpToast) failures.push(`${size.name}: help text appeared as a toast`)
-  await check('help dialog', 'help')
+  const helpAsToast = await page.evaluate(() =>
+    [...document.querySelectorAll('.toast')].some((t) => /W Accelerate|Drag to look|Tambah kecepatan/.test(t.textContent)),
+  )
+  if (helpAsToast) fail('help text appeared as a toast')
+  await check(page, 'help dialog', 'help')
   await page.keyboard.press('Escape')
   await page.waitForSelector('#help', { state: 'hidden' })
 
-  // 3. Touch onboarding (touch sizes only).
+  // ── B. Pause menu and the Esc / P flow ──
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('#menu:not([hidden])')
+  await expectScreen(page, 'paused', 'Esc while playing')
+  await check(page, 'pause menu', 'pause')
+  const resumeFocus = await page.evaluate(() => document.activeElement?.id)
+  if (resumeFocus !== 'pause-resume') fail(`pause menu should focus "pause-resume", focus is on "${resumeFocus}"`)
+  await page.keyboard.press('Escape')
+  await expectScreen(page, 'playing', 'Esc while paused')
+  await page.keyboard.press('KeyP')
+  await expectScreen(page, 'paused', 'P while playing')
+  await page.keyboard.press('Enter') // keyboard only: Resume is focused
+  await expectScreen(page, 'playing', 'Enter on Resume')
+  await page.click('#menu-button')
+  await expectScreen(page, 'paused', 'menu button')
+  await page.click('#pause-settings')
+  await page.waitForSelector('#settings-sheet:not([hidden])')
+  await check(page, 'settings over pause menu', 'pause-settings')
+  await page.keyboard.press('Escape')
+  await expectScreen(page, 'paused', 'Esc closes settings only')
+  await page.click('#pause-help')
+  await page.waitForSelector('#help:not([hidden])')
+  await check(page, 'help over pause menu')
+  await page.keyboard.press('Escape')
+  await page.click('#pause-quit')
+  await expectScreen(page, 'menu', 'quit to menu')
+
+  // ── C. Missions, briefing and result with demo data ──
+  await page.evaluate((cards) => window.stormPassage.demoMissions(cards), demoMissions)
+  await page.click('#menu-missions')
+  await check(page, 'mission list', 'missions')
+  await page.click('[data-mission="m1"]')
+  await check(page, 'briefing', 'briefing')
+  await page.evaluate(() => {
+    const { flow, menu } = window.stormPassage
+    flow.start('mission')
+    flow.finish()
+    menu.showResult({ success: true, title: 'Misi 1', time: '01:42', hull: '84%', stars: 2, hasNext: true })
+  })
+  await check(page, 'result (success)', 'result')
+  await page.evaluate(() => {
+    const { flow, menu } = window.stormPassage
+    flow.restart()
+    flow.finish()
+    menu.showResult({ success: false, title: 'Misi 1', reason: 'Kapal rusak berat.', time: '00:51', stars: 0, hasNext: false })
+  })
+  await check(page, 'result (failed)')
+  await page.evaluate(() => window.stormPassage.flow.toMenu())
+
+  // ── D. Saved settings survive a reload ──
+  await page.reload()
+  await page.waitForSelector('#zone-tl:not([hidden])', { timeout: 90000 })
+  await openSheet(page)
+  const volume = await page.inputValue('#volume-range')
+  const fpsOn = await page.isChecked('#fps-switch')
+  if (volume !== '35') fail(`volume did not persist (got ${volume})`)
+  if (!fpsOn) fail('FPS switch did not persist')
+
+  // ── E. English: switch live and check the longer words still fit ──
+  await page.click('#language [data-value="en"]')
+  await page.waitForFunction(() => document.documentElement.lang === 'en')
+  await check(page, 'settings in English', 'english-settings')
+  await closeSheet(page)
+  await check(page, 'main menu in English', 'english-menu')
+  const freeLabel = await page.textContent('#menu-free')
+  if (!/Free Roam/.test(freeLabel ?? '')) fail(`language did not switch (menu says "${freeLabel}")`)
+  await page.close()
+
+  // ── F. Touch onboarding (touch sizes only) ──
   if (size.touch) {
-    await open(query + '&onboarding=1', false)
+    page = await tab('&onboarding=1')
+    await page.click('#menu-free')
     for (let step = 0; step < 3; step++) {
-      await check(`onboarding step ${step + 1}`, `coach-${step + 1}`)
+      await page.waitForSelector('#coach:not([hidden])')
+      await check(page, `onboarding step ${step + 1}`, `coach-${step + 1}`)
       await page.click('#coach .primary')
     }
     await page.waitForSelector('#coach', { state: 'hidden' })
+    await page.close()
   }
-  if (errors.length) failures.push(`${size.name}: page errors: ${errors.join(' | ')}`)
-  console.log(`${size.name}: ${seen.length} states checked`)
-  await context.close()
+  } catch (error) {
+    fail(`script stopped early: ${String(error.message).split('\n')[0]}`)
+  }
+  if (errors.length) fail(`page errors: ${[...new Set(errors)].join(' | ')}`)
+  console.log(`${size.name}: ${seen} states checked`)
+  for (const context of contexts) await context.close()
 }
 await browser.close()
 

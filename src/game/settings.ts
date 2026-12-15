@@ -1,0 +1,141 @@
+// All player settings live in one JSON object under `storm-passage.settings`.
+// Pure logic plus a thin storage wrapper; nothing here touches the DOM.
+import { isSetting, type Setting } from './quality.ts'
+
+export type Lang = 'id' | 'en'
+
+export interface Settings {
+  quality: Setting
+  showFps: boolean
+  volume: number // 0–100
+  uiSounds: boolean
+  sensitivity: number // 0.5–2
+  invertY: boolean
+  shake: boolean
+  lightning: boolean
+  encounters: boolean
+  vibrate: boolean
+  lang: Lang
+}
+
+export const settingsKey = 'storm-passage.settings'
+
+export const defaults: Settings = {
+  quality: 'low',
+  showFps: false,
+  volume: 100,
+  uiSounds: true,
+  sensitivity: 1,
+  invertY: false,
+  shake: true,
+  lightning: true,
+  encounters: true,
+  vibrate: true,
+  lang: 'id',
+}
+
+const num = (value: unknown, min: number, max: number, fallback: number) =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback
+const bool = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback)
+
+/** Accept anything; return a complete, in-range Settings object. */
+export function sanitize(raw: unknown): Settings {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  return {
+    quality: isSetting(o.quality) ? o.quality : defaults.quality,
+    showFps: bool(o.showFps, defaults.showFps),
+    volume: Math.round(num(o.volume, 0, 100, defaults.volume)),
+    uiSounds: bool(o.uiSounds, defaults.uiSounds),
+    sensitivity: Math.round(num(o.sensitivity, 0.5, 2, defaults.sensitivity) * 10) / 10,
+    invertY: bool(o.invertY, defaults.invertY),
+    shake: bool(o.shake, defaults.shake),
+    lightning: bool(o.lightning, defaults.lightning),
+    encounters: bool(o.encounters, defaults.encounters),
+    vibrate: bool(o.vibrate, defaults.vibrate),
+    lang: o.lang === 'en' || o.lang === 'id' ? o.lang : defaults.lang,
+  }
+}
+
+type Reader = (key: string) => string | null
+
+/** Read settings, falling back to the separate keys older versions used. */
+export function loadSettings(read: Reader): Settings {
+  const stored = read(settingsKey)
+  if (stored !== null) {
+    try {
+      return sanitize(JSON.parse(stored))
+    } catch {
+      return { ...defaults }
+    }
+  }
+  const legacy: Record<string, unknown> = {}
+  const quality = read('storm-passage.quality')
+  if (quality) legacy.quality = quality
+  const fps = read('storm-passage.fps')
+  if (fps) legacy.showFps = fps === 'on'
+  const encounters = read('storm-passage.encounters')
+  if (encounters) legacy.encounters = encounters !== 'off'
+  const lang = read('storm-passage.lang')
+  if (lang) legacy.lang = lang
+  return sanitize(legacy)
+}
+
+export type Listener = (settings: Settings, changed: (keyof Settings)[]) => void
+
+export class SettingsStore {
+  private saved: Settings
+  private session: Partial<Settings> = {}
+  private listeners = new Set<Listener>()
+  private readonly write: (key: string, value: string) => void
+
+  constructor(read: Reader, write: (key: string, value: string) => void) {
+    this.saved = loadSettings(read)
+    this.write = write
+  }
+
+  /** What the game runs with: saved choices, then this visit's link overrides. */
+  get value(): Readonly<Settings> {
+    return { ...this.saved, ...this.session }
+  }
+
+  /** Apply a value for this visit only (e.g. from `?quality=`); nothing is written. */
+  override(patch: Partial<Settings>) {
+    const clean = sanitize({ ...this.saved, ...patch })
+    for (const key of Object.keys(patch) as (keyof Settings)[]) Object.assign(this.session, { [key]: clean[key] })
+  }
+
+  /** A deliberate choice: saved, and it replaces any link override of the same key. */
+  set(patch: Partial<Settings>) {
+    const before = this.value
+    for (const key of Object.keys(patch) as (keyof Settings)[]) delete this.session[key]
+    this.saved = sanitize({ ...this.saved, ...patch })
+    const after = this.value
+    const changed = (Object.keys(after) as (keyof Settings)[]).filter((k) => after[k] !== before[k])
+    try {
+      this.write(settingsKey, JSON.stringify(this.saved))
+    } catch {
+      // Storage can be blocked on private or offline pages; the session still works.
+    }
+    if (!changed.length) return
+    for (const listener of this.listeners) listener(after, changed)
+  }
+
+  on(listener: Listener) {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
+}
+
+/** The store backed by localStorage, tolerant of storage being unavailable. */
+export function browserStore() {
+  return new SettingsStore(
+    (key) => {
+      try {
+        return localStorage.getItem(key)
+      } catch {
+        return null
+      }
+    },
+    (key, value) => localStorage.setItem(key, value),
+  )
+}

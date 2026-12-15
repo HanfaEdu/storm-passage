@@ -1,4 +1,4 @@
-import { setModal } from './layout.ts'
+import { el, setModal } from './layout.ts'
 import { t, type StringKey } from './strings.ts'
 
 const onboardedKey = 'storm-passage.onboarded'
@@ -28,16 +28,9 @@ const swipeIcon =
 const pinchIcon =
   '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M44 8v48M44 8l-6 7M44 8l6 7M44 56l-6-7M44 56l6-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="24" r="5" fill="currentColor"/><circle cx="26" cy="40" r="5" fill="currentColor"/></svg>'
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string) {
-  const node = document.createElement(tag)
-  if (className) node.className = className
-  if (text) node.textContent = text
-  return node
-}
-
 export class Help {
   private readonly panel: HTMLElement
-  private readonly closeButton: HTMLButtonElement
+  private closeButton!: HTMLButtonElement
   private returnTo: HTMLElement | null = null
 
   constructor(
@@ -45,6 +38,26 @@ export class Help {
     private readonly opener: HTMLElement,
   ) {
     this.panel = document.getElementById('help')!
+    this.build()
+    this.panel.addEventListener('pointerdown', (event) => {
+      if (event.target === this.panel) this.toggle(false)
+    })
+    this.panel.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' || event.key === 'h' || event.key === 'H') {
+        event.preventDefault()
+        event.stopPropagation()
+        this.toggle(false)
+      } else if (event.key === 'Tab') {
+        // Keep focus inside the dialog; the close button is its only control.
+        event.preventDefault()
+        this.closeButton.focus()
+      }
+    })
+    opener.addEventListener('click', () => this.toggle())
+  }
+
+  /** Build the dialog text again, e.g. after a language change. */
+  build() {
     const card = el('div', 'card')
     card.setAttribute('role', 'dialog')
     card.setAttribute('aria-modal', 'true')
@@ -58,6 +71,7 @@ export class Help {
     this.closeButton.setAttribute('aria-keyshortcuts', 'Escape')
     this.closeButton.innerHTML =
       '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>'
+    this.closeButton.addEventListener('click', () => this.toggle(false))
     head.append(title, this.closeButton)
 
     const keyboard = el('section')
@@ -67,8 +81,7 @@ export class Help {
       const row = el('div')
       const dt = el('dt')
       if (key) dt.append(el('kbd', undefined, key))
-      const dd = el('dd', undefined, t(label))
-      row.append(dt, dd)
+      row.append(dt, el('dd', undefined, t(label)))
       list.append(row)
     }
     keyboard.append(list)
@@ -91,22 +104,7 @@ export class Help {
 
     card.append(head, keyboard, touch)
     this.panel.replaceChildren(card)
-    this.closeButton.addEventListener('click', () => this.toggle(false))
-    this.panel.addEventListener('pointerdown', (event) => {
-      if (event.target === this.panel) this.toggle(false)
-    })
-    this.panel.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' || event.key === 'h' || event.key === 'H') {
-        event.preventDefault()
-        event.stopPropagation()
-        this.toggle(false)
-      } else if (event.key === 'Tab') {
-        // Keep focus inside the dialog; the close button is its only control.
-        event.preventDefault()
-        this.closeButton.focus()
-      }
-    })
-    opener.addEventListener('click', () => this.toggle())
+    if (this.isOpen) this.closeButton.focus({ preventScroll: true })
   }
 
   get isOpen() {
@@ -144,6 +142,7 @@ const steps: Step[] = [
 ]
 
 export function needsOnboarding(options: URLSearchParams) {
+  if (options.get('onboarding') === '0') return false
   if (options.get('onboarding') === '1') return true
   try {
     return localStorage.getItem(onboardedKey) !== '1'

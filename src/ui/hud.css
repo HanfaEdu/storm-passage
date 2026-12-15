@@ -55,9 +55,6 @@ canvas.idle {
   outline-offset: 3px;
 }
 
-#settings {
-  position: relative;
-}
 #zone-tl {
   position: absolute;
   top: calc(var(--safe-t) + var(--gap));
@@ -87,12 +84,47 @@ canvas.idle {
   border-color: #ffffff38;
 }
 
-/* ── Settings panel ── */
-#settings-panel {
+/* ── Buttons in the top-left zone get a bigger gap for the third one ── */
+#zone-tr {
   position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  width: min(334px, calc(100vw - 2 * var(--gap) - var(--safe-l) - var(--safe-r)));
+  top: calc(var(--safe-t) + var(--gap));
+  right: calc(var(--safe-r) + var(--gap));
+  pointer-events: none;
+}
+#fps {
+  display: block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #030c14a0;
+  font: 600 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+#fps[hidden] {
+  display: none;
+}
+
+/* ── Settings dialog: a panel at the top left, a bottom sheet on phones ── */
+#settings-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+}
+#settings-sheet[hidden] {
+  display: none;
+}
+#settings-sheet .scrim {
+  position: absolute;
+  inset: 0;
+  background: #02091766;
+}
+#settings-sheet .sheet {
+  position: absolute;
+  top: calc(var(--top-bar) + 8px);
+  left: calc(var(--safe-l) + var(--gap));
+  width: min(360px, calc(100vw - 2 * var(--gap) - var(--safe-l) - var(--safe-r)));
+  max-height: calc(100dvh - var(--top-bar) - var(--gap) - 8px - var(--safe-b));
+  display: flex;
+  flex-direction: column;
   border-radius: 18px;
   background: var(--panel-bg);
   border: 1px solid var(--line);
@@ -100,25 +132,94 @@ canvas.idle {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
-#settings-panel label {
+@media (pointer: coarse), (max-width: 600px) {
+  #settings-sheet .sheet {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 80dvh;
+    border-radius: 18px 18px 0 0;
+    padding-bottom: var(--safe-b);
+  }
+}
+#settings-sheet header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 17px 18px;
-  font-size: 16px;
+  padding: 12px 12px 4px 18px;
+}
+#settings-sheet h2 {
+  margin: 0;
+  font-size: 20px;
+}
+#settings-sheet .body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 0 8px;
+}
+#settings-sheet section {
+  padding: 10px 18px 6px;
+}
+#settings-sheet section + section {
+  border-top: 1px solid var(--line);
+}
+#settings-sheet h3 {
+  margin: 4px 0 4px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #c1d0dc;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: var(--btn);
+  height: var(--btn);
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff14;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#settings-sheet .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 0;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
 }
-#settings-panel small {
+#settings-sheet .row small {
   display: block;
-  margin-top: 4px;
+  margin-top: 2px;
   color: #c1d0dc;
   font-size: 12px;
   font-weight: 400;
   line-height: 1.4;
 }
-#settings-panel .switch {
+#settings-sheet .row.block,
+#settings-sheet .row.slider {
+  display: block;
+  cursor: default;
+}
+#settings-sheet .row .top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+#settings-sheet output {
+  color: #c1d0dc;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.switch {
   appearance: none;
   -webkit-appearance: none;
   flex: none;
@@ -130,7 +231,7 @@ canvas.idle {
   background: #5b6a78;
   cursor: pointer;
 }
-#settings-panel .switch::before {
+.switch::before {
   content: '';
   display: block;
   width: 22px;
@@ -139,36 +240,65 @@ canvas.idle {
   border-radius: 50%;
   box-shadow: 0 1px 3px #02111e66;
 }
-#settings-panel .switch:checked {
+.switch:checked {
   background: #19888f;
 }
-#settings-panel .switch:checked::before {
+.switch:checked::before {
   transform: translateX(18px);
 }
-
-#settings-panel {
-  max-height: calc(100dvh - var(--top-bar) - var(--gap) - 8px);
-  overflow-y: auto;
+#settings-sheet input[type='range'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 28px;
+  margin: 4px 0 0;
+  background: transparent;
+  cursor: pointer;
+  --fill: 50%;
 }
-#settings-panel > * + * {
-  border-top: 1px solid var(--line);
+#settings-sheet input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) var(--fill), #5b6a78 var(--fill));
 }
-#settings-panel .setting {
-  padding: 15px 18px 17px;
-  font-size: 16px;
-  font-weight: 600;
+#settings-sheet input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) var(--fill), #5b6a78 var(--fill));
+}
+#settings-sheet input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #02111e66;
+}
+#settings-sheet input[type='range']::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: white;
+}
+#settings-sheet :focus-visible,
+#menu :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 .segmented {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 2px;
-  margin-top: 10px;
+  margin-top: 8px;
   padding: 3px;
   border-radius: 12px;
   background: #ffffff14;
 }
 .segmented button {
-  min-height: 38px;
+  min-height: 40px;
   padding: 0 4px;
   border: 0;
   border-radius: 9px;
@@ -191,7 +321,7 @@ canvas.idle {
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  margin-top: 12px;
+  margin-top: 10px;
   font-size: 13px;
   font-weight: 400;
   line-height: 1.4;
@@ -199,7 +329,7 @@ canvas.idle {
 #quality-apply[hidden] {
   display: none;
 }
-#quality-apply .row {
+#quality-apply .actions {
   display: flex;
   gap: 8px;
 }
@@ -213,7 +343,6 @@ canvas.idle {
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
-  line-height: 1;
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -221,22 +350,179 @@ canvas.idle {
   border-color: transparent;
 }
 
-#zone-tr {
-  position: absolute;
-  top: calc(var(--safe-t) + var(--gap));
-  right: calc(var(--safe-r) + var(--gap));
-  pointer-events: none;
+/* ── Menus: over a live sea; the pause menu dims a frozen one ── */
+#menu {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  padding: calc(var(--safe-t) + var(--gap)) calc(var(--safe-r) + var(--gap)) calc(var(--safe-b) + var(--gap))
+    calc(var(--safe-l) + var(--gap));
+  background: linear-gradient(90deg, #020a14f0 0, #020a14b8 38%, #020a1400 78%);
+  overflow-y: auto;
 }
-#fps {
-  display: block;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: #030c14a0;
-  font: 600 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+#menu[hidden] {
+  display: none;
+}
+#menu[data-screen='paused'] {
+  background: #020a14a8;
+  justify-content: center;
+}
+#menu .column {
+  width: min(360px, 100%);
+  margin: auto 0;
+  padding: 8px 4px;
+}
+#menu[data-screen='paused'] .column {
+  margin: auto;
+}
+#menu .title {
+  margin: 0 0 22px;
+  padding-left: 0.15em;
+  font: 400 clamp(30px, 6vw, 52px) / 1.1 Baskerville, 'Times New Roman', serif;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 14px #0308118f;
+}
+#menu .sub {
+  margin: 0 0 14px;
+  font-size: 24px;
+}
+#menu .buttons,
+#menu .cards {
+  display: grid;
+  gap: 10px;
+}
+#menu .cards {
+  margin-bottom: 14px;
+}
+.menu-button,
+.card-button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 18px;
+  border: 1px solid #cfdcef59;
+  border-radius: 12px;
+  background: #07162499;
+  color: inherit;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.menu-button small,
+.card-button small {
+  color: #c1d0dc;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.menu-button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #1a1206;
+}
+.menu-button[aria-disabled='true'],
+.card-button[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.menu-button:not([aria-disabled='true']):hover,
+.card-button:not([aria-disabled='true']):hover {
+  border-color: var(--accent);
+}
+.card-button .head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.card-button .head strong {
+  flex: 1;
+}
+.card-button .number {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffffff1f;
+  font-size: 13px;
+}
+.card-button .stars,
+#menu .stars {
+  color: var(--accent);
+  letter-spacing: 0.1em;
+}
+#menu .stars.big {
+  margin: 4px 0 14px;
+  font-size: 34px;
+}
+#menu .story {
+  margin: 0 0 14px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #dbe6ef;
+}
+#menu h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #c1d0dc;
+}
+#menu .objectives {
+  margin: 0 0 18px;
+  padding-left: 20px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+#menu .verdict {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+#menu .verdict.ok {
+  color: var(--ok);
+}
+#menu .verdict.fail {
+  color: var(--warn);
+}
+#menu .stats {
+  display: flex;
+  gap: 28px;
+  margin: 0 0 6px;
+}
+#menu .stats dt {
+  font-size: 12px;
+  color: #c1d0dc;
+}
+#menu .stats dd {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-#fps[hidden] {
-  display: none;
+@media (max-width: 600px) {
+  #menu {
+    background: linear-gradient(#020a14d9, #020a14bf);
+  }
+  #menu[data-screen='paused'] {
+    background: #020a14c8;
+  }
 }
 
 /* ── Toasts ──
@@ -304,10 +590,10 @@ canvas.idle {
       transform: translateY(-6px);
     }
   }
-  #settings-panel .switch::before {
+  .switch::before {
     transition: transform 0.16s;
   }
-  #settings-panel .switch {
+  .switch {
     transition: background-color 0.16s;
   }
 }
@@ -317,7 +603,7 @@ canvas.idle {
 #coach {
   position: fixed;
   inset: 0;
-  z-index: 2;
+  z-index: 4;
   display: grid;
   place-items: center;
   padding: calc(var(--safe-t) + var(--gap)) calc(var(--safe-r) + var(--gap))
@@ -495,9 +781,10 @@ canvas.idle {
   display: none;
 }
 
-/* The settings panel is modal and tall; the joystick and zoom slider are not
-   usable behind it, so they step aside instead of showing through. */
-#hud.settings-open ~ #touch {
+/* The settings sheet and the menus are modal; the joystick and zoom slider are
+   not usable behind them, so they step aside instead of showing through. */
+#hud.settings-open ~ #touch,
+#hud.menu-open ~ #touch {
   visibility: hidden;
 }
 

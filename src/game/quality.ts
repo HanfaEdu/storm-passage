@@ -25,7 +25,6 @@ export const presets: Record<Level, Quality> = {
   high: { level: 'high', pixelBudget: 2.53e6, maxDpr: 3, oceanGrid: [512, 320], spray: 65536, sprayDetail: 1, rain: 37100, msaa: 4, bloomLevels: 5, depthScale: 0.79, depthEvery: 1, hdr: true },
 }
 
-export const storageKey = 'storm-passage.quality'
 export const defaultSetting: Level = 'low'
 
 export interface DeviceInfo {
@@ -62,31 +61,6 @@ export function resolveQuality(
 ): Quality {
   const setting = pickSetting(saved, url)
   return presets[setting === 'auto' ? autoLevel(info) : setting]
-}
-
-export function loadSaved(): string | null {
-  try {
-    return localStorage.getItem(storageKey)
-  } catch {
-    return null
-  }
-}
-
-export function saveSetting(setting: Setting) {
-  try {
-    localStorage.setItem(storageKey, setting)
-  } catch {
-    // Storage can be blocked on private or offline pages.
-  }
-  // A deliberate choice in the game replaces whatever the link asked for.
-  const url = new URL(location.href)
-  if (!url.searchParams.has('quality')) return
-  url.searchParams.delete('quality')
-  try {
-    history.replaceState(history.state, '', url)
-  } catch {
-    // Some browsers disallow changing file URLs.
-  }
 }
 
 /** Reads what the browser will tell us; never throws. */

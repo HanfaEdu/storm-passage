@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { Flow } from '../src/game/flow.ts'
+import { addJournal, emptyProgress, hasProgress, loadProgress, recordResult } from '../src/game/progress.ts'
+import { SettingsStore, defaults, loadSettings, sanitize, settingsKey } from '../src/game/settings.ts'
+
+function memory(seed = {}) {
+  const data = { ...seed }
+  return { data, read: (k) => data[k] ?? null, write: (k, v) => void (data[k] = v) }
+}
+
+test('sanitize clamps, rounds and replaces bad values', () => {
+  const s = sanitize({ volume: 400, sensitivity: 0.1, quality: 'ultra', lang: 'fr', shake: 'yes', invertY: true })
+  assert.equal(s.volume, 100)
+  assert.equal(s.sensitivity, 0.5)
+  assert.equal(s.quality, defaults.quality)
+  assert.equal(s.lang, 'id')
+  assert.equal(s.shake, true)
+  assert.equal(s.invertY, true)
+  assert.deepEqual(sanitize(null), defaults)
+  assert.equal(sanitize({ volume: NaN }).volume, 100)
+})
+
+test('settings survive a reload and migrate from the older separate keys', () => {
+  const m = memory()
+  const a = new SettingsStore(m.read, m.write)
+  a.set({ volume: 40, quality: 'high', lang: 'en' })
+  const b = new SettingsStore(m.read, m.write)
+  assert.equal(b.value.volume, 40)
+  assert.equal(b.value.quality, 'high')
+  assert.equal(b.value.lang, 'en')
+  const old = loadSettings(
+    memory({ 'storm-passage.quality': 'medium', 'storm-passage.fps': 'on', 'storm-passage.encounters': 'off', 'storm-passage.lang': 'en' }).read,
+  )
+  assert.equal(old.quality, 'medium')
+  assert.equal(old.showFps, true)
+  assert.equal(old.encounters, false)
+  assert.equal(old.lang, 'en')
+  assert.deepEqual(loadSettings(memory({ [settingsKey]: '{broken' }).read), defaults)
+})
+
+test('the store notifies only for real changes and survives failing storage', () => {
+  const calls = []
+  const store = new SettingsStore(() => null, () => { throw new Error('blocked') })
+  store.on((_, changed) => calls.push(changed))
+  store.set({ volume: 100 })
+  store.set({ volume: 30, invertY: true })
+  assert.deepEqual(calls, [['volume', 'invertY']])
+  assert.equal(store.value.volume, 30)
+})
+
+test('progress: unlocks the next mission, keeps the better result, ignores junk', () => {
+  let p = emptyProgress()
+  assert.equal(hasProgress(p), false)
+  p = recordResult(p, 'm1', 1, 2, 100)
+  assert.equal(p.unlocked, 2)
+  assert.equal(hasProgress(p), true)
+  p = recordResult(p, 'm1', 1, 1, 50)
+  assert.deepEqual(p.best.m1, { stars: 2, time: 100 })
+  p = recordResult(p, 'm1', 1, 2, 80)
+  assert.deepEqual(p.best.m1, { stars: 2, time: 80 })
+  p = recordResult(p, 'm2', 2, 3, 200)
+  assert.equal(p.unlocked, 3)
+  assert.equal(addJournal(addJournal(p, 'whale'), 'whale').journal.length, 1)
+  assert.deepEqual(loadProgress(() => 'nope'), emptyProgress())
+  assert.equal(loadProgress(() => JSON.stringify({ unlocked: -4, best: { x: { stars: 9, time: 5 } } })).best.x.stars, 3)
+})
+
+test('flow: menu → mission → play → pause → result, and the guards in between', () => {
+  const f = new Flow()
+  const seen = []
+  f.on((flow, from) => seen.push(from + '>' + flow.screen))
+  f.pause() // nothing to pause yet
+  f.start('mission')
+  assert.equal(f.screen, 'menu')
+  f.openMissions()
+  f.brief('m1')
+  assert.equal(f.screen, 'briefing')
+  f.back()
+  assert.equal(f.screen, 'missions')
+  f.brief('m1')
+  f.start('mission')
+  assert.equal(f.playing, true)
+  assert.equal(f.atMenu, false)
+  f.pause()
+  assert.equal(f.frozen, true)
+  f.restart()
+  assert.equal(f.playing, true)
+  f.finish()
+  assert.equal(f.screen, 'result')
+  assert.equal(f.atMenu, true)
+  f.restart()
+  assert.equal(f.playing, true)
+  f.pause()
+  f.toMenu()
+  assert.equal(f.screen, 'menu')
+  assert.equal(f.mode, null)
+  f.start('free')
+  assert.equal(f.mode, 'free')
+  f.finish() // free roam has no result screen
+  assert.equal(f.playing, true)
+  assert.ok(seen.length >= 8)
+})
+
+test('link overrides apply for the visit but are not saved; a choice replaces them', () => {
+  const m = memory()
+  const store = new SettingsStore(m.read, m.write)
+  store.override({ quality: 'high', encounters: false })
+  assert.equal(store.value.quality, 'high')
+  assert.equal(store.value.encounters, false)
+  assert.equal(m.data[settingsKey], undefined)
+  store.set({ volume: 20 })
+  const saved = JSON.parse(m.data[settingsKey])
+  assert.equal(saved.quality, 'low') // the link's quality was not persisted
+  assert.equal(saved.encounters, true)
+  assert.equal(store.value.quality, 'high') // still the link's value this visit
+  store.set({ quality: 'medium' })
+  assert.equal(store.value.quality, 'medium')
+  assert.equal(JSON.parse(m.data[settingsKey]).quality, 'medium')
+})
