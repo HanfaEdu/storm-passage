@@ -24,7 +24,7 @@
       #loading {
         position: fixed;
         inset: 0;
-        z-index: 2;
+        z-index: 5;
         isolation: isolate;
         overflow: hidden;
         background: #08121e;
@@ -185,51 +185,22 @@
     ></canvas>
     <div id="hud">
       <div id="zone-tl" hidden>
-        <div id="settings">
-          <button type="button" id="settings-button" class="hud-button" aria-label="Settings"
-            title="Settings" data-i18n-label="settings" aria-expanded="false"
-            aria-controls="settings-panel">
-            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"
-              fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
-              <path d="M3 6.5h3m5 0h10M3 17.5h10m5 0h3" />
-              <circle cx="8.5" cy="6.5" r="2.5" />
-              <circle cx="15.5" cy="17.5" r="2.5" />
-            </svg>
-          </button>
-          <div id="settings-panel" hidden>
-            <label>
-              <span>
-                <span id="encounters-title" data-i18n="encounters">Rare encounters</span>
-                <small id="encounters-detail" data-i18n="encounters.detail">Whales, jellyfish, ruins &amp; rogue waves</small>
-              </span>
-              <input type="checkbox" role="switch" id="encounters" class="switch" aria-labelledby="encounters-title"
-                aria-describedby="encounters-detail" aria-keyshortcuts="E" autocomplete="off" />
-            </label>
-            <div class="setting" id="quality-group">
-              <span id="quality-title" data-i18n="quality">Graphics quality</span>
-              <small id="quality-detail" data-i18n="quality.detail">Low is lighter for phones; High is sharpest.</small>
-              <div id="quality" class="segmented" role="radiogroup" aria-labelledby="quality-title"
-                aria-describedby="quality-detail">
-                <button type="button" role="radio" data-value="low" data-i18n="quality.low" aria-checked="false" tabindex="-1">Low</button>
-                <button type="button" role="radio" data-value="medium" data-i18n="quality.medium" aria-checked="false" tabindex="-1">Medium</button>
-                <button type="button" role="radio" data-value="high" data-i18n="quality.high" aria-checked="false" tabindex="-1">High</button>
-                <button type="button" role="radio" data-value="auto" data-i18n="quality.auto" aria-checked="false" tabindex="-1">Auto</button>
-              </div>
-              <div id="quality-apply" role="group" aria-live="polite" hidden>
-                <span data-i18n="quality.apply">Apply now? The game will reload.</span>
-                <span class="row">
-                  <button type="button" id="quality-reload" data-i18n="quality.reload">Reload</button>
-                  <button type="button" id="quality-later" class="quiet" data-i18n="quality.later">Later</button>
-                </span>
-              </div>
-            </div>
-            <label>
-              <span id="fps-title" data-i18n="fps">Show FPS</span>
-              <input type="checkbox" role="switch" id="fps-switch" class="switch"
-                aria-labelledby="fps-title" autocomplete="off" />
-            </label>
-          </div>
-        </div>
+        <button type="button" id="menu-button" class="hud-button" aria-label="Menu" title="Menu"
+          data-i18n-label="menu.open" aria-keyshortcuts="Escape P">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+        <button type="button" id="settings-button" class="hud-button" aria-label="Settings"
+          title="Settings" data-i18n-label="settings" aria-haspopup="dialog">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <path d="M3 6.5h3m5 0h10M3 17.5h10m5 0h3" />
+            <circle cx="8.5" cy="6.5" r="2.5" />
+            <circle cx="15.5" cy="17.5" r="2.5" />
+          </svg>
+        </button>
         <button type="button" id="help-button" class="hud-button" aria-label="Help" title="Help"
           data-i18n-label="help" aria-expanded="false" aria-controls="help" aria-keyshortcuts="H">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"
@@ -266,7 +237,9 @@
         </button>
       </div>
     </div>
+    <div id="menu" hidden></div>
     <div id="help" hidden></div>
+    <div id="settings-sheet" hidden></div>
     <div id="coach" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -20,6 +20,8 @@ export class Chase {
   private track = 0
   private height = 0
   private started = false
+  private orbit = 0
+  private saved: { range: number; tilt: number } | null = null
 
   resize(aspect: number) {
     this.camera.aspect = aspect
@@ -45,6 +47,26 @@ export class Chase {
     this.range = clamp(this.range * Math.exp(clamp(delta, -1, 1)), nearRange, farRange)
   }
 
+  /**
+   * A slow orbit around the boat for the menus. Turning it off puts the camera
+   * back where the player had it, behind the boat.
+   */
+  cinematic(on: boolean) {
+    if (on === (this.saved !== null)) return
+    if (on) {
+      this.saved = { range: this.range, tilt: this.tilt }
+      this.range = 34
+      this.tilt = 0.17
+      this.orbit = 0.08
+    } else {
+      this.range = this.saved!.range
+      this.tilt = this.saved!.tilt
+      this.saved = null
+      this.orbit = 0
+      this.yaw = Math.round(this.yaw / (2 * Math.PI)) * 2 * Math.PI + 0.623
+    }
+  }
+
   reset() {
     this.yaw = Math.round(this.yaw / (2 * Math.PI)) * 2 * Math.PI + 0.623
     this.tilt = 0.093
@@ -53,6 +75,7 @@ export class Chase {
 
   update(boat: Vessel, sea: Sea, dt: number) {
     const { camera, target } = this
+    this.yaw += this.orbit * dt
     this.currentYaw = damp(this.currentYaw, this.yaw, 19, dt)
     this.currentTilt = damp(this.currentTilt, this.tilt, 18, dt)
     this.currentRange = damp(this.currentRange, this.range, 11, dt)

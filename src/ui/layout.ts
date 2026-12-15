@@ -21,3 +21,33 @@ export function modalOpen() {
 export function reducedMotion() {
   return matchMedia('(prefers-reduced-motion: reduce)').matches
 }
+
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string) {
+  const node = document.createElement(tag)
+  if (className) node.className = className
+  if (text) node.textContent = text
+  return node
+}
+
+const focusable = 'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/** Keep Tab inside a modal container. Radio groups count once, by their checked button. */
+export function trapFocus(container: HTMLElement) {
+  container.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab') return
+    const items = [...container.querySelectorAll<HTMLElement>(focusable)].filter(
+      (node) => !node.closest('[hidden]') && node.offsetParent !== null,
+    )
+    if (!items.length) return
+    const first = items[0]
+    const last = items[items.length - 1]
+    const active = document.activeElement
+    if (event.shiftKey && (active === first || !container.contains(active))) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && (active === last || !container.contains(active))) {
+      event.preventDefault()
+      first.focus()
+    }
+  })
+}

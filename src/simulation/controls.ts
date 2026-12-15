@@ -4,39 +4,24 @@ import type { Chase } from './camera.ts'
 import type { Helm } from './vessel.ts'
 import type { StormAudio } from '../atmosphere/audio.ts'
 import type { Lightning } from '../atmosphere/lightning.ts'
+import type { SettingsStore } from '../game/settings.ts'
 import { Help } from '../ui/help.ts'
-import { setModal } from '../ui/layout.ts'
+import { modalOpen } from '../ui/layout.ts'
 import { t } from '../ui/strings.ts'
 import { notify, toast } from '../ui/toast.ts'
 
 export { notify }
-const encountersKey = 'storm-passage.encounters'
-
-export function initialEncounters(options: URLSearchParams) {
+/** `?event=on|off` wins for this visit; otherwise the saved choice. */
+export function initialEncounters(options: URLSearchParams, saved: boolean) {
   const override = options.get('event')
   if (override === 'off' || override === 'on') return override === 'on'
-  try {
-    return localStorage.getItem(encountersKey) !== 'off'
-  } catch {
-    return true
-  }
+  return saved
 }
 
-function saveEncounters(enabled: boolean) {
-  try {
-    localStorage.setItem(encountersKey, enabled ? 'on' : 'off')
-  } catch {
-    // Storage can be blocked on private or offline pages.
-  }
-  const url = new URL(location.href)
-  if (!url.searchParams.has('event')) return
-  // A deliberate in-game choice supersedes the incoming link.
-  url.searchParams.delete('event')
-  try {
-    history.replaceState(history.state, '', url)
-  } catch {
-    // Some browsers disallow changing file URLs.
-  }
+export interface ControlHooks {
+  /** Esc / P / the menu button: pause, resume or go back one screen. */
+  togglePause(): void
+  openSettings(): void
 }
 
 type Pointer = { x: number; y: number }
@@ -46,16 +31,19 @@ export class Controls {
   private readonly keys = new Set<string>()
   private readonly fingers = new Map<number, Pointer>()
   private readonly touch?: ReturnType<typeof touchControls>
-  private readonly help: Help
   private hidden = false
   private stopped = false
   private drawUntil = 0
   private lastCursor = 0
 
-  private readonly encounterSwitch = document.querySelector<HTMLInputElement>('#encounters')!
+  /** True while a menu is up: the boat ignores the helm and cruises. */
+  inputLocked = false
+  /** True while the pause menu holds the simulation still. */
+  frozen = false
+  readonly help: Help
 
   get encounters() {
-    return this.encounterSwitch.checked
+    return this.store.value.encounters
   }
 
   /** True when the on-screen joystick and zoom slider are in use. */
@@ -68,7 +56,8 @@ export class Controls {
     camera: Chase,
     sound: StormAudio,
     storm: Lightning,
-    encounters: boolean,
+    private readonly store: SettingsStore,
+    hooks: ControlHooks,
   ) {
     const wake = () => {
       this.drawUntil = performance.now() + 690
@@ -76,32 +65,13 @@ export class Controls {
       clearTimeout(this.lastCursor)
       this.lastCursor = window.setTimeout(() => canvas.classList.add('idle'), 2000)
     }
-    const settings = document.getElementById('settings')!
-    const button = document.getElementById('settings-button')!
-    const panel = document.getElementById('settings-panel')!
     this.help = new Help(canvas, document.getElementById('help-button')!)
-    const showSettings = (open: boolean) => {
-      if (open) this.help.toggle(false)
-      panel.hidden = !open
-      button.setAttribute('aria-expanded', String(open))
-      setModal('settings', open)
-    }
-    button.addEventListener('click', () => {
-      showSettings(panel.hidden)
-      if (panel.hidden) canvas.focus({ preventScroll: true })
-    })
-    const dismiss = (event: Event) => {
-      if (!panel.hidden && !settings.contains(event.target as Node)) showSettings(false)
-    }
-    document.addEventListener('pointerdown', dismiss)
-    document.addEventListener('focusin', dismiss)
-    this.encounterSwitch.checked = encounters
     const changed = () => {
-      saveEncounters(this.encounters)
       wake()
-      if (panel.hidden) notify(t(this.encounters ? 'encounters.on' : 'encounters.off'))
+      if (!modalOpen()) notify(t(this.encounters ? 'encounters.on' : 'encounters.off'))
     }
-    this.encounterSwitch.addEventListener('change', changed)
+    document.getElementById('menu-button')!.addEventListener('click', () => hooks.togglePause())
+    document.getElementById('settings-button')!.addEventListener('click', () => hooks.openSettings())
     wake()
     if (
       matchMedia('(pointer: coarse)').matches ||
@@ -129,18 +99,21 @@ export class Controls {
     window.addEventListener('keydown', (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return
       const key = event.code
-      if (key === 'Space' && settings.contains(event.target as Node)) return
       // The help dialog handles its own keys; the boat ignores the keyboard meanwhile.
       if (this.help.isOpen) {
         if (key !== 'Tab') event.preventDefault()
         if (key === 'KeyH' || key === 'Escape') this.help.toggle(false)
         return
       }
-      if (key === 'Escape' && !panel.hidden) {
-        showSettings(false)
-        canvas.focus({ preventScroll: true })
+      // Esc and P belong to the menu. With the pointer locked the browser has
+      // already used Esc to release it.
+      if (key === 'Escape' || key === 'KeyP') {
+        if (document.pointerLockElement || event.repeat) return
+        event.preventDefault()
+        hooks.togglePause()
         return
       }
+      if (modalOpen()) return
       if (
         ![
           'KeyW',
@@ -153,6 +126,7 @@ export class Controls {
           'KeyE',
           'KeyL',
           'KeyM',
+          'KeyP',
           'Space',
           'ArrowUp',
           'ArrowLeft',
@@ -169,11 +143,10 @@ export class Controls {
       if (key !== 'KeyM' && key !== 'Escape' && key !== 'KeyE') sound.unlock()
       switch (key) {
         case 'KeyE':
-          this.encounterSwitch.checked = !this.encounters
+          this.store.set({ encounters: !this.encounters })
           changed()
           break
         case 'KeyH':
-          showSettings(false)
           this.help.toggle(true)
           break
         case 'KeyF':
@@ -192,6 +165,7 @@ export class Controls {
           break
         case 'KeyL':
           storm.enabled = !storm.enabled
+          this.store.set({ lightning: storm.enabled })
           notify(t(storm.enabled ? 'lightning.on' : 'lightning.off'))
           break
         case 'Space':
@@ -214,7 +188,7 @@ export class Controls {
     canvas.addEventListener('pointermove', (e) => {
       wake()
       if (document.pointerLockElement === canvas) {
-        camera.pan(e.movementX, e.movementY)
+        this.pan(camera, e.movementX, e.movementY)
         return
       }
       const p = this.fingers.get(e.pointerId)
@@ -230,7 +204,7 @@ export class Controls {
             this.touch?.sync()
           }
       } else {
-        camera.pan(x - p.x, y - p.y)
+        this.pan(camera, x - p.x, y - p.y)
       }
       p.x = x
       p.y = y
@@ -259,14 +233,28 @@ export class Controls {
     )
   }
 
+  private pan(camera: Chase, dx: number, dy: number) {
+    const { sensitivity, invertY } = this.store.value
+    camera.pan(dx * sensitivity, dy * sensitivity * (invertY ? -1 : 1))
+  }
+
+  /** Draw a few more frames even while paused, e.g. after a menu change. */
+  poke() {
+    this.drawUntil = performance.now() + 690
+  }
+
   get paused() {
-    return this.stopped || this.hidden
+    return this.stopped || this.hidden || this.frozen
   }
   get needsDraw() {
     return !this.paused || performance.now() < this.drawUntil
   }
 
   sample() {
+    if (this.inputLocked) {
+      this.helm.thrust = this.helm.turn = 0
+      return this.helm
+    }
     const held = (key: string, arrow: string) => Number(this.keys.has(key) || this.keys.has(arrow))
     this.helm.thrust = clamp(
       held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown') + (this.touch?.helm.thrust ?? 0),

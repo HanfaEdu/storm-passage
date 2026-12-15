@@ -26,6 +26,40 @@ const dictionary = {
     'quality.heavy': 'Grafis terasa berat. Turunkan ke Hemat?',
     'quality.lower': 'Turunkan',
     'fps': 'Tampilkan FPS',
+    'menu.continue': 'Lanjutkan',
+    'menu.missions': 'Misi',
+    'menu.missions.soon': 'Segera hadir',
+    'menu.free': 'Jelajah Bebas',
+    'menu.open': 'Menu',
+    'pause.title': 'Jeda',
+    'pause.resume': 'Lanjutkan',
+    'pause.restart': 'Ulangi misi',
+    'pause.quit': 'Keluar ke menu',
+    'missions.title': 'Pilih misi',
+    'missions.back': 'Kembali',
+    'missions.locked': 'Terkunci',
+    'missions.stars': '{n} dari 3 bintang',
+    'briefing.objectives': 'Tujuan',
+    'briefing.sail': 'Berlayar',
+    'result.success': 'Berhasil',
+    'result.fail': 'Gagal',
+    'result.time': 'Waktu',
+    'result.hull': 'Lambung',
+    'result.next': 'Misi berikutnya',
+    'result.retry': 'Ulangi',
+    'result.menu': 'Menu',
+    'settings.graphics': 'Grafis',
+    'settings.sound': 'Suara',
+    'settings.camera': 'Kamera',
+    'settings.gameplay': 'Gameplay',
+    'settings.language': 'Bahasa',
+    'volume': 'Volume utama',
+    'ui.sounds': 'Efek suara antarmuka',
+    'sensitivity': 'Sensitivitas kamera',
+    'invert': 'Balik sumbu vertikal',
+    'shake': 'Guncangan kamera',
+    'lightning': 'Kilat',
+    'vibrate': 'Getar di HP',
     'paused': 'Dijeda · Tekan Spasi untuk lanjut',
     'fullscreen.unavailable': 'Layar penuh tidak tersedia.',
     'fullscreen.browser': 'Gunakan mode layar penuh peramban Anda.',
@@ -91,6 +125,40 @@ const dictionary = {
     'quality.heavy': 'Graphics feel heavy. Switch to Low?',
     'quality.lower': 'Lower it',
     'fps': 'Show FPS',
+    'menu.continue': 'Continue',
+    'menu.missions': 'Missions',
+    'menu.missions.soon': 'Coming soon',
+    'menu.free': 'Free Roam',
+    'menu.open': 'Menu',
+    'pause.title': 'Paused',
+    'pause.resume': 'Resume',
+    'pause.restart': 'Restart mission',
+    'pause.quit': 'Quit to menu',
+    'missions.title': 'Choose a mission',
+    'missions.back': 'Back',
+    'missions.locked': 'Locked',
+    'missions.stars': '{n} of 3 stars',
+    'briefing.objectives': 'Objectives',
+    'briefing.sail': 'Set sail',
+    'result.success': 'Mission complete',
+    'result.fail': 'Mission failed',
+    'result.time': 'Time',
+    'result.hull': 'Hull',
+    'result.next': 'Next mission',
+    'result.retry': 'Retry',
+    'result.menu': 'Menu',
+    'settings.graphics': 'Graphics',
+    'settings.sound': 'Sound',
+    'settings.camera': 'Camera',
+    'settings.gameplay': 'Gameplay',
+    'settings.language': 'Language',
+    'volume': 'Master volume',
+    'ui.sounds': 'Interface sounds',
+    'sensitivity': 'Camera sensitivity',
+    'invert': 'Invert vertical axis',
+    'shake': 'Camera shake',
+    'lightning': 'Lightning',
+    'vibrate': 'Vibration on phones',
     'paused': 'Paused · Press Space to resume',
     'fullscreen.unavailable': 'Fullscreen is unavailable.',
     'fullscreen.browser': 'Use your browser’s fullscreen mode.',
@@ -136,8 +204,6 @@ const dictionary = {
 
 export type StringKey = keyof (typeof dictionary)['id']
 
-const langKey = 'storm-passage.lang'
-
 export function resolveLang(options: URLSearchParams, saved: string | null): Lang {
   const asked = options.get('lang')
   if (asked === 'id' || asked === 'en') return asked
@@ -145,16 +211,23 @@ export function resolveLang(options: URLSearchParams, saved: string | null): Lan
 }
 
 let current: Lang = 'id'
+const listeners = new Set<(lang: Lang) => void>()
 
-export function initLang(options: URLSearchParams): Lang {
-  let saved: string | null = null
-  try {
-    saved = localStorage.getItem(langKey)
-  } catch {
-    // Storage can be blocked on private or offline pages.
-  }
+export function initLang(options: URLSearchParams, saved: string | null): Lang {
   current = resolveLang(options, saved)
   return current
+}
+
+/** Switch language at runtime; listeners rebuild whatever text they own. */
+export function setLang(next: Lang) {
+  if (next === current) return
+  current = next
+  applyStrings()
+  for (const listener of listeners) listener(next)
+}
+
+export function onLang(listener: (lang: Lang) => void) {
+  listeners.add(listener)
 }
 
 export function lang() {

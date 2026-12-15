@@ -14,17 +14,27 @@ import { Controls, initialEncounters } from './simulation/controls.ts'
 import { Encounters } from './simulation/encounters.ts'
 import { Vessel } from './simulation/vessel.ts'
 import { FpsGuard } from './game/fps-guard.ts'
-import { detectDevice, loadSaved, resolveQuality, saveSetting } from './game/quality.ts'
+import { Flow } from './game/flow.ts'
+import { detectDevice, isSetting, resolveQuality } from './game/quality.ts'
+import { hasProgress, loadStoredProgress } from './game/progress.ts'
+import { browserStore } from './game/settings.ts'
+import { mountFps } from './ui/fps.ts'
 import './ui/hud.css'
 import { needsOnboarding, runOnboarding } from './ui/help.ts'
-import { applyStrings, initLang } from './ui/strings.ts'
+import { Menu, type MissionCard } from './ui/menu.ts'
+import { dropUrlParam, SettingsPanel } from './ui/settings.ts'
+import { applyStrings, initLang, onLang, t } from './ui/strings.ts'
 import { toast } from './ui/toast.ts'
-import { currentSetting, mountFps, mountQuality } from './ui/quality-panel.ts'
-import { t } from './ui/strings.ts'
 
 declare function loadingProgress(percent: number): void
 const options = new URLSearchParams(location.search)
-initLang(options)
+const store = browserStore()
+// Links can ask for a quality, language or encounter setting for this visit only.
+const askedQuality = options.get('quality')
+if (isSetting(askedQuality)) store.override({ quality: askedQuality })
+const askedEvent = options.get('event')
+if (askedEvent === 'on' || askedEvent === 'off') store.override({ encounters: askedEvent === 'on' })
+store.override({ lang: initLang(options, store.value.lang) })
 applyStrings()
 const loading = document.getElementById('loading')!
 const meter = document.getElementById('progress')!
@@ -56,7 +66,7 @@ async function launch() {
     antialias: false,
     powerPreference: 'high-performance',
   })
-  const quality = resolveQuality(loadSaved(), options, detectDevice(renderer))
+  const quality = resolveQuality(store.value.quality, new URLSearchParams(), detectDevice(renderer))
   // Touch controls depend on the screen; graphics depend only on the chosen quality.
   const hdr =
     quality.hdr &&
@@ -64,6 +74,7 @@ async function launch() {
       renderer.extensions.has('EXT_color_buffer_half_float'))
   const maps = loadMaps()
   const sound = new StormAudio()
+  sound.setVolume(store.value.volume / 100)
   const world = worldUniforms(await maps)
   const ocean = new Ocean(renderer, world, hdr, quality)
   const depth = new Depth(world, hdr, quality)
@@ -73,14 +84,84 @@ async function launch() {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const flashes = !reduced && options.get('lightning') !== 'off'
   const seed = crypto.getRandomValues(new Uint32Array(1))[0]
-  const storm = new Lightning(world, flashes, seed ^ 0x243f6a88)
-  const events = new Encounters(ocean.sea.rogue, seed, initialEncounters(options))
+  const storm = new Lightning(world, flashes && store.value.lightning, seed ^ 0x243f6a88)
+  const events = new Encounters(ocean.sea.rogue, seed, initialEncounters(options, store.value.encounters))
   const camera = new Chase()
   const post = new Lens(renderer, world, hdr, quality)
-  const controls = new Controls(canvas, camera, sound, storm, events.enabled)
-  const scene = new Scene()
+  const flow = new Flow()
+  const settings = new SettingsPanel(store, canvas)
+  const progress = loadStoredProgress()
+  // Phase 4 fills this with real missions; the menu already knows how to show them.
+  let missions: MissionCard[] = []
+  const togglePause = () => {
+    if (settings.isOpen) settings.close()
+    else if (flow.playing) flow.pause()
+    else if (flow.screen === 'paused') flow.resume()
+    else flow.back()
+  }
+  const controls = new Controls(canvas, camera, sound, storm, store, {
+    togglePause,
+    openSettings: () => settings.toggle(),
+  })
+  const menu = new Menu(
+    flow,
+    {
+      startFree: () => flow.start('free'),
+      startMission: () => {},
+      restart: () => flow.restart(),
+      resume: () => flow.resume(),
+      toMenu: () => flow.toMenu(),
+      nextMission: () => {},
+      openSettings: () => settings.open(),
+      openHelp: () => controls.help.toggle(true),
+    },
+    () => ({ hasProgress: hasProgress(progress), missions }),
+  )
+  const fpsMeter = mountFps(store.value.showFps)
+  let onboarded = false
+  flow.on((f, from) => {
+    controls.inputLocked = !f.playing
+    controls.frozen = f.frozen
+    sound.pause(controls.paused)
+    camera.cinematic(f.atMenu)
+    // Behind the menu the boat cruises on its own.
+    if (f.atMenu) vessel.cruise()
+    controls.poke()
+    if (f.playing) {
+      canvas.focus({ preventScroll: true })
+      if (!onboarded && from === 'menu' && controls.touchActive && needsOnboarding(options)) {
+        onboarded = true
+        runOnboarding(() => canvas.focus())
+      }
+    }
+  })
+  camera.cinematic(true)
+  controls.inputLocked = true
+  store.on((value, changed) => {
+    if (changed.includes('volume')) sound.setVolume(value.volume / 100)
+    if (changed.includes('lightning')) storm.enabled = value.lightning
+    if (changed.includes('showFps')) fpsMeter.show(value.showFps)
+    controls.poke()
+  })
+  onLang(() => {
+    settings.rebuild()
+    controls.help.build()
+    menu.render()
+  })
   // Test hook for scripts/layout-check.mjs; inert unless the URL asks for it.
-  if (options.get('debug') === '1') Object.assign(window, { stormPassage: { toast } })
+  if (options.get('debug') === '1')
+    Object.assign(window, {
+      stormPassage: {
+        toast,
+        flow,
+        menu,
+        demoMissions(cards: MissionCard[]) {
+          missions = cards
+          menu.render()
+        },
+      },
+    })
+  const scene = new Scene()
   scene.add(makeSky(world), ocean.mesh, boat.group, spray.group, storm.mesh, rain(world, quality))
   // The frame guard may shrink the budget a little on a struggling device.
   let pixelBudget = quality.pixelBudget
@@ -93,8 +174,6 @@ async function launch() {
   }
   window.addEventListener('resize', resize)
   resize()
-  mountQuality(currentSetting(options))
-  const fpsMeter = mountFps()
   const guard = new FpsGuard(quality.level)
   const startTime = 2.3
   let time = startTime
@@ -122,7 +201,8 @@ async function launch() {
         action: {
           label: t('quality.lower'),
           run: () => {
-            saveSetting('low')
+            store.set({ quality: 'low' })
+            dropUrlParam('quality')
             location.reload()
           },
         },
@@ -190,7 +270,6 @@ async function launch() {
     try {
       tick(ms)
       reveal()
-      if (controls.touchActive && needsOnboarding(options)) runOnboarding(() => canvas.focus())
     } catch (error) {
       showError(error)
     }

@@ -1,0 +1,87 @@
+// Mission progress: what is unlocked, the best result per mission, a journal.
+// Pure logic plus storage helpers that never throw.
+export interface Best {
+  stars: number
+  time: number
+}
+
+export interface Progress {
+  unlocked: number // highest mission number the player may start (1-based)
+  best: Record<string, Best>
+  journal: string[]
+}
+
+export const progressKey = 'storm-passage.progress'
+
+export function emptyProgress(): Progress {
+  return { unlocked: 1, best: {}, journal: [] }
+}
+
+export function sanitizeProgress(raw: unknown): Progress {
+  const out = emptyProgress()
+  if (!raw || typeof raw !== 'object') return out
+  const o = raw as Record<string, unknown>
+  if (typeof o.unlocked === 'number' && Number.isFinite(o.unlocked)) out.unlocked = Math.max(1, Math.floor(o.unlocked))
+  if (o.best && typeof o.best === 'object') {
+    for (const [id, value] of Object.entries(o.best as Record<string, unknown>)) {
+      const v = value as Record<string, unknown> | null
+      if (v && typeof v.stars === 'number' && typeof v.time === 'number' && Number.isFinite(v.time))
+        out.best[id] = { stars: Math.min(3, Math.max(0, Math.floor(v.stars))), time: Math.max(0, v.time) }
+    }
+  }
+  if (Array.isArray(o.journal)) out.journal = o.journal.filter((e): e is string => typeof e === 'string').slice(0, 200)
+  return out
+}
+
+export function loadProgress(read: (key: string) => string | null): Progress {
+  const stored = read(progressKey)
+  if (stored === null) return emptyProgress()
+  try {
+    return sanitizeProgress(JSON.parse(stored))
+  } catch {
+    return emptyProgress()
+  }
+}
+
+/** True once the player has done anything worth a "Continue" button. */
+export function hasProgress(p: Progress) {
+  return p.unlocked > 1 || Object.keys(p.best).length > 0 || p.journal.length > 0
+}
+
+/**
+ * Record a finished mission (`number` is its 1-based place in the list).
+ * Keeps the better star count; among equal stars, the faster time. A completed
+ * mission unlocks the next one. Returns a new object.
+ */
+export function recordResult(p: Progress, id: string, number: number, stars: number, time: number): Progress {
+  const old = p.best[id]
+  const better = !old || stars > old.stars || (stars === old.stars && time < old.time)
+  return {
+    unlocked: Math.max(p.unlocked, number + 1),
+    best: better ? { ...p.best, [id]: { stars, time } } : p.best,
+    journal: p.journal,
+  }
+}
+
+/** Add a discovery once; ignores repeats. */
+export function addJournal(p: Progress, entry: string): Progress {
+  return p.journal.includes(entry) ? p : { ...p, journal: [...p.journal, entry] }
+}
+
+export function saveProgress(p: Progress) {
+  try {
+    localStorage.setItem(progressKey, JSON.stringify(p))
+  } catch {
+    // Storage can be blocked; progress then lasts only for this visit.
+  }
+}
+
+export function loadStoredProgress(): Progress {
+  return loadProgress((key) => {
+    try {
+      return localStorage.getItem(key)
+    } catch {
+      return null
+    }
+  })
+}

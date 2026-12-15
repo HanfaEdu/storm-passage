@@ -83,6 +83,11 @@ export class Vessel {
     this.position.addScaledVector(this.course, dt)
   }
 
+  /** Hand the throttle back to the steady cruise, e.g. when a menu opens. */
+  cruise() {
+    this.autoCruise = true
+  }
+
   followWave(sea: Sea) {
     const p = this.position
     // Integrate the short-period heave in a frame riding the long wave. Its
