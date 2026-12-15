@@ -58,3 +58,15 @@ export class Hull {
       this.value = Math.min(100, this.value + r.repairRate * dt)
   }
 }
+
+/**
+ * Strength of the red edge on screen: nothing above half hull, rising to full
+ * at zero, and below a quarter it pulses (about 1.4 Hz) so it cannot be missed.
+ */
+export function damageLevel(hull: number, time: number) {
+  const base = Math.min(1, Math.max(0, (50 - hull) / 50))
+  if (base === 0) return 0
+  if (hull >= 25) return base * 0.6
+  const pulse = 0.5 + 0.5 * Math.sin(time * Math.PI * 2 * 1.4)
+  return base * (0.55 + 0.45 * pulse)
+}

@@ -16,7 +16,8 @@ import { Vessel } from './simulation/vessel.ts'
 import { FpsGuard } from './game/fps-guard.ts'
 import { Flow } from './game/flow.ts'
 import { detectDevice, isSetting, resolveQuality } from './game/quality.ts'
-import { Hull } from './game/hull.ts'
+import { Hull, damageLevel } from './game/hull.ts'
+import { MissionWorld } from './world/objects.ts'
 import { MissionRunner, type RunnerEvent } from './game/mission-runner.ts'
 import { missionById, missions as missionList, nextMission, type MissionDef } from './game/missions.ts'
 import {
@@ -102,11 +103,14 @@ async function launch() {
   camera.instant = true
   camera.setMode(store.value.camera)
   camera.stabilize = store.value.horizon
+  camera.shake = store.value.shake && !reduced
   const post = new Lens(renderer, world, hdr, quality)
   const flow = new Flow()
   const settings = new SettingsPanel(store, canvas)
   let progress = loadStoredProgress()
   const hull = new Hull()
+  const missionWorld = new MissionWorld(world)
+  let lastVibrate = -1
   const hudUi = new Hud()
   const focusButton = document.getElementById('focus-button')!
   let focusHeld = false
@@ -167,6 +171,7 @@ async function launch() {
       events.releaseWave()
       storm.tempo = 1
       session = null
+      missionWorld.clear()
     }
     if (freeMeters > 0) {
       save(addDistance(progress, freeMeters))
@@ -184,6 +189,7 @@ async function launch() {
       runner: new MissionRunner(def, { x: vessel.position.x, z: vessel.position.z, heading: vessel.heading }),
     }
     storm.tempo = 1 + (def.stormier ?? 0)
+    missionWorld.setup(session.runner.markers, session.runner.start)
     sinceHud = 1
   }
   const labelFor = (kind: string, n: number, total: number) =>
@@ -201,6 +207,7 @@ async function launch() {
       stars: won ? event.stars : 0,
       hasNext: won && nextMission(def.id) !== undefined,
     }
+    sound.cue(won ? 'complete' : 'fail')
     if (won) save(recordResult(progress, def.id, def.number, event.stars, event.time))
     menu.showResult(view)
     flow.finish()
@@ -217,6 +224,7 @@ async function launch() {
         total++
         if (i <= event.index) n++
       })
+      sound.cue('checkpoint')
       toast.push({ id: 'objective', kind: 'ok', text: t('obj.done', { label: labelFor(kind, n, total) }), duration: 2400 })
     } else if (event.type === 'rogue') {
       events.forceWave(
@@ -256,6 +264,12 @@ async function launch() {
       distance: progress.distance,
     }),
   )
+  // A soft click on every menu, settings and HUD button (the horn has its own sound).
+  document.addEventListener('click', (e) => {
+    const button = (e.target as Element | null)?.closest?.('button')
+    if (!button || button.id === 'horn-button' || !store.value.uiSounds) return
+    if (button.closest('#menu, #settings-sheet, #help, #hud')) sound.cue('ui')
+  })
   const fpsMeter = mountFps(store.value.showFps)
   let onboarded = false
   flow.on((f, from) => {
@@ -286,6 +300,7 @@ async function launch() {
     if (changed.includes('showFps')) fpsMeter.show(value.showFps)
     if (changed.includes('camera')) camera.setMode(value.camera)
     if (changed.includes('horizon')) camera.stabilize = value.horizon
+    if (changed.includes('shake')) camera.shake = value.shake && !reduced
     controls.poke()
   })
   onLang(() => {
@@ -315,7 +330,7 @@ async function launch() {
       },
     })
   const scene = new Scene()
-  scene.add(makeSky(world), ocean.mesh, boat.group, spray.group, storm.mesh, rain(world, quality))
+  scene.add(makeSky(world), ocean.mesh, boat.group, spray.group, storm.mesh, rain(world, quality), missionWorld.group)
   // The frame guard may shrink the budget a little on a struggling device.
   let pixelBudget = quality.pixelBudget
   function resize() {
@@ -397,6 +412,10 @@ async function launch() {
   function playStep(dt: number) {
     const wave = events.rogue
     sinceHud += dt
+    if (vessel.slam > 0.8 && time - lastVibrate > 0.6 && store.value.vibrate) {
+      lastVibrate = time
+      navigator.vibrate?.(30)
+    }
     if (sinceHud >= 0.1) {
       sinceHud = 0
       refreshHud()
@@ -419,6 +438,7 @@ async function launch() {
         rogue: { bearing: Math.atan2(wave.nx, -wave.nz), d, active: crest },
       })
       for (const event of found) handle(event)
+      if (hull.value < 25 && hull.value > 0) sound.cue('warn')
       return
     }
     // Free roam: distance and discoveries for the journal.
@@ -467,6 +487,14 @@ async function launch() {
         }
         boat.update(vessel, time, renderer)
         placeLights(world, vessel)
+        const view = session?.runner.viewFrom(vessel.position)
+        missionWorld.update(
+          time,
+          dt,
+          ocean.sea,
+          view && view.distance !== null ? { x: view.x, z: view.z, radius: view.radius } : null,
+        )
+        post.damage.value = session ? damageLevel(hull.value, time) : 0
         ocean.upload(renderer, vessel, time)
         world.uStorm.value = ocean.sea.surge
       }
