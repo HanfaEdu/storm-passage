@@ -289,6 +289,7 @@ async function launch() {
         flow,
         menu,
         hull,
+        refreshHud,
         warp(x: number, z: number) {
           vessel.position.x = x
           vessel.position.z = z
