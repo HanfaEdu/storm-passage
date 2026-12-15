@@ -32,6 +32,7 @@ const interactive = [
   '#settings-button',
   '#help-button',
   '.toast',
+  '#objective',
   '#stick',
   '#zoom',
   '#fps',
@@ -163,7 +164,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await check(page, 'main menu', 'menu')
   await expectScreen(page, 'menu', 'at start')
   const focusedFirst = await page.evaluate(() => document.activeElement?.id)
-  if (focusedFirst !== 'menu-free') fail(`main menu should focus "menu-free", focus is on "${focusedFirst}"`)
+  if (focusedFirst !== 'menu-missions') fail(`main menu should focus "menu-missions", focus is on "${focusedFirst}"`)
   await page.click('#menu-free')
   await page.waitForSelector('#menu', { state: 'hidden' })
   await expectScreen(page, 'playing', 'after Free Roam')
@@ -305,6 +306,26 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
     await page.waitForSelector('#coach', { state: 'hidden' })
     await page.close()
   }
+
+  // ── G. A real mission: objective line, toasts, real mission list, journal ──
+  page = await tab()
+  await page.click('#menu-missions')
+  await check(page, 'real mission list', 'real-missions')
+  await page.click('[data-mission="lepas-tambat"]')
+  await page.click('#briefing-sail')
+  await page.waitForSelector('#objective:not([hidden])')
+  await page.waitForFunction(() => document.getElementById('objective-text').textContent.length > 0)
+  await check(page, 'mission objective', 'objective')
+  await page.evaluate((text) => {
+    for (const n of [1, 2, 3]) window.stormPassage.toast.push({ text: `${n}. ${text}` })
+  }, longText)
+  await check(page, 'objective with three long toasts', 'objective-toasts')
+  await page.evaluate(() => window.stormPassage.flow.toMenu())
+  await page.waitForSelector('#menu-journal')
+  await page.click('#menu-journal')
+  await check(page, 'journal', 'journal')
+  await page.click('#journal-back')
+  await page.close()
   } catch (error) {
     fail(`script stopped early: ${String(error.message).split('\n')[0]}`)
   }

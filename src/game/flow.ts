@@ -1,5 +1,5 @@
 // Which screen the player is on. Pure: the UI reads it and tells it what happened.
-export type Screen = 'menu' | 'missions' | 'briefing' | 'playing' | 'paused' | 'result'
+export type Screen = 'menu' | 'missions' | 'journal' | 'briefing' | 'playing' | 'paused' | 'result'
 export type Mode = 'free' | 'mission'
 
 export type FlowListener = (flow: Flow, from: Screen) => void
@@ -17,7 +17,7 @@ export class Flow {
 
   /** Menu, mission list, briefing and result show over a live, drifting sea. */
   get atMenu() {
-    return this.screen === 'menu' || this.screen === 'missions' || this.screen === 'briefing' || this.screen === 'result'
+    return this.screen === 'menu' || this.screen === 'missions' || this.screen === 'journal' || this.screen === 'briefing' || this.screen === 'result'
   }
   /** The simulation stands still only for the pause menu. */
   get frozen() {
@@ -35,6 +35,17 @@ export class Flow {
 
   openMissions() {
     if (this.screen === 'menu') this.go('missions')
+  }
+  openJournal() {
+    if (this.screen === 'menu') this.go('journal')
+  }
+  /** Straight into a mission: from the menu ("Continue"), the briefing, or the result ("Next"). */
+  launch(id: string) {
+    if (this.screen === 'menu' || this.screen === 'briefing' || this.screen === 'result') {
+      this.mode = 'mission'
+      this.missionId = id
+      this.go('playing')
+    }
   }
   brief(id: string) {
     if (this.screen === 'missions') {
@@ -68,7 +79,7 @@ export class Flow {
   }
   /** One step back from a sub-screen; the main menu has nowhere to go. */
   back() {
-    if (this.screen === 'missions') this.go('menu')
+    if (this.screen === 'missions' || this.screen === 'journal') this.go('menu')
     else if (this.screen === 'briefing') this.go('missions')
     else if (this.screen === 'result') this.toMenu()
   }

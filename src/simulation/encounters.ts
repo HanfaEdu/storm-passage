@@ -103,6 +103,20 @@ export class Encounters {
     this.whale.visibility = this.jellyfish.visibility = this.abyss.visibility = 0
   }
 
+  /** Mission script: a crest reaches `at` in `eta` seconds from the given bearing. */
+  forceWave(time: number, at: Vector3, from: number, eta: number) {
+    this.wave.trigger(time, at.x, at.z, from, eta)
+  }
+
+  /** The sea returns to its natural swells (end of a scripted mission). */
+  releaseWave() {
+    this.wave.release()
+  }
+
+  get rogue() {
+    return this.wave
+  }
+
   update(time: number, observer: Vector3) {
     if (!this.enabled) return
     this.rumble = this.wave.update(time, observer.x, observer.z)

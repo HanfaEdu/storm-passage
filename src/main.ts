@@ -16,14 +16,24 @@ import { Vessel } from './simulation/vessel.ts'
 import { FpsGuard } from './game/fps-guard.ts'
 import { Flow } from './game/flow.ts'
 import { detectDevice, isSetting, resolveQuality } from './game/quality.ts'
-import { hasProgress, loadStoredProgress } from './game/progress.ts'
+import { Hull } from './game/hull.ts'
+import { MissionRunner, type RunnerEvent } from './game/mission-runner.ts'
+import { missionById, missions as missionList, nextMission, type MissionDef } from './game/missions.ts'
+import {
+  addDistance,
+  addJournal,
+  hasProgress,
+  loadStoredProgress,
+  recordResult,
+  saveProgress,
+} from './game/progress.ts'
 import { browserStore } from './game/settings.ts'
 import { mountFps } from './ui/fps.ts'
 import './ui/hud.css'
 import { needsOnboarding, runOnboarding } from './ui/help.ts'
-import { Menu, type MissionCard } from './ui/menu.ts'
+import { Menu, type MissionCard, type ResultView } from './ui/menu.ts'
 import { dropUrlParam, SettingsPanel } from './ui/settings.ts'
-import { applyStrings, initLang, onLang, t } from './ui/strings.ts'
+import { applyStrings, initLang, onLang, t, type StringKey } from './ui/strings.ts'
 import { toast } from './ui/toast.ts'
 
 declare function loadingProgress(percent: number): void
@@ -90,9 +100,33 @@ async function launch() {
   const post = new Lens(renderer, world, hdr, quality)
   const flow = new Flow()
   const settings = new SettingsPanel(store, canvas)
-  const progress = loadStoredProgress()
-  // Phase 4 fills this with real missions; the menu already knows how to show them.
-  let missions: MissionCard[] = []
+  let progress = loadStoredProgress()
+  const hull = new Hull()
+  const hud = document.getElementById('hud')!
+  const objective = {
+    root: document.getElementById('objective')!,
+    arrow: document.getElementById('objective-arrow')!,
+    text: document.getElementById('objective-text')!,
+    extra: document.getElementById('objective-extra')!,
+  }
+  // The running mission, or null in free roam and at the menu.
+  let session: { def: MissionDef; runner: MissionRunner } | null = null
+  let sinceHud = 1
+  let restartPending = false
+  let freeMeters = 0
+  let demoCards: MissionCard[] | null = null
+  const cards = (): MissionCard[] =>
+    demoCards ??
+    missionList.map((m) => ({
+      id: m.id,
+      number: m.number,
+      title: t(`m${m.number}.title` as StringKey),
+      summary: t(`m${m.number}.summary` as StringKey),
+      story: t(`m${m.number}.story` as StringKey),
+      objectives: Array.from({ length: m.goals }, (_, i) => t(`m${m.number}.g${i + 1}` as StringKey)),
+      stars: progress.best[m.id]?.stars ?? 0,
+      locked: m.number > progress.unlocked,
+    }))
   const togglePause = () => {
     if (settings.isOpen) settings.close()
     else if (flow.playing) flow.pause()
@@ -103,23 +137,138 @@ async function launch() {
     togglePause,
     openSettings: () => settings.toggle(),
   })
+  const minutes = (seconds: number) => {
+    const s = Math.floor(seconds)
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+  }
+  const save = (next: typeof progress) => {
+    progress = next
+    saveProgress(progress)
+  }
+  function endSession() {
+    if (session) {
+      events.releaseWave()
+      storm.tempo = 1
+      session = null
+    }
+    if (freeMeters > 0) {
+      save(addDistance(progress, freeMeters))
+      freeMeters = 0
+    }
+    objective.root.hidden = true
+    hud.classList.remove('on-mission')
+  }
+  function beginSession() {
+    endSession()
+    const def = flow.mode === 'mission' && flow.missionId ? missionById(flow.missionId) : undefined
+    if (!def) return
+    hull.reset()
+    session = {
+      def,
+      runner: new MissionRunner(def, { x: vessel.position.x, z: vessel.position.z, heading: vessel.heading }),
+    }
+    storm.tempo = 1 + (def.stormier ?? 0)
+    objective.root.hidden = false
+    hud.classList.add('on-mission')
+    sinceHud = 1
+  }
+  const labelFor = (kind: string, n: number, total: number) =>
+    t(`obj.${kind}` as StringKey, { n, total })
+  function finish(event: RunnerEvent) {
+    if (!session || (event.type !== 'mission-complete' && event.type !== 'mission-failed')) return
+    const { def } = session
+    const won = event.type === 'mission-complete'
+    const view: ResultView = {
+      success: won,
+      title: t(`m${def.number}.title` as StringKey),
+      reason: won ? undefined : t(`result.reason.${event.reason}` as StringKey),
+      time: minutes(event.time),
+      hull: `${Math.round(hull.value)}%`,
+      stars: won ? event.stars : 0,
+      hasNext: won && nextMission(def.id) !== undefined,
+    }
+    if (won) save(recordResult(progress, def.id, def.number, event.stars, event.time))
+    menu.showResult(view)
+    flow.finish()
+  }
+  function handle(event: RunnerEvent) {
+    if (!session) return
+    if (event.type === 'objective-done') {
+      const goal = session.def.objectives[event.index]
+      const kind = 'kind' in goal ? goal.kind : goal.type
+      let n = 0,
+        total = 0
+      session.def.objectives.forEach((o, i) => {
+        if (('kind' in o ? o.kind : o.type) !== kind) return
+        total++
+        if (i <= event.index) n++
+      })
+      toast.push({ id: 'objective', kind: 'ok', text: t('obj.done', { label: labelFor(kind, n, total) }), duration: 2400 })
+    } else if (event.type === 'rogue') {
+      events.forceWave(
+        time - startTime,
+        vessel.position.clone().addScaledVector(vessel.course, event.eta),
+        event.from,
+        event.eta,
+      )
+    } else if (event.type === 'hint') {
+      toast.push({ id: 'hint', kind: 'info', text: t(event.key as StringKey), duration: 5000 })
+    } else if (event.type === 'wave-missed') {
+      toast.push({ id: 'wave', kind: 'warn', text: t('obj.wave-missed'), duration: 4500 })
+    } else finish(event)
+  }
+  function showObjective() {
+    if (!session) return
+    const { runner } = session
+    const view = runner.viewFrom(vessel.position)
+    if (!view) return
+    const surviveSeconds = session.def.objectives.reduce((a, o) => (o.type === 'survive' ? o.seconds : a), 0)
+    let text = labelFor(view.kind, view.n, view.total)
+    if (view.kind === 'raft' && view.distance !== null && view.distance <= view.radius * 2) text = t('obj.rescue')
+    objective.text.textContent = text
+    let extra = view.distance === null ? '' : `${Math.round(view.distance)} m`
+    if (view.kind === 'survive') extra = minutes(Math.max(0, surviveSeconds - runner.elapsed))
+    else if (runner.remaining !== null) extra += `${extra ? ' · ' : ''}${minutes(runner.remaining)}`
+    objective.extra.textContent = extra
+    // An arrow towards the goal, relative to the bow.
+    if (view.bearing === null) objective.arrow.textContent = ''
+    else {
+      const rel = Math.atan2(Math.sin(view.bearing - vessel.heading), Math.cos(view.bearing - vessel.heading))
+      const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖']
+      objective.arrow.textContent = arrows[Math.round(rel / (Math.PI / 4) + 8) % 8]
+    }
+  }
   const menu = new Menu(
     flow,
     {
       startFree: () => flow.start('free'),
-      startMission: () => {},
-      restart: () => flow.restart(),
+      startMission: (id) => flow.launch(id),
+      restart: () => {
+        restartPending = true
+        flow.restart()
+      },
       resume: () => flow.resume(),
       toMenu: () => flow.toMenu(),
-      nextMission: () => {},
+      nextMission: () => {
+        const next = flow.missionId ? nextMission(flow.missionId) : undefined
+        if (next) flow.launch(next.id)
+      },
       openSettings: () => settings.open(),
       openHelp: () => controls.help.toggle(true),
     },
-    () => ({ hasProgress: hasProgress(progress), missions }),
+    () => ({
+      hasProgress: hasProgress(progress),
+      missions: cards(),
+      journal: progress.journal.map((key) => t(`journal.${key}` as StringKey)),
+      distance: progress.distance,
+    }),
   )
   const fpsMeter = mountFps(store.value.showFps)
   let onboarded = false
   flow.on((f, from) => {
+    if (f.playing && (from !== 'paused' || restartPending)) beginSession()
+    else if (f.screen === 'menu' || f.screen === 'result') endSession()
+    restartPending = false
     controls.inputLocked = !f.playing
     controls.frozen = f.frozen
     sound.pause(controls.paused)
@@ -155,8 +304,14 @@ async function launch() {
         toast,
         flow,
         menu,
-        demoMissions(cards: MissionCard[]) {
-          missions = cards
+        hull,
+        warp(x: number, z: number) {
+          vessel.position.x = x
+          vessel.position.z = z
+        },
+        goals: () => session?.runner.markers ?? [],
+        demoMissions(list: MissionCard[]) {
+          demoCards = list
           menu.render()
         },
       },
@@ -212,6 +367,52 @@ async function launch() {
       resize()
     }
   }
+  let lastX = vessel.position.x
+  let lastZ = vessel.position.z
+  // Everything the mission and the journal need once per simulated step.
+  function playStep(dt: number) {
+    const wave = events.rogue
+    if (session) {
+      const crest = events.enabled && wave.amplitude > 40
+      const d = wave.offsetAt(vessel.position.x, vessel.position.z)
+      hull.update(dt, {
+        slam: vessel.slam,
+        roll: vessel.roll,
+        speed: vessel.speed,
+        crest: crest && Math.abs(d) < 60,
+      })
+      const found = session.runner.update(dt, {
+        x: vessel.position.x,
+        z: vessel.position.z,
+        speed: vessel.speed,
+        heading: vessel.heading,
+        hull: hull.value,
+        rogue: { bearing: Math.atan2(wave.nx, -wave.nz), d, active: crest },
+      })
+      for (const event of found) handle(event)
+      sinceHud += dt
+      if (sinceHud >= 0.25) {
+        sinceHud = 0
+        showObjective()
+      }
+      return
+    }
+    // Free roam: distance and discoveries for the journal.
+    freeMeters += Math.hypot(vessel.position.x - lastX, vessel.position.z - lastZ)
+    if (events.enabled) {
+      const seen: [string, boolean][] = [
+        ['whale', events.whale.visibility > 0.6],
+        ['jellyfish', events.jellyfish.visibility > 0.6],
+        ['abyss', events.abyss.visibility > 0.6],
+        ['rogue', wave.amplitude > 90 && Math.abs(wave.offsetAt(vessel.position.x, vessel.position.z)) < 150],
+      ]
+      for (const [key, hit] of seen)
+        if (hit && !progress.journal.includes(key)) {
+          save(addJournal(progress, key))
+          toast.push({ id: 'journal', kind: 'ok', text: t('journal.new', { entry: t(`journal.${key}` as StringKey) }), duration: 4500 })
+        }
+    }
+  }
   function tick(ms: number) {
     const first = last === 0
     const delta = first ? 1 / 60 : Math.max(0, Math.min(0.067, (ms - last) * 0.001))
@@ -221,17 +422,21 @@ async function launch() {
       fpsMeter.frame(ms)
       if (!first) watchFrames(real)
       const dt = controls.paused ? 0 : delta
-      const changed = controls.encounters !== events.enabled
+      const wantEncounters = session ? session.def.encounters : controls.encounters
+      const changed = wantEncounters !== events.enabled
       if (first || dt > 0 || changed) {
         time += dt
         world.uTime.value = time
         const hadWave = ocean.sea.rogue.amplitude > 0
-        if (changed) events.setEnabled(controls.encounters)
+        if (changed) events.setEnabled(wantEncounters)
         events.update(time - startTime, vessel.position)
         if (changed && (hadWave || ocean.sea.rogue.amplitude > 0)) spray.resetSurface()
         if (first || dt > 0) {
           ocean.sea.update(time, dt)
           vessel.step(dt, ocean.sea, controls.sample())
+          if (flow.playing) playStep(dt)
+          lastX = vessel.position.x
+          lastZ = vessel.position.z
         } else {
           // Rebase a paused hull without advancing the clock or helm.
           vessel.followWave(ocean.sea)

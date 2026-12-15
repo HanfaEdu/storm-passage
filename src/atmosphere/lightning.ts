@@ -106,6 +106,8 @@ export class Lightning {
   private illuminate = false
   reveal = 0
   pressure = 0
+  /** Strike rate multiplier; missions raise it for a rougher night. */
+  tempo = 1
   enabled: boolean
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>
   constructor(world: World, enabled = true, seed = 568) {
@@ -168,7 +170,7 @@ export class Lightning {
       this.strength = deep ? 2.24 : this.first ? 0.95 : 0.74 + rand() * 0.28
       this.first = false
       this.start = elapsed
-      this.next = elapsed + (deep ? 9 : 5.2) + rand() * 7.7
+      this.next = elapsed + ((deep ? 9 : 5.2) + rand() * 7.7) / this.tempo
       this.direction.copy(this.mesh.position)
       this.direction.y = height
       thunder = distance / 343
