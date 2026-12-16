@@ -6,6 +6,8 @@ import { makeSky } from './atmosphere/sky.ts'
 import { Spray } from './atmosphere/spray.ts'
 import { makeBoat } from './boat/boat.ts'
 import { Depth } from './depth/depth.ts'
+import { allQuestions, topics } from './edu/bank.ts'
+import { QuizSession } from './edu/quiz.ts'
 import { Ocean } from './ocean/grid.ts'
 import { Lens } from './render/post.ts'
 import { loadMaps, placeLights, worldUniforms } from './render/world.ts'
@@ -25,6 +27,7 @@ import {
   addJournal,
   hasProgress,
   loadStoredProgress,
+  recordQuiz,
   recordResult,
   saveProgress,
 } from './game/progress.ts'
@@ -33,7 +36,8 @@ import { mountFps } from './ui/fps.ts'
 import { Hud } from './ui/hud.ts'
 import './ui/hud.css'
 import { needsOnboarding, runOnboarding } from './ui/help.ts'
-import { Menu, type MissionCard, type ResultView } from './ui/menu.ts'
+import { Menu, type MissionCard, type ResultView, type TeacherTopic } from './ui/menu.ts'
+import { QuizCard } from './ui/quiz-card.ts'
 import { dropUrlParam, SettingsPanel } from './ui/settings.ts'
 import { applyStrings, initLang, onLang, t, type StringKey } from './ui/strings.ts'
 import { toast } from './ui/toast.ts'
@@ -138,6 +142,7 @@ async function launch() {
     toast.push({ id: 'camera', kind: 'info', text: t('camera.set', { name: t(`camera.${mode}` as StringKey) }), duration: 1600 })
   }
   const togglePause = () => {
+    if (quiz.isOpen) return
     if (settings.isOpen) settings.close()
     else if (flow.playing) flow.pause()
     else if (flow.screen === 'paused') flow.resume()
@@ -149,6 +154,30 @@ async function launch() {
     horn: () => sound.horn(),
     cycleCamera,
   })
+  // Quiz cards freeze the sea (not the sound) while they are open.
+  const quiz = new QuizCard({
+    cue: (name) => sound.cue(name),
+    onOpen: (open) => {
+      controls.quizOpen = open
+      controls.poke()
+    },
+  })
+  const quizSession = new QuizSession(allQuestions)
+  const teacherMode = options.get('guru') === '1'
+  const teacherList = (): TeacherTopic[] =>
+    teacherMode
+      ? topics.map((topic) => ({
+          name: t(`edu.topic.${topic.topik}` as StringKey),
+          items: topic.soal.map((q) => ({
+            id: q.id,
+            tanya: q.tanya,
+            answer: q.pilihan[q.benar],
+            hint: q.petunjuk,
+            explain: q.pembahasan,
+            meta: t('teacher.meta', { mapel: topic.mapel, kelas: topic.kelas, n: q.tingkat }),
+          })),
+        }))
+      : []
   document.getElementById('camera-button')!.addEventListener('click', cycleCamera)
   hudUi.setTouch(controls.touchActive)
   document.getElementById('horn-button')!.addEventListener('click', () => sound.horn())
@@ -191,6 +220,18 @@ async function launch() {
     storm.tempo = 1 + (def.stormier ?? 0)
     missionWorld.setup(session.runner.markers, session.runner.start)
     sinceHud = 1
+  }
+  /** Show one question; its result goes into the saved progress. Used by the quiz missions (11C). */
+  async function askQuestion(id: string) {
+    const outcome = await quiz.ask(quizSession, id)
+    save(recordQuiz(progress, outcome.id, outcome.attempts, outcome.firstTry))
+    return outcome
+  }
+  /** End-of-run summary for the questions answered since the last reset. */
+  function showQuizSummary(mission: string) {
+    const summary = quizSession.summary()
+    const repeat = summary.wrong.map((id) => ({ id, tanya: allQuestions.find((q) => q.id === id)?.tanya ?? id }))
+    return quiz.showSummary({ mission, summary, repeat })
   }
   const labelFor = (kind: string, n: number, total: number) =>
     t(`obj.${kind}` as StringKey, { n, total })
@@ -262,6 +303,7 @@ async function launch() {
       missions: cards(),
       journal: progress.journal.map((key) => t(`journal.${key}` as StringKey)),
       distance: progress.distance,
+      teacher: teacherList(),
     }),
   )
   // A soft click on every menu, settings and HUD button (the horn has its own sound).
@@ -279,7 +321,7 @@ async function launch() {
     hudUi.setPlaying(f.playing)
     controls.inputLocked = !f.playing
     controls.frozen = f.frozen
-    sound.pause(controls.paused)
+    sound.pause(controls.soundPaused)
     camera.cinematic(f.atMenu)
     // Behind the menu the boat cruises on its own.
     if (f.atMenu) vessel.cruise()
@@ -316,6 +358,15 @@ async function launch() {
         toast,
         flow,
         menu,
+        quiz: {
+          ask: askQuestion,
+          summary: showQuizSummary,
+          reset: () => quizSession.reset(),
+          answerOf: (id: string) => {
+            const q = allQuestions.find((x) => x.id === id)
+            return q ? q.pilihan[q.benar] : ''
+          },
+        },
         hull,
         refreshHud,
         warp(x: number, z: number) {
@@ -408,7 +459,7 @@ async function launch() {
   canvas.addEventListener('webglcontextrestored', () => {
     contextLost = false
     canvas.style.visibility = ''
-    sound.pause(controls.paused)
+    sound.pause(controls.soundPaused)
     toast.dismiss('context')
   })
   let lastX = vessel.position.x

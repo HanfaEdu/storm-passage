@@ -35,12 +35,28 @@ export interface MenuActions {
   openHelp(): void
 }
 
+/** One question for the teacher's list (`?guru=1`); text is the bank's own. */
+export interface TeacherItem {
+  id: string
+  tanya: string
+  answer: string
+  hint: string
+  explain: string
+  meta: string
+}
+export interface TeacherTopic {
+  name: string
+  items: TeacherItem[]
+}
+
 export interface MenuData {
   hasProgress: boolean
   missions: MissionCard[]
   /** Localized journal lines and distance sailed in free roam, in metres. */
   journal: string[]
   distance: number
+  /** Empty unless teacher mode is on. */
+  teacher: TeacherTopic[]
 }
 
 const star = (on: boolean) => (on ? '★' : '☆')
@@ -68,6 +84,28 @@ export class Menu {
   showResult(result: ResultView) {
     this.result = result
     this.render()
+  }
+
+  private teacherList(topics: TeacherTopic[]) {
+    const box = el('details', 'teacher')
+    box.append(el('summary', undefined, t('teacher.title')))
+    for (const topic of topics) {
+      box.append(el('h4', undefined, topic.name))
+      const ol = el('ol')
+      for (const q of topic.items) {
+        const li = el('li')
+        li.append(
+          el('strong', undefined, q.tanya),
+          el('small', undefined, q.meta + ' · ' + q.id),
+          el('small', undefined, t('teacher.answer', { a: q.answer })),
+          el('small', undefined, t('teacher.hint', { a: q.hint })),
+          el('small', undefined, t('teacher.explain', { a: q.explain })),
+        )
+        ol.append(li)
+      }
+      box.append(ol)
+    }
+    return box
   }
 
   render() {
@@ -99,7 +137,7 @@ export class Menu {
     }
     const title = (text: string, small = false) => add(el(small ? 'h2' : 'h1', small ? 'sub' : 'title', text))
 
-    const { hasProgress, missions, journal, distance } = this.data()
+    const { hasProgress, missions, journal, distance, teacher } = this.data()
     if (screen === 'menu') {
       title(t('game.name'))
       add(el('p', 'tagline', t('game.subtitle')))
@@ -148,6 +186,7 @@ export class Menu {
         if (!m.locked) focus.first ??= card
         list.append(card)
       }
+      if (teacher.length > 0) add(this.teacherList(teacher))
       add(button(t('missions.back'), () => this.flow.back(), { id: 'missions-back' }))
     } else if (screen === 'briefing') {
       const m = missions.find((x) => x.id === this.flow.missionId)

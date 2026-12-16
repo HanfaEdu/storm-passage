@@ -28,6 +28,12 @@ Pick **Missions** in the main menu (or **Continue**), read the briefing and sail
 
 The hull takes damage from heavy slams and from being hit side-on by a big wave, and slowly repairs when you ease off. A red edge on the screen warns you as it gets low. The **Journal** records distance sailed and what you have seen at sea.
 
+## Questions (for teachers)
+
+The question bank lives in `src/edu/soal/*.json`, one file per topic (kompas, petir, paus, pulang). Each question has a hint (`petunjuk`), an explanation (`pembahasan`) and a level from 1 to 3. A wrong answer plays a soft sound, shows the hint and lets the student try again. At the end of a run the summary screen shows "right on the first try: N of M" and a **Copy result** button, so a student can paste the result into WhatsApp. Nothing leaves the device.
+
+Add `?guru=1` to the address to see every question with its answer, hint and explanation under **Missions**. Questions are Indonesian, aimed at grade 6 (IPAS and Mathematics); please have a teacher check any new question before it ships.
+
 ## Controls
 
 - **Desktop** — **W/S** or **↑/↓** for speed, **A/D** or **←/→** to steer. Drag to look around and scroll to zoom.

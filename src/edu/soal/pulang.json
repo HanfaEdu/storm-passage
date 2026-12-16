@@ -1,0 +1,33 @@
+{
+  "topik": "pulang",
+  "mapel": "Matematika",
+  "kelas": 6,
+  "soal": [
+    {
+      "id": "pulang-1",
+      "tanya": "Pelabuhan berjarak 600 m. Jika kecepatan kapal 12 m/s, berapa lama sampai di sana?",
+      "pilihan": [
+        "50 detik",
+        "72 detik",
+        "500 detik"
+      ],
+      "benar": 0,
+      "petunjuk": "Waktu = jarak : kecepatan.",
+      "pembahasan": "Waktu = jarak : kecepatan = 600 : 12 = 50 detik.",
+      "tingkat": 2
+    },
+    {
+      "id": "pulang-2",
+      "tanya": "Badai tiba 60 detik lagi. Pilih kecepatan PALING PELAN yang masih tepat waktu untuk 600 m.",
+      "pilihan": [
+        "8 m/s",
+        "12 m/s",
+        "20 m/s"
+      ],
+      "benar": 1,
+      "petunjuk": "Hitung waktu tiap pilihan: 600 : kecepatan. Mana yang tidak lebih dari 60 detik?",
+      "pembahasan": "600 : 8 = 75 detik (terlambat). 600 : 12 = 50 detik (tepat waktu). 600 : 20 = 30 detik (tepat waktu, tetapi lebih cepat dari yang perlu). Yang paling pelan namun tepat waktu adalah 12 m/s.",
+      "tingkat": 3
+    }
+  ]
+}

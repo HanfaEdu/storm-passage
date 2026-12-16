@@ -49,6 +49,7 @@ const interactive = [
   '#menu .column',
   '#help .card',
   '#coach .card',
+  '#quiz .card',
 ]
 const demoMissions = [1, 2, 3].map((n) => ({
   id: 'm' + n,
@@ -73,7 +74,7 @@ async function measure(page) {
         if (r.width === 0 || r.height === 0) continue
         out.push({
           id: selector + (i ? '#' + i : ''),
-          modal: Boolean(el.closest('#help, #coach, #menu')),
+          modal: Boolean(el.closest('#help, #coach, #menu, #quiz')),
           // The goal marker floats over the sea; a toast may pass over it.
           overlay: selector.startsWith('#marker'),
           toast: selector === '.toast',
@@ -112,6 +113,8 @@ function problems({ boxes, vw, vh }, label) {
 // `node scripts/layout-check.mjs 360x640` runs one size; `--trace` logs saved settings per step.
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'))
 const trace = process.argv.includes('--trace')
+// `--quiz-only` runs just the quiz states (section H), for quick iteration.
+const quizOnly = process.argv.includes('--quiz-only')
 const browser = await chromium.launch()
 const failures = []
 for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
@@ -172,8 +175,10 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   }
 
   try {
+  let page
+  if (!quizOnly) {
   // ── A. Main menu, then free roam with the worst-case HUD ──
-  let page = await tab()
+  page = await tab()
   await check(page, 'main menu', 'menu')
   await expectScreen(page, 'menu', 'at start')
   const focusedFirst = await page.evaluate(() => document.activeElement?.id)
@@ -338,6 +343,73 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.click('#menu-journal')
   await check(page, 'journal', 'journal')
   await page.click('#journal-back')
+  await page.close()
+
+  }
+  // ── H. Quiz card, summary and teacher list (worst case: the longest question, English) ──
+  page = await tab('&onboarding=0&guru=1')
+  await page.click('#menu-missions')
+  await page.click('#menu .teacher > summary')
+  await check(page, 'teacher list', 'teacher')
+  await page.click('#missions-back')
+  await page.click('#menu-free')
+  await expectScreen(page, 'playing', 'free roam before quiz')
+  await page.evaluate(() => {
+    window.stormPassage.quiz.reset()
+    window.__quizDone = window.stormPassage.quiz.ask('pulang-2')
+  })
+  await page.waitForSelector('#quiz:not([hidden])')
+  await check(page, 'quiz question', 'quiz-question')
+  const quizFocus = await page.evaluate(() => document.getElementById('quiz').contains(document.activeElement))
+  if (!quizFocus) fail('quiz card did not take focus')
+  for (let i = 0; i < 12; i++) await page.keyboard.press('Tab')
+  if (!(await page.evaluate(() => document.getElementById('quiz').contains(document.activeElement)))) fail('Tab left the quiz card')
+  await page.keyboard.press('Escape')
+  await expectScreen(page, 'playing', 'Esc must not pause while a quiz card is open')
+  if (await page.evaluate(() => document.getElementById('quiz').hidden)) fail('Esc closed the quiz card')
+  // First a wrong answer (the hint shows), then the right one.
+  const right = await page.evaluate(() => window.stormPassage.quiz.answerOf('pulang-2'))
+  const texts = await page.$$eval('.quiz-choice', (nodes) => nodes.map((n) => n.textContent.replace(/^\d/, '')))
+  const wrongAt = texts.findIndex((text) => text !== right)
+  await (await page.$$('.quiz-choice'))[wrongAt].click()
+  await page.waitForSelector('.quiz-verdict.wrong')
+  await check(page, 'quiz hint after a wrong answer', 'quiz-hint')
+  await (await page.$$('.quiz-choice'))[texts.findIndex((text) => text === right)].click()
+  await page.waitForSelector('.quiz-next')
+  await check(page, 'quiz explanation', 'quiz-explain')
+  await page.click('.quiz-next')
+  await page.waitForSelector('#quiz', { state: 'hidden' })
+  const outcome = await page.evaluate(() => window.__quizDone)
+  if (!outcome || outcome.id !== 'pulang-2') fail('quiz did not resolve with its outcome')
+  await page.evaluate(() => {
+    window.__quizDone = window.stormPassage.quiz.ask('paus-2')
+  })
+  await page.waitForSelector('#quiz:not([hidden])')
+  await page.keyboard.press('1')
+  await page.keyboard.press('2')
+  await page.keyboard.press('3')
+  await page.waitForSelector('.quiz-next')
+  await page.click('.quiz-next')
+  await page.evaluate(() => {
+    window.__summary = window.stormPassage.quiz.summary('Misi demo dengan judul yang cukup panjang')
+  })
+  await page.waitForSelector('#quiz:not([hidden])')
+  await check(page, 'quiz summary', 'quiz-summary')
+  await page.click('.quiz-actions .quiz-next') // "Copy result": file:// has no clipboard, so the fallback box shows
+  await page.waitForSelector('.quiz-status:not(:empty)')
+  await check(page, 'quiz summary after copy', 'quiz-summary-copy')
+  await page.click('.quiz-actions .quiz-choice')
+  await page.waitForSelector('#quiz', { state: 'hidden' })
+  await expectScreen(page, 'playing', 'after the quiz')
+  await page.close()
+  page = await tab('&onboarding=0&lang=en')
+  await page.click('#menu-free')
+  await page.evaluate(() => {
+    window.stormPassage.quiz.reset()
+    window.stormPassage.quiz.ask('kompas-2')
+  })
+  await page.waitForSelector('#quiz:not([hidden])')
+  await check(page, 'quiz question in English', 'quiz-english')
   await page.close()
   } catch (error) {
     fail(`script stopped early: ${String(error.message).split('\n')[0]}`)

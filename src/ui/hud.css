@@ -1257,3 +1257,213 @@ canvas.idle {
     bottom: calc(max(18px, calc(4.5dvh + var(--safe-b))) + 12px);
   }
 }
+
+/* ── Quiz card and summary ── */
+#quiz {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--safe-t) + var(--gap)) calc(var(--safe-r) + var(--gap)) calc(var(--safe-b) + var(--gap))
+    calc(var(--safe-l) + var(--gap));
+  background: #020917b3;
+  pointer-events: auto;
+}
+#quiz[hidden] {
+  display: none;
+}
+#quiz .card {
+  width: min(520px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--panel-bg);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 32px #0109114d;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+#quiz :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+#quiz h2 {
+  margin: 0 0 14px;
+  font-size: 19px;
+  line-height: 1.35;
+}
+#quiz h3 {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #c1d0dc;
+}
+#quiz p {
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+.quiz-eyebrow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.quiz-choices {
+  display: grid;
+  gap: 10px;
+}
+.quiz-choice,
+.quiz-next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 16px;
+  border: 1px solid #cfdcef59;
+  border-radius: 12px;
+  background: #07162499;
+  color: inherit;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.quiz-choice:not(:disabled):hover,
+.quiz-next:hover {
+  border-color: var(--accent);
+}
+.quiz-key {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 13px;
+}
+.quiz-choice.wrong {
+  opacity: 0.55;
+  border-color: var(--warn);
+  text-decoration: line-through;
+}
+.quiz-choice.correct {
+  border-color: var(--ok);
+  background: #3fd0a42e;
+}
+.quiz-choice:disabled {
+  cursor: default;
+}
+.quiz-feedback {
+  margin-top: 14px;
+}
+.quiz-feedback:empty {
+  display: none;
+}
+.quiz-verdict {
+  font-weight: 700;
+}
+.quiz-verdict.ok {
+  color: var(--ok);
+}
+.quiz-verdict.wrong {
+  color: var(--warn);
+}
+.quiz-next {
+  justify-content: center;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #1a1206;
+  margin-top: 6px;
+}
+.quiz-score {
+  font-size: 20px;
+  font-weight: 600;
+}
+.quiz-repeat {
+  margin: 0 0 10px;
+  padding-left: 20px;
+  line-height: 1.5;
+}
+.quiz-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.quiz-copy {
+  width: 100%;
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #ffffff14;
+  color: inherit;
+  font: 13px/1.4 inherit;
+  resize: none;
+}
+.quiz-copy[hidden] {
+  display: none;
+}
+@media (max-height: 460px) {
+  #quiz .card {
+    padding: 12px 16px;
+  }
+  #quiz h2 {
+    font-size: 16px;
+    margin-bottom: 8px;
+  }
+  .quiz-choices {
+    gap: 6px;
+  }
+  .quiz-choice,
+  .quiz-next {
+    min-height: 48px;
+  }
+}
+
+/* Teacher mode (?guru=1): every question with its answer, under the mission list. */
+#menu .teacher {
+  margin: 4px 0 14px;
+  font-size: 13px;
+}
+#menu .teacher > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+#menu .teacher h4 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  color: var(--accent);
+}
+#menu .teacher ol {
+  margin: 0;
+  padding-left: 20px;
+}
+#menu .teacher li {
+  margin-bottom: 10px;
+  line-height: 1.45;
+}
+#menu .teacher li small {
+  display: block;
+  color: #c1d0dc;
+}
+#menu .teacher > summary::before {
+  content: '▸';
+  margin-right: 8px;
+  color: var(--accent);
+}
+#menu .teacher[open] > summary::before {
+  content: '▾';
+}

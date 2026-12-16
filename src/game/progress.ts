@@ -5,17 +5,26 @@ export interface Best {
   time: number
 }
 
+/** What a student did on one question. */
+export interface EduEntry {
+  /** Answers given on this question, over all runs. */
+  tries: number
+  /** True when the latest finished run was right on the first answer. */
+  firstTry: boolean
+}
+
 export interface Progress {
   unlocked: number // highest mission number the player may start (1-based)
   best: Record<string, Best>
   journal: string[]
   distance: number // metres sailed in free roam
+  edu: Record<string, EduEntry> // quiz results by question id
 }
 
 export const progressKey = 'storm-passage.progress'
 
 export function emptyProgress(): Progress {
-  return { unlocked: 1, best: {}, journal: [], distance: 0 }
+  return { unlocked: 1, best: {}, journal: [], distance: 0, edu: {} }
 }
 
 export function sanitizeProgress(raw: unknown): Progress {
@@ -28,6 +37,13 @@ export function sanitizeProgress(raw: unknown): Progress {
       const v = value as Record<string, unknown> | null
       if (v && typeof v.stars === 'number' && typeof v.time === 'number' && Number.isFinite(v.time))
         out.best[id] = { stars: Math.min(3, Math.max(0, Math.floor(v.stars))), time: Math.max(0, v.time) }
+    }
+  }
+  if (o.edu && typeof o.edu === 'object') {
+    for (const [id, value] of Object.entries(o.edu as Record<string, unknown>)) {
+      const v = value as Record<string, unknown> | null
+      if (v && typeof v.tries === 'number' && Number.isFinite(v.tries) && typeof v.firstTry === 'boolean')
+        out.edu[id] = { tries: Math.max(0, Math.floor(v.tries)), firstTry: v.firstTry }
     }
   }
   if (typeof o.distance === 'number' && Number.isFinite(o.distance)) out.distance = Math.max(0, o.distance)
@@ -47,7 +63,7 @@ export function loadProgress(read: (key: string) => string | null): Progress {
 
 /** True once the player has done anything worth a "Continue" button. */
 export function hasProgress(p: Progress) {
-  return p.unlocked > 1 || Object.keys(p.best).length > 0 || p.journal.length > 0 || p.distance > 0
+  return p.unlocked > 1 || Object.keys(p.best).length > 0 || p.journal.length > 0 || p.distance > 0 || Object.keys(p.edu).length > 0
 }
 
 /**
@@ -63,6 +79,7 @@ export function recordResult(p: Progress, id: string, number: number, stars: num
     best: better ? { ...p.best, [id]: { stars, time } } : p.best,
     journal: p.journal,
     distance: p.distance,
+    edu: p.edu,
   }
 }
 
@@ -74,6 +91,12 @@ export function addDistance(p: Progress, metres: number): Progress {
 /** Add a discovery once; ignores repeats. */
 export function addJournal(p: Progress, entry: string): Progress {
   return p.journal.includes(entry) ? p : { ...p, journal: [...p.journal, entry] }
+}
+
+/** Record a finished question: adds its answers to `tries`, keeps the latest first-try result. */
+export function recordQuiz(p: Progress, id: string, attempts: number, firstTry: boolean): Progress {
+  const old = p.edu[id]
+  return { ...p, edu: { ...p.edu, [id]: { tries: (old?.tries ?? 0) + Math.max(1, Math.floor(attempts)), firstTry } } }
 }
 
 export function saveProgress(p: Progress) {

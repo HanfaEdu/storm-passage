@@ -1,0 +1,46 @@
+{
+  "topik": "paus",
+  "mapel": "IPAS",
+  "kelas": 6,
+  "soal": [
+    {
+      "id": "paus-1",
+      "tanya": "Kamu menemukan paus! Paus bernapas menggunakan ...",
+      "pilihan": [
+        "Insang",
+        "Paru-paru",
+        "Kulit"
+      ],
+      "benar": 1,
+      "petunjuk": "Paus adalah mamalia, sama seperti manusia.",
+      "pembahasan": "Paus adalah mamalia, bukan ikan. Ia bernapas dengan paru-paru, bukan insang.",
+      "tingkat": 1
+    },
+    {
+      "id": "paus-2",
+      "tanya": "Semburan dari lubang di atas kepala paus terutama adalah ...",
+      "pilihan": [
+        "Air minum yang dibuang",
+        "Udara hangat beruap air yang diembuskan",
+        "Asap dari tubuhnya"
+      ],
+      "benar": 1,
+      "petunjuk": "Lubang itu adalah lubang hidung paus. Apa yang keluar saat kita mengembuskan napas?",
+      "pembahasan": "Lubang itu adalah lubang hidung paus. Saat paus mengembuskan napas, udara hangat yang beruap air keluar dan mengembun menjadi kabut.",
+      "tingkat": 2
+    },
+    {
+      "id": "paus-3",
+      "tanya": "Mengapa paus harus naik ke permukaan laut?",
+      "pilihan": [
+        "Untuk mengambil oksigen dari udara",
+        "Untuk mencari sinar agar bisa melihat",
+        "Untuk tidur di atas air"
+      ],
+      "benar": 0,
+      "petunjuk": "Ingat alat pernapasan paus. Bisakah paru-paru mengambil oksigen dari dalam air?",
+      "pembahasan": "Paru-paru tidak bisa mengambil oksigen dari dalam air, jadi paus naik ke permukaan untuk menghirup udara.",
+      "tingkat": 2
+    }
+  ]
+}
