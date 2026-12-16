@@ -2,7 +2,7 @@
 // mixer turns each note into an oscillator, so the table can be tested without
 // a sound device.
 
-export type CueName = 'checkpoint' | 'complete' | 'fail' | 'warn' | 'horn' | 'ui'
+export type CueName = 'checkpoint' | 'complete' | 'fail' | 'warn' | 'horn' | 'ui' | 'wrong'
 
 export interface Note {
   wave: OscillatorType
@@ -26,6 +26,8 @@ export const cues: Record<CueName, Note[]> = {
     { wave: 'triangle', from: 783.99, to: 783.99, at: 0.32, length: 0.6, gain: 0.22 },
   ],
   fail: [{ wave: 'sawtooth', from: 220, to: 110, at: 0, length: 0.9, gain: 0.2, lowpass: 700 }],
+  // A quiet, short step down: "not yet", not a failure.
+  wrong: [{ wave: 'sine', from: 330, to: 247, at: 0, length: 0.32, gain: 0.1, lowpass: 900 }],
   warn: [
     { wave: 'square', from: 1000, to: 1000, at: 0, length: 0.1, gain: 0.08, lowpass: 2400 },
     { wave: 'square', from: 1000, to: 1000, at: 0.2, length: 0.1, gain: 0.08, lowpass: 2400 },

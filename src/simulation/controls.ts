@@ -44,6 +44,8 @@ export class Controls {
   inputLocked = false
   /** True while the pause menu holds the simulation still. */
   frozen = false
+  /** True while a quiz card is up: the sea stands still, but sound keeps playing so the cues are heard. */
+  quizOpen = false
   readonly help: Help
 
   get encounters() {
@@ -100,7 +102,7 @@ export class Controls {
     document.addEventListener('visibilitychange', () => {
       this.hidden = document.hidden
       clear()
-      sound.pause(this.paused)
+      sound.pause(this.soundPaused)
       wake()
     })
     window.addEventListener('blur', clear)
@@ -188,7 +190,7 @@ export class Controls {
           break
         case 'Space':
           this.stopped = !this.stopped
-          sound.pause(this.paused)
+          sound.pause(this.soundPaused)
           if (this.stopped) toast.push({ id: 'pause', text: t('paused'), duration: 0 })
           else toast.dismiss('pause')
           break
@@ -261,15 +263,19 @@ export class Controls {
     this.drawUntil = performance.now() + 690
   }
 
-  get paused() {
+  /** Sound is silenced by pause, Space and a hidden tab, but not by a quiz card. */
+  get soundPaused() {
     return this.stopped || this.hidden || this.frozen
+  }
+  get paused() {
+    return this.soundPaused || this.quizOpen
   }
   get needsDraw() {
     return !this.paused || performance.now() < this.drawUntil
   }
 
   sample() {
-    if (this.inputLocked) {
+    if (this.inputLocked || this.quizOpen) {
       this.helm.thrust = this.helm.turn = 0
       return this.helm
     }

@@ -1,0 +1,46 @@
+{
+  "topik": "kompas",
+  "mapel": "IPAS",
+  "kelas": 6,
+  "soal": [
+    {
+      "id": "kompas-1",
+      "tanya": "Kapal menghadap Utara, lalu belok ke kanan seperempat putaran (90°). Sekarang kapal menghadap ke mana?",
+      "pilihan": [
+        "Barat",
+        "Timur",
+        "Selatan"
+      ],
+      "benar": 1,
+      "petunjuk": "Bayangkan peta: Utara di atas. Arah mana yang ada di sebelah kanan?",
+      "pembahasan": "Dari Utara, putar 90° searah jarum jam → Timur.",
+      "tingkat": 1
+    },
+    {
+      "id": "kompas-2",
+      "tanya": "Arah yang berada tepat di antara Selatan dan Barat disebut ...",
+      "pilihan": [
+        "Tenggara",
+        "Barat Laut",
+        "Barat Daya"
+      ],
+      "benar": 2,
+      "petunjuk": "Namanya diawali dengan salah satu dari dua arah itu.",
+      "pembahasan": "Arah di antara Selatan dan Barat adalah Barat Daya. Tenggara ada di antara Selatan dan Timur; Barat Laut ada di antara Barat dan Utara.",
+      "tingkat": 2
+    },
+    {
+      "id": "kompas-3",
+      "tanya": "Pagi hari nakhoda melihat matahari terbit tepat di sebelah kanannya. Ke mana kapal menghadap?",
+      "pilihan": [
+        "Utara",
+        "Selatan",
+        "Barat"
+      ],
+      "benar": 0,
+      "petunjuk": "Matahari terbit di Timur. Kalau Timur ada di kanan, apa yang ada di depan?",
+      "pembahasan": "Matahari terbit di Timur. Kalau Timur ada di sebelah kanan, kapal menghadap Utara.",
+      "tingkat": 2
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "topik": "petir",
+  "mapel": "IPAS",
+  "kelas": 6,
+  "soal": [
+    {
+      "id": "petir-1",
+      "tanya": "Mengapa kilat terlihat lebih dulu daripada suara guntur?",
+      "pilihan": [
+        "Guntur terjadi belakangan",
+        "Cahaya merambat jauh lebih cepat daripada bunyi",
+        "Telinga lebih lambat daripada mata"
+      ],
+      "benar": 1,
+      "petunjuk": "Kilat dan guntur terjadi bersamaan. Bandingkan cepatnya cahaya dan bunyi.",
+      "pembahasan": "Kilat dan guntur terjadi bersamaan. Cahaya merambat sekitar 300.000 km setiap detik, sedangkan bunyi di udara hanya sekitar 340 m setiap detik, jadi cahaya sampai lebih dulu.",
+      "tingkat": 1
+    }
+  ]
+}
