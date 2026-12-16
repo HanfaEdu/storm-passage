@@ -2,7 +2,7 @@
 
 Game 3D di peramban: pilot kapal kecil menembus badai di laut, selesaikan misi, dan (secara bertahap) belajar IPAS dan matematika kelas 6 lewat petualangan. *A 3D browser game: sail a small boat through a storm at sea, finish missions and, step by step, learn grade-6 science and maths along the way.*
 
-Tautan bermain akan dicantumkan di sini setelah rilis (Fase 11H). Sampai saat itu, jalankan sendiri dengan langkah di bagian [Run locally](#run-locally).
+Tautan bermain akan dicantumkan di sini setelah pemilik merilisnya ke produksi (langkah dan cara rollback ada di [docs/RILIS.md](docs/RILIS.md)). Sampai saat itu, jalankan sendiri dengan langkah di bagian [Run locally](#run-locally).
 
 ## Asal dan tujuan
 
@@ -10,7 +10,7 @@ Tautan bermain akan dicantumkan di sini setelah rilis (Fase 11H). Sampai saat it
 
 **Tujuan.** Menjadi permainan belajar untuk siswa **kelas 6 SD**. Rencananya soal-soal IPAS (arah mata angin, cahaya dan bunyi, makhluk laut) dan matematika (kecepatan, jarak, waktu) menyatu dengan misi, tanpa server dan tanpa akun. Bahasa utama Indonesia; bahasa Inggris tersedia di Pengaturan. Rincian ada di [docs/FASE-11-NUSANTARA.md](docs/FASE-11-NUSANTARA.md).
 
-**Status.** Fase 11A–11G selesai: identitas, bank soal, misi edukasi, kapal Pinisi-X, mode menyelam, tingkat grafis Sangat Hemat, dan langit berbintang dengan misi Bintang Penunjuk. Fase 11H (uji menyeluruh, penggantian nama, catatan rilis) sedang dikerjakan; uji di HP siswa belum dilakukan.
+**Status.** Fase 11A–11H selesai di sisi kode: identitas, bank soal, misi edukasi (9 misi), kapal Pinisi-X, mode menyelam, tingkat grafis Sangat Hemat, langit berbintang dengan misi Bintang Penunjuk, dan catatan rilis. **Belum dilakukan:** deploy produksi (sengaja tidak disentuh), uji di HP sungguhan, dan uji bersama siswa; semuanya ada di daftar periksa [docs/RILIS.md](docs/RILIS.md).
 
 ## Preview
 
