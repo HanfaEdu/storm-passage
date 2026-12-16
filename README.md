@@ -10,7 +10,7 @@ Tautan bermain akan dicantumkan di sini setelah rilis (Fase 11H). Sampai saat it
 
 **Tujuan.** Menjadi permainan belajar untuk siswa **kelas 6 SD**. Rencananya soal-soal IPAS (arah mata angin, cahaya dan bunyi, makhluk laut) dan matematika (kecepatan, jarak, waktu) menyatu dengan misi, tanpa server dan tanpa akun. Bahasa utama Indonesia; bahasa Inggris tersedia di Pengaturan. Rincian ada di [docs/FASE-11-NUSANTARA.md](docs/FASE-11-NUSANTARA.md).
 
-**Status.** Fase 11A (identitas) selesai. Soal, misi edukasi, kapal Pinisi-X, dan mode menyelam masih dalam pengerjaan.
+**Status.** Fase 11A–11G selesai: identitas, bank soal, misi edukasi, kapal Pinisi-X, mode menyelam, tingkat grafis Sangat Hemat, dan langit berbintang dengan misi Bintang Penunjuk. Fase 11H (uji menyeluruh, penggantian nama, catatan rilis) sedang dikerjakan; uji di HP siswa belum dilakukan.
 
 ## Preview
 
@@ -20,6 +20,8 @@ Tautan bermain akan dicantumkan di sini setelah rilis (Fase 11H). Sampai saat it
 
 Pick **Missions** in the main menu (or **Continue**), read the briefing and sail. Each mission awards up to three stars: one for finishing, one for beating the par time and one for keeping the hull at 60% or more. Finishing a mission unlocks the next. **Free sailing** has no goals.
 
+In a mission the compass strip, the goal card and the help button sit in the top-right corner, and the radar (with the dive button under it) on the right side, so the middle of the screen stays clear. When the goal is off-screen, a dart-shaped arrow at the edge of the screen points to it: the red tip is the end that points the way.
+
 1. **Lepas Tambat** — learn the helm: three buoys.
 2. **Cari Pelampung** — sail to written coordinates (no marker on screen) and answer a compass question at each buoy.
 3. **Jalur Suar** — six winding buoys in five minutes, then one compass question.
@@ -28,6 +30,7 @@ Pick **Missions** in the main menu (or **Continue**), read the briefing and sail
 6. **Jejak Paus** — dive and find the whale. *Coming soon: it unlocks with the diving mode.*
 7. **Tembok Air** — face two rogue waves bow-on, then survive.
 8. **Pulang Sebelum Badai** — answer two sums to plan the trip, then reach the lighthouse and the harbour within the 60 seconds the sums give you.
+9. **Bintang Penunjuk** — the storm has cleared and the compass and radar are dark. Find the Southern Cross (Rasi Pari) in the night sky, extend its long axis to find south, sail about 450 m that way, then answer three questions about stars and direction. The *Navigation help* button brings the instruments back. Tip: switch to the **Bridge** camera and drag up to look at the sky.
 
 Progress from the older five-mission campaign is kept by mission name.
 
@@ -35,7 +38,7 @@ The hull takes damage from heavy slams and from being hit side-on by a big wave,
 
 ## Questions (for teachers)
 
-The question bank lives in `src/edu/soal/*.json`, one file per topic (kompas, petir, paus, pulang, keselamatan). Each question has a hint (`petunjuk`), an explanation (`pembahasan`) and a level from 1 to 3. A wrong answer plays a soft sound, shows the hint and lets the student try again. At the end of a run the summary screen shows "right on the first try: N of M" and a **Copy result** button, so a student can paste the result into WhatsApp. Nothing leaves the device.
+The question bank lives in `src/edu/soal/*.json`, one file per topic (kompas, petir, paus, pulang, keselamatan, bintang). Each question has a hint (`petunjuk`), an explanation (`pembahasan`) and a level from 1 to 3. A wrong answer plays a soft sound, shows the hint and lets the student try again. At the end of a run the summary screen shows "right on the first try: N of M" and a **Copy result** button, so a student can paste the result into WhatsApp. Nothing leaves the device.
 
 Add `?guru=1` to the address to see every question with its answer, hint and explanation under **Missions**. Questions are Indonesian, aimed at grade 6 (IPAS and Mathematics); please have a teacher check any new question before it ships.
 
@@ -49,9 +52,11 @@ Add `?guru=1` to the address to see every question with its answer, hint and exp
 
 ## Settings
 
-Language (Bahasa Indonesia or English), boat, graphics quality, volume, interface sounds, camera view and horizon levelling, camera shake, vibration, FPS counter, radar, lightning flashes, and rare encounters. Settings are stored in your browser.
+Language (Bahasa Indonesia or English), boat, weather (storm or calm), graphics quality, volume, interface sounds, camera view and horizon levelling, camera shake, vibration, FPS counter, radar, lightning flashes, and rare encounters. Settings are stored in your browser.
 
 **Boat** is *Pinisi-X* (the default) or the original *Storm Boat*. Pinisi-X is a Bugis-Makassar *pinisi* (UNESCO Intangible Cultural Heritage, 2017) simplified to five sails: two gaff mainsails with a thin solar-cell grid, two topsails and a jib on the bowsprit, with warm LED strips, running lights (red to port, green to starboard) and two electric thruster pods. It has the same hull size as the Storm Boat, so the handling is identical. It is built entirely from code, with no downloaded models.
+
+**Weather** is *Storm* (the default) or *Calm*. In free sailing, Calm clears the sky to a starry night with the Southern Cross and Orion's belt (about sixty real bright stars, drawn from a short hand-written list, plus faint decorative ones), with no lightning and little rain. The stars turn slowly as you play. The sea itself keeps its waves: the wave physics are the same in both. Missions choose their own weather, and the sky clears after you finish *Pulang Sebelum Badai*.
 
 **Graphics quality** can be *Low* (the default), *Medium*, *High* or *Auto*. Auto picks a preset from what the browser reveals about the device, and every setting lowers the render resolution a little if frames run slow. Reduced-motion browsers get no camera shake and no lightning flashes.
 

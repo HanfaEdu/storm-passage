@@ -112,6 +112,8 @@ export class Lightning {
   hold: number | null = null
   /** False while a mission wants to place every strike itself. */
   auto = true
+  /** The storm has cleared: no strikes of its own, however high the rate. */
+  calm = false
   private ordered: { distance: number; azimuth: number } | null = null
   enabled: boolean
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>
@@ -164,7 +166,7 @@ export class Lightning {
     this.ordered = null
     // The thunder still sounds when the flashes are switched off.
     if (order && !this.enabled) thunder = order.distance / 343
-    if (this.enabled && (order || (this.auto && elapsed >= this.next))) {
+    if (this.enabled && (order || (this.auto && !this.calm && elapsed >= this.next))) {
       // Discharges belong to the weather. They know nothing about nearby
       // ruins or the camera heading, and often strike behind the viewer.
       const rand = this.weather

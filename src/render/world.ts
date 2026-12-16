@@ -37,6 +37,8 @@ export function worldUniforms(maps: Awaited<ReturnType<typeof loadMaps>>) {
     uTime: { value: 0 },
     uFlash: { value: 0 },
     uStorm: { value: 0 },
+    /** 0 in the storm, 1 under the clear night sky after it. */
+    uCalm: { value: 0 },
     uLight: { value: new Vector3(-0.18, 0.21, -1).normalize() },
     uBolt: { value: new Vector3() },
     uHull: { value: new Vector3() },

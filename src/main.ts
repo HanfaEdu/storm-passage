@@ -3,6 +3,8 @@ import { StormAudio } from './atmosphere/audio.ts'
 import { Lightning } from './atmosphere/lightning.ts'
 import { rain } from './atmosphere/rain.ts'
 import { makeSky } from './atmosphere/sky.ts'
+import { makeStarfield } from './atmosphere/starfield.ts'
+import { Weather, wantedCalm } from './atmosphere/weather.ts'
 import { Spray } from './atmosphere/spray.ts'
 import { makeBoat } from './boat/boat.ts'
 import { masts, pinisiHull, pinisiMast } from './boat/pinisi-geometry.ts'
@@ -105,6 +107,12 @@ async function launch() {
   const flashes = !reduced && options.get('lightning') !== 'off'
   const seed = crypto.getRandomValues(new Uint32Array(1))[0]
   const storm = new Lightning(world, flashes && store.value.lightning, seed ^ 0x243f6a88)
+  // How far the storm has cleared (0 storm, 1 starry night). Missions, the setting and the end of the
+  // last storm mission decide it; the sky eases there over a few seconds.
+  const weather = new Weather()
+  let stormOver = false
+  let calmHold: number | null = null
+  let skyClock: number | null = null
   const events = new Encounters(ocean.sea.rogue, seed, initialEncounters(options, store.value.encounters))
   const camera = new CameraRig()
   // No fly-in from the origin on the first frame; blends only apply after start-up.
@@ -301,6 +309,7 @@ async function launch() {
   }
   function beginSession() {
     endSession()
+    stormOver = false
     const def = flow.mode === 'mission' && flow.missionId ? missionById(flow.missionId) : undefined
     if (!def) return
     hull.reset()
@@ -343,6 +352,8 @@ async function launch() {
     }
     sound.cue(won ? 'complete' : 'fail')
     if (won) save(recordResult(progress, def.id, unlockAfter(def.id) - 1, event.stars, event.time))
+    // The last storm of the campaign is over: the sky clears behind the result screen.
+    if (won && def.id === 'pulang-sebelum-badai') stormOver = true
     // A mission with questions ends with the summary card, then the result screen.
     if (won && quizSession.summary().total > 0) await showQuizSummary(view.title)
     menu.showResult(view)
@@ -494,6 +505,10 @@ async function launch() {
         dive: (amount: number | null) => (diveHold = amount),
         diveState: () => ({ phase: dive.phase, amount: dive.amount, depth: diveWorld ? -diveWorld.y : null, whale: diveWorld ? whaleDistance(diveWorld) : null }),
         diveAuto: (on: boolean) => (diveAuto = on),
+        /** Hold the sky at a clearing between 0 (storm) and 1 (stars); null hands it back. */
+        calm: (value: number | null) => (calmHold = value),
+        /** Set the sky's clock, in seconds of play; null follows the game. */
+        skyClock: (seconds: number | null) => (skyClock = seconds),
         forceDive() {
           vessel.speed = 0
           vessel.throttle = 0
@@ -502,9 +517,10 @@ async function launch() {
         boatInfo: () => ({ design: boat.design, triangles: boat.triangles }),
         setBoat: (design: 'pinisi' | 'storm') => store.set({ boat: design }),
         info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }),
-        warp(x: number, z: number) {
+        warp(x: number, z: number, heading?: number) {
           vessel.position.x = x
           vessel.position.z = z
+          if (heading !== undefined) vessel.heading = heading
         },
         goals: () => session?.runner.markers ?? [],
         demoMissions(list: MissionCard[]) {
@@ -514,7 +530,8 @@ async function launch() {
       },
     })
   const scene = new Scene()
-  scene.add(makeSky(world), ocean.mesh, boat.group, spray.group, storm.mesh, rain(world, quality), missionWorld.group)
+  const starfield = makeStarfield(world, { faint: quality.faintStars, pixelScale: 1 })
+  scene.add(makeSky(world), starfield.group, ocean.mesh, boat.group, spray.group, storm.mesh, rain(world, quality), missionWorld.group)
   // The frame guard may shrink the budget a little on a struggling device.
   let pixelBudget = quality.pixelBudget
   function resize() {
@@ -622,6 +639,7 @@ async function launch() {
           : null,
       camera: camera.camera,
       radar: store.value.radar,
+      blind: session?.runner.blind ?? false,
       action: session?.runner.action ?? null,
       dive: {
         visible: flow.playing && diveAllowed(),
@@ -732,6 +750,13 @@ async function launch() {
         return
       }
       const wantEncounters = session ? session.def.encounters : controls.encounters
+      if (calmHold !== null) weather.snap(calmHold)
+      else weather.target = wantedCalm({ mission: session?.def ?? null, setting: store.value.weather, stormOver })
+      weather.update(delta)
+      world.uCalm.value = weather.value
+      storm.calm = !weather.lightningAllowed
+      sound.setCalm(weather.value)
+      starfield.update(skyClock ?? time - startTime, weather.value, renderer.getPixelRatio())
       const changed = wantEncounters !== events.enabled
       if (first || dt > 0 || changed) {
         time += dt

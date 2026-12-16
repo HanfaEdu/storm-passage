@@ -25,7 +25,7 @@ vec3 reflectedSky(vec3 r) {
   // The lower hemisphere reflects the surrounding water and distant foam.
   // Keep its blue bounce in grazing reflections between overlapping swells.
   vec3 bounce = vec3(.0085,.025,.039) + vec3(.024,.031,.041)*front;
-  return mix(bounce * (1.+uFlash*.8),base,h) * (.59 + pattern*.91);
+  return mix(bounce * (1.+uFlash*.8),base,h) * (.59 + pattern*.91) * (1. - .5*uCalm);
 }
 float lamp(vec3 delta, vec3 n, vec3 eye) {
   float d = dot(delta,delta);

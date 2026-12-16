@@ -9,6 +9,11 @@
   --panel-bg: #071624e6;
   --line: #bddfff38;
   --accent: #ffbc74;
+  /* The right-hand rail: compass, goal card and button on top, radar and dive button below. */
+  --card-w: 264px;
+  --col-top: calc(var(--safe-t) + var(--gap));
+  --col-max: 288px;
+  --rail-right: calc(var(--safe-r) + var(--gap));
   --ok: #3fd0a4;
   --warn: #ff8a5c;
 }
@@ -89,7 +94,8 @@ canvas.idle {
 #zone-tr {
   position: absolute;
   top: calc(var(--safe-t) + var(--gap));
-  right: calc(var(--safe-r) + var(--gap));
+  /* On the top row, just left of the compass column. */
+  right: calc(var(--rail-right) + var(--card-w) + 12px);
   pointer-events: none;
 }
 #fps {
@@ -1006,30 +1012,32 @@ canvas.idle {
 }
 
 /* ── Navigation HUD (phase 5) ──────────────────────────────────────────
-   top centre   compass, goal card, toasts (one column, so they never overlap)
-   top right    mini radar (below the FPS readout)
+   top right    compass, goal card, toasts (one column, so they never overlap)
+   right side   mini radar and the dive button, under that column; the middle stays clear
    bottom       speed, throttle and hull gauges, between joystick and zoom
    bottom left  horn and look-at-goal buttons, above the joystick           */
 #top-col {
   position: absolute;
-  top: calc(var(--top-bar) + 10px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(420px, calc(100vw - 2 * (var(--btn) + 2 * var(--gap)) - var(--safe-l) - var(--safe-r)));
+  top: var(--col-top);
+  right: calc(var(--safe-r) + var(--gap));
+  /* Compass, goal card and button hug the corner; a toast may use the whole width. */
+  width: min(360px, calc(100vw - var(--safe-l) - var(--safe-r) - 2 * var(--gap)));
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-end;
   gap: 8px;
-  max-height: calc(100dvh - var(--top-bar) - 10px - 190px);
+  max-height: var(--col-max);
   overflow: hidden;
   pointer-events: none;
+}
+#top-col > :not(#toasts) {
+  width: min(var(--card-w), 100%);
 }
 #hud:not(.playing) .play-only {
   display: none;
 }
 #compass {
   position: relative;
-  width: min(240px, 100%);
   height: 30px;
   overflow: hidden;
   border-radius: 15px;
@@ -1132,21 +1140,21 @@ canvas.idle {
   background: #ffbc7440;
   transform: rotate(45deg);
 }
+/* A dart: a notched tail and a point, red-hot at the tip, so the pointing end is plain. */
 #marker .arrow {
   position: absolute;
-  left: -9px;
-  top: -9px;
-  width: 0;
-  height: 0;
-  border: 9px solid transparent;
-  border-bottom: 16px solid var(--accent);
-  border-top: 0;
+  left: -11px;
+  top: -12px;
+  width: 22px;
+  height: 24px;
+  background: linear-gradient(to bottom, #ff3b30 0, #ff5a36 28%, #ff9a4d 58%, var(--accent) 100%);
+  clip-path: polygon(50% 0, 100% 100%, 50% 72%, 0 100%);
   transform: rotate(var(--angle, 0rad));
 }
 #marker .distance {
   position: absolute;
   left: 50%;
-  top: 14px;
+  top: 18px;
   transform: translateX(-50%);
   font-size: 12px;
   font-weight: 700;
@@ -1163,8 +1171,8 @@ canvas.idle {
 }
 #radar {
   position: absolute;
-  top: calc(var(--safe-t) + var(--gap));
-  right: calc(var(--safe-r) + var(--gap));
+  top: calc(var(--col-top) + var(--col-max) + 8px);
+  right: var(--rail-right);
   width: var(--radar);
   height: var(--radar);
   border-radius: 50%;
@@ -1175,15 +1183,15 @@ canvas.idle {
 #radar[hidden] {
   display: none;
 }
-/* Dive / Surface sits under the radar, in the top-right corner. */
+/* Dive / Surface sits under the radar, on the right rail. */
 #dive-button {
   position: absolute;
-  top: calc(var(--safe-t) + var(--gap));
-  right: calc(var(--safe-r) + var(--gap));
+  top: calc(var(--col-top) + var(--col-max) + 8px);
+  right: var(--rail-right);
   pointer-events: auto;
 }
 #hud.radar-on #dive-button {
-  top: calc(var(--safe-t) + var(--gap) + var(--radar) + 8px);
+  top: calc(var(--col-top) + var(--col-max) + 16px + var(--radar));
 }
 #dive-button[hidden],
 #speed[hidden],
@@ -1310,14 +1318,38 @@ canvas.idle {
     --radar: 96px;
   }
 }
-/* The FPS readout steps left of the radar. */
-#hud.playing.radar-on #zone-tr {
-  right: calc(var(--safe-r) + var(--gap) + var(--radar) + 8px);
+/* The touch zoom slider runs down the right edge: the rail steps left of it. */
+#hud.touch {
+  --rail-right: calc(max(56px, 36px + var(--safe-r)) + 8px);
 }
-/* A radar in the corner leaves a narrow portrait column no room: start below it. */
+/* A narrow portrait screen has no room beside the three buttons: the column starts under them. */
 @media (max-width: 600px) and (orientation: portrait) {
-  #hud.radar-on #top-col {
-    top: calc(var(--safe-t) + var(--gap) + var(--radar) + 8px);
+  #hud {
+    --col-top: calc(var(--top-bar) + 8px);
+  }
+  /* The column starts lower here, so the top row's right corner is free. */
+  #zone-tr {
+    right: var(--rail-right);
+  }
+}
+/* A short landscape screen: toasts go back to the top centre between the buttons and the column,
+   so the rail under the column can stay near the middle of the right side. */
+@media (orientation: landscape) and (max-height: 520px) {
+  #hud {
+    --col-max: 168px;
+  }
+  /* The zoom slider is tall here: the column steps left of it too. */
+  #top-col {
+    right: var(--rail-right);
+  }
+  #toasts {
+    position: fixed;
+    top: calc(var(--top-bar) + 10px);
+    left: calc(var(--safe-l) + 172px);
+    right: calc(var(--rail-right) + var(--card-w) + var(--gap) + 8px);
+    width: auto;
+    max-height: calc(100dvh - var(--top-bar) - 10px - 190px);
+    overflow: hidden;
   }
 }
 /* Wide screens have room beside the joystick for the horn and look buttons. */

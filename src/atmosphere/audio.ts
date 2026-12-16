@@ -20,6 +20,8 @@ class Mixer {
   private readonly dry: AudioBuffer
   private readonly rumble: AudioBuffer
   private readonly rain: Noise
+  /** 0 in the storm, 1 under the clear sky: the rain stops and the wind drops. */
+  calm = 0
   private readonly gust: Noise
   private readonly wash: Noise
   private readonly hiss: Noise
@@ -253,8 +255,10 @@ class Mixer {
       0.09 * Math.sin(t * 1.91) +
       0.09 * wave +
       0.54 * rumble
-    this.rain.gain.gain.setTargetAtTime(0.059 + 0.075 * wind, now, 0.26)
-    this.gust.gain.gain.setTargetAtTime(0.18 + 0.25 * wind, now, 0.44)
+    // The clear night after the storm: the rain stops and the wind drops to a breeze.
+    const clear = this.calm
+    this.rain.gain.gain.setTargetAtTime((0.059 + 0.075 * wind) * (1 - clear), now, 0.26)
+    this.gust.gain.gain.setTargetAtTime((0.18 + 0.25 * wind) * (1 - 0.7 * clear), now, 0.44)
     this.gust.filter.frequency.setTargetAtTime(132 + 487 * wind, now, 0.39)
     this.wash.gain.gain.setTargetAtTime((0.24 + 0.27 * wave + 0.29 * impact) * rear, now, 0.157)
     this.hiss.gain.gain.setTargetAtTime(
@@ -307,6 +311,7 @@ export class StormAudio {
   private nextThunder = Infinity
   private level = 1
   private submerged = false
+  private calm = 0
   private readonly gate = new CueGate()
 
   constructor() {
@@ -330,6 +335,7 @@ export class StormAudio {
     if (!this.started) {
       this.mix.start()
       this.mix.submerge(this.submerged)
+      this.mix.calm = this.calm
       this.started = true
     }
     this.sync()
@@ -355,6 +361,11 @@ export class StormAudio {
     const ctx = this.mix.context
     if (ctx.state !== 'running' || !this.gate.allow(name, ctx.currentTime)) return
     this.mix.cue(name, this.level)
+  }
+  /** How far the storm has cleared, 0..1. */
+  setCalm(value: number) {
+    this.calm = value
+    if (this.mix) this.mix.calm = value
   }
   /** Called when the boat dives or surfaces. */
   submerge(on: boolean) {

@@ -36,7 +36,7 @@ export function trapFocus(container: HTMLElement) {
   container.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return
     const items = [...container.querySelectorAll<HTMLElement>(focusable)].filter(
-      (node) => !node.closest('[hidden]') && node.offsetParent !== null,
+      (node) => !node.closest('[hidden]') && node.offsetParent !== null && node.tabIndex >= 0,
     )
     if (!items.length) return
     const first = items[0]

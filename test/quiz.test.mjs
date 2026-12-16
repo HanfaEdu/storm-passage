@@ -46,7 +46,7 @@ test('bank: the 9 questions of the old branch all came over, unchanged in their 
 
 test('bank: the questions added for the campaign are in their own topics', () => {
   const counts = Object.fromEntries(topics.map((t) => [t.data.topik, t.data.soal.length]))
-  assert.deepEqual(counts, { kompas: 4, keselamatan: 1, paus: 3, petir: 1, pulang: 2 })
+  assert.deepEqual(counts, { bintang: 3, kompas: 4, keselamatan: 1, paus: 3, petir: 1, pulang: 2 })
 })
 
 test('bank: ids are unique, the right answer exists, every question has a hint and an explanation', () => {

@@ -21,6 +21,13 @@ test('sanitize clamps, rounds and replaces bad values', () => {
   assert.equal(sanitize({ volume: NaN }).volume, 100)
 })
 
+test('weather: storm by default; only calm or storm are accepted', () => {
+  assert.equal(defaults.weather, 'storm')
+  assert.equal(sanitize({ weather: 'calm' }).weather, 'calm')
+  assert.equal(sanitize({ weather: 'foggy' }).weather, 'storm')
+  assert.equal(sanitize({ weather: 3 }).weather, 'storm')
+})
+
 test('settings survive a reload and migrate from the older separate keys', () => {
   const m = memory()
   const a = new SettingsStore(m.read, m.write)

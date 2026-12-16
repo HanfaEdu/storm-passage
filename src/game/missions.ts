@@ -1,4 +1,4 @@
-// The eight numbered missions. Most goals are relative to where the boat is when
+// The numbered missions: eight of the campaign and the bonus star mission. Most goals are relative to where the boat is when
 // the mission starts: `fwd` metres along the starting heading, `right` to starboard.
 // Coordinate goals use the compass instead: `north` and `east` metres from the start.
 export interface Point {
@@ -26,6 +26,11 @@ export type ObjectiveDef =
   | { type: 'plan'; quizzes: string[]; distance: number; speed: number; margin: number }
   /** Dive and stay within `range` metres of the whale for `hold` seconds. */
   | { type: 'dive-find'; range?: number; hold?: number }
+  /**
+   * Sail `distance` metres due south with the compass and radar dark: the player finds south
+   * from Rasi Pari (the Southern Cross). Navigation help turns the instruments back on.
+   */
+  | { type: 'star-south'; distance: number; radius: number }
 
 export type ScriptAction =
   | { do: 'rogue'; from: number; eta: number } // `from` relative to the starting heading, radians
@@ -45,6 +50,8 @@ export interface MissionDef {
   encounters: boolean
   /** Extra lightning, 0..1. */
   stormier?: number
+  /** The storm has cleared: thin cloud, no rain or lightning, and a sky full of stars. */
+  calm?: boolean
   objectives: ObjectiveDef[]
   script: ScriptStep[]
   /** A feature the mission needs; it cannot be started until `features` has it. */
@@ -184,6 +191,17 @@ export const missions: MissionDef[] = [
       { type: 'reach', kind: 'harbor', at: { fwd: 620, right: 30 }, radius: 25 },
     ],
     script: [],
+    goals: 3,
+  },
+  {
+    // A bonus after the campaign: the storm has cleared and the compass is dark.
+    id: 'bintang-penunjuk',
+    number: 9,
+    par: 240,
+    encounters: false,
+    calm: true,
+    objectives: [{ type: 'star-south', distance: 450, radius: 60 }, quiz('bintang-1'), quiz('bintang-2'), quiz('bintang-3')],
+    script: [{ at: 1.5, action: { do: 'hint', key: 'hint.stars' } }],
     goals: 3,
   },
 ]

@@ -77,7 +77,7 @@ test('lighterLevel steps down one level at a time', () => {
 
 test('presets get lighter from high to low, and medium keeps the old phone values', () => {
   const { potato, low, medium, high } = presets
-  for (const key of ['pixelBudget', 'spray', 'rain', 'sprayDetail', 'depthScale']) {
+  for (const key of ['pixelBudget', 'spray', 'rain', 'sprayDetail', 'depthScale', 'faintStars']) {
     assert.ok(potato[key] < low[key] && low[key] < medium[key] && medium[key] < high[key], key)
   }
   assert.ok(potato.oceanGrid[0] * potato.oceanGrid[1] < low.oceanGrid[0] * low.oceanGrid[1])
