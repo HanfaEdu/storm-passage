@@ -1,0 +1,76 @@
+{
+  "kompas": [
+    {
+      "tanya": "Kapal menghadap Utara, lalu belok ke kanan seperempat putaran (90°). Sekarang kapal menghadap ke mana?",
+      "pilihan": ["Barat", "Timur", "Selatan"],
+      "benar": 1,
+      "petunjuk": "Bayangkan peta: Utara di atas. Arah mana yang ada di sebelah kanan?"
+    },
+    {
+      "tanya": "Arah yang berada tepat di antara Selatan dan Barat disebut ...",
+      "pilihan": ["Tenggara", "Barat Laut", "Barat Daya"],
+      "benar": 2,
+      "petunjuk": "Namanya diawali dengan salah satu dari dua arah itu."
+    },
+    {
+      "tanya": "Pagi hari nakhoda melihat matahari terbit tepat di sebelah kanannya. Ke mana kapal menghadap?",
+      "pilihan": ["Utara", "Selatan", "Barat"],
+      "benar": 0,
+      "petunjuk": "Matahari terbit di Timur. Kalau Timur ada di kanan, apa yang ada di depan?"
+    }
+  ],
+  "petir": [
+    {
+      "tanya": "Mengapa kilat terlihat lebih dulu daripada suara guntur?",
+      "pilihan": [
+        "Guntur terjadi belakangan",
+        "Cahaya merambat jauh lebih cepat daripada bunyi",
+        "Telinga lebih lambat daripada mata"
+      ],
+      "benar": 1,
+      "petunjuk": "Kilat dan guntur terjadi bersamaan. Bandingkan cepatnya cahaya dan bunyi."
+    }
+  ],
+  "paus": [
+    {
+      "tanya": "Kamu menemukan paus! Paus bernapas menggunakan ...",
+      "pilihan": ["Insang", "Paru-paru", "Kulit"],
+      "benar": 1,
+      "petunjuk": "Paus adalah mamalia, sama seperti manusia."
+    },
+    {
+      "tanya": "Semburan dari lubang di atas kepala paus terutama adalah ...",
+      "pilihan": [
+        "Air minum yang dibuang",
+        "Udara hangat beruap air yang diembuskan",
+        "Asap dari tubuhnya"
+      ],
+      "benar": 1,
+      "petunjuk": "Lubang itu adalah lubang hidung paus. Apa yang keluar saat kita mengembuskan napas?"
+    },
+    {
+      "tanya": "Mengapa paus harus naik ke permukaan laut?",
+      "pilihan": [
+        "Untuk mengambil oksigen dari udara",
+        "Untuk mencari sinar agar bisa melihat",
+        "Untuk tidur di atas air"
+      ],
+      "benar": 0,
+      "petunjuk": "Ingat alat pernapasan paus. Bisakah paru-paru mengambil oksigen dari dalam air?"
+    }
+  ],
+  "pulang": [
+    {
+      "tanya": "Pelabuhan berjarak 600 m. Jika kecepatan kapal 12 m/s, berapa lama sampai di sana?",
+      "pilihan": ["50 detik", "72 detik", "500 detik"],
+      "benar": 0,
+      "petunjuk": "Waktu = jarak : kecepatan."
+    },
+    {
+      "tanya": "Badai tiba 60 detik lagi. Pilih kecepatan PALING PELAN yang masih tepat waktu untuk 600 m.",
+      "pilihan": ["8 m/s", "12 m/s", "20 m/s"],
+      "benar": 1,
+      "petunjuk": "Hitung waktu tiap pilihan: 600 : kecepatan. Mana yang tidak lebih dari 60 detik?"
+    }
+  ]
+}

@@ -114,6 +114,11 @@ export class QuizSession {
     this.random = random
   }
 
+  /** Add or replace one question, e.g. one made on the spot from the player's own count. */
+  add(soal: Soal) {
+    this.bank.set(soal.id, soal)
+  }
+
   has(id: string) {
     return this.bank.has(id)
   }

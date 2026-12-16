@@ -622,6 +622,35 @@ canvas.idle {
 #objective-text {
   flex: 1;
   min-width: 0;
+  white-space: pre-line; /* a coordinate goal shows the boat's position on a second line */
+}
+/* The one mission button (navigation help, call a strike, start/stop counting). */
+#mission-action {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: var(--btn);
+  padding: 8px 20px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: #1a1206d9;
+  color: #ffe1a7;
+  font: 600 15px / 1.2 inherit;
+  font-family: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  backdrop-filter: blur(6px);
+}
+#mission-action[hidden] {
+  display: none;
+}
+#mission-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+#hud.modal-open #mission-action {
+  opacity: 0;
+  pointer-events: none;
 }
 #objective-extra {
   flex: none;

@@ -1,0 +1,20 @@
+{
+  "topik": "keselamatan",
+  "mapel": "Umum",
+  "kelas": 6,
+  "soal": [
+    {
+      "id": "keselamatan-1",
+      "tanya": "Seseorang jatuh ke laut dari kapal. Alat apa yang paling menolongnya tetap mengapung sampai bantuan datang?",
+      "pilihan": [
+        "Jaket pelampung",
+        "Topi",
+        "Sepatu bot"
+      ],
+      "benar": 0,
+      "petunjuk": "Pikirkan benda yang membuat badan tetap terapung di air.",
+      "pembahasan": "Jaket pelampung membuat tubuh tetap terapung dan kepala tetap di atas air, jadi orang yang jatuh bisa bertahan sampai ditolong.",
+      "tingkat": 1
+    }
+  ]
+}

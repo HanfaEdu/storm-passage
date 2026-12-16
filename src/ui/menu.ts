@@ -12,6 +12,8 @@ export interface MissionCard {
   objectives: string[]
   stars: number // best result, 0–3
   locked: boolean
+  /** Locked because the feature it needs is not built yet. */
+  soon?: boolean
 }
 
 export interface ResultView {
@@ -177,9 +179,9 @@ export class Menu {
         const head = el('span', 'head')
         head.append(el('span', 'number', String(m.number)), el('strong', undefined, m.title))
         const stars = el('span', 'stars', m.locked ? '🔒' : [0, 1, 2].map((i) => star(i < m.stars)).join(''))
-        stars.setAttribute('aria-label', m.locked ? t('missions.locked') : t('missions.stars', { n: m.stars }))
+        stars.setAttribute('aria-label', m.locked ? t(m.soon ? 'missions.soon' : 'missions.locked') : t('missions.stars', { n: m.stars }))
         head.append(stars)
-        card.append(head, el('small', undefined, m.summary))
+        card.append(head, el('small', undefined, m.soon ? t('missions.soon') : m.summary))
         card.addEventListener('click', () => {
           if (!m.locked) this.flow.brief(m.id)
         })

@@ -21,16 +21,21 @@ Tautan bermain akan dicantumkan di sini setelah rilis (Fase 11H). Sampai saat it
 Pick **Missions** in the main menu (or **Continue**), read the briefing and sail. Each mission awards up to three stars: one for finishing, one for beating the par time and one for keeping the hull at 60% or more. Finishing a mission unlocks the next. **Free sailing** has no goals.
 
 1. **Lepas Tambat** — learn the helm: three buoys.
-2. **Jalur Suar** — six winding buoys in five minutes.
-3. **Sinyal Darurat** — find the red beacon and rescue two rafts of survivors.
-4. **Tembok Air** — face two rogue waves bow-on, then survive.
-5. **Cahaya Pulang** — follow the lighthouse beams home to the harbour, in a worse storm.
+2. **Cari Pelampung** — sail to written coordinates (no marker on screen) and answer a compass question at each buoy.
+3. **Jalur Suar** — six winding buoys in five minutes, then one compass question.
+4. **Jarak Petir** — call a strike, count the seconds from flash to thunder, and work out the distance (gap × 343 m/s).
+5. **Sinyal Darurat** — find the red beacon and rescue two rafts of survivors, then one safety question.
+6. **Jejak Paus** — dive and find the whale. *Coming soon: it unlocks with the diving mode.*
+7. **Tembok Air** — face two rogue waves bow-on, then survive.
+8. **Pulang Sebelum Badai** — answer two sums to plan the trip, then reach the lighthouse and the harbour within the 60 seconds the sums give you.
+
+Progress from the older five-mission campaign is kept by mission name.
 
 The hull takes damage from heavy slams and from being hit side-on by a big wave, and slowly repairs when you ease off. A red edge on the screen warns you as it gets low. The **Journal** records distance sailed and what you have seen at sea.
 
 ## Questions (for teachers)
 
-The question bank lives in `src/edu/soal/*.json`, one file per topic (kompas, petir, paus, pulang). Each question has a hint (`petunjuk`), an explanation (`pembahasan`) and a level from 1 to 3. A wrong answer plays a soft sound, shows the hint and lets the student try again. At the end of a run the summary screen shows "right on the first try: N of M" and a **Copy result** button, so a student can paste the result into WhatsApp. Nothing leaves the device.
+The question bank lives in `src/edu/soal/*.json`, one file per topic (kompas, petir, paus, pulang, keselamatan). Each question has a hint (`petunjuk`), an explanation (`pembahasan`) and a level from 1 to 3. A wrong answer plays a soft sound, shows the hint and lets the student try again. At the end of a run the summary screen shows "right on the first try: N of M" and a **Copy result** button, so a student can paste the result into WhatsApp. Nothing leaves the device.
 
 Add `?guru=1` to the address to see every question with its answer, hint and explanation under **Missions**. Questions are Indonesian, aimed at grade 6 (IPAS and Mathematics); please have a teacher check any new question before it ships.
 

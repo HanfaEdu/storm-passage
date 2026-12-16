@@ -3,13 +3,14 @@ import { Vector3 } from 'three'
 import {
   compassGoal,
   compassShift,
+  formatCoordinate,
   formatDistance,
   hullTone,
   knots,
   placeMarker,
   wrapAngle,
 } from '../game/nav.ts'
-import type { Marker as Goal, ObjectiveView } from '../game/mission-runner.ts'
+import type { Marker as Goal, ObjectiveView, RunnerAction } from '../game/mission-runner.ts'
 import { Radar, type RadarItem } from './radar.ts'
 import { t, type StringKey } from './strings.ts'
 
@@ -25,6 +26,8 @@ export interface HudState {
   creature: { x: number; z: number } | null
   camera: PerspectiveCamera
   radar: boolean
+  /** The mission button: ask for help, call a strike, start or stop counting. */
+  action: RunnerAction | null
 }
 
 const pixelsPerDegree = 2
@@ -49,6 +52,8 @@ export class Hud {
   private readonly cardArrow = document.getElementById('objective-arrow')!
   private readonly cardText = document.getElementById('objective-text')!
   private readonly cardExtra = document.getElementById('objective-extra')!
+  private readonly action = document.getElementById('mission-action') as HTMLButtonElement
+  private readonly zoom = document.getElementById('zoom')
   private readonly marker = document.getElementById('marker')!
   private readonly markerDistance = this.marker.querySelector<HTMLElement>('.distance')!
   private readonly speed = document.getElementById('speed-value')!
@@ -62,6 +67,11 @@ export class Hud {
 
   constructor() {
     this.buildCompass()
+  }
+
+  /** What to do when the mission button is pressed. */
+  onAction(run: () => void) {
+    this.action.addEventListener('click', run)
   }
 
   /** Rebuild the strip's letters, e.g. after a language change. */
@@ -133,10 +143,21 @@ export class Hud {
         this.hull.setAttribute('aria-label', `${t('hull.label')} ${Math.round(h)}%`)
       })
     }
+    // The mission button sits under the goal card.
+    this.set('action', s.action ?? '', () => {
+      this.action.hidden = s.action === null
+      if (s.action) this.action.textContent = t(`action.${s.action}` as StringKey)
+    })
     // Goal card.
     this.card.hidden = !goal
     if (goal) {
       let text = label(goal.kind, goal.n, goal.total)
+      if (goal.coord) {
+        // A coordinate goal: the written target, and the boat's own position under it.
+        const names = { n: t('dir.n'), s: t('dir.s'), e: t('dir.e'), w: t('dir.w') }
+        text = t('obj.coordinate', { label: text, c: formatCoordinate(goal.coord, names) })
+        if (goal.here) text += '\n' + t('obj.here', { c: formatCoordinate(goal.here, names) })
+      }
       if (goal.kind === 'raft' && goal.distance !== null && goal.distance <= goal.radius * 2) text = t('obj.rescue')
       let extra = goal.distance === null ? '' : formatDistance(goal.distance)
       if (goal.kind === 'survive' && s.surviveLeft !== null) extra = clock(s.surviveLeft)
@@ -150,11 +171,13 @@ export class Hud {
     }
     this.placeMarker(s)
     // Radar.
-    const items: RadarItem[] = s.goals.map((g) => ({
-      x: g.x,
-      z: g.z,
-      kind: g.current ? 'goal' : g.done ? 'done' : 'next',
-    }))
+    const items: RadarItem[] = s.goals
+      .filter((g) => !g.hidden)
+      .map((g) => ({
+        x: g.x,
+        z: g.z,
+        kind: g.current ? 'goal' : g.done ? 'done' : 'next',
+      }))
     if (s.creature) items.push({ x: s.creature.x, z: s.creature.z, kind: 'creature' })
     this.radar.draw(boat.x, boat.z, boat.heading, items)
   }
@@ -175,7 +198,10 @@ export class Hud {
     // Keep clear of the buttons, the compass column, the gauges and the thumb zones.
     const bottom = h - Math.min(h * 0.3, 160)
     const under = (this.card.hidden ? this.compass : this.card).getBoundingClientRect().bottom + 24
-    const box = { left: 60, right: w - 64, top: Math.max(0, Math.min(under, bottom - 50)), bottom }
+    // On touch screens the zoom slider runs down the right edge: stay clear of it too.
+    const zoom = this.zoom && !this.zoom.closest('[hidden]') ? this.zoom.getBoundingClientRect() : null
+    const right = zoom && zoom.width > 0 ? Math.min(w - 64, zoom.left - 60) : w - 64
+    const box = { left: 60, right, top: Math.max(0, Math.min(under, bottom - 50)), bottom }
     const m = placeMarker(p.x, p.y, behind, w, h, box)
     this.marker.hidden = false
     this.marker.dataset.edge = String(!m.onScreen)

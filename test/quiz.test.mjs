@@ -28,10 +28,25 @@ test('bank: every topic file is sound', () => {
   }
 })
 
-test('bank: the 9 questions of the old branch all came over', () => {
-  assert.equal(all.length, 9)
+test('bank: the 9 questions of the old branch all came over, unchanged in their wording', () => {
+  const ids = all.map((s) => s.id)
+  for (const id of ['kompas-1', 'kompas-2', 'kompas-3', 'petir-1', 'paus-1', 'paus-2', 'paus-3', 'pulang-1', 'pulang-2'])
+    assert.ok(ids.includes(id), id)
+  const old = JSON.parse(readFileSync(new URL('./fixtures/soal-lama.json', import.meta.url), 'utf8'))
+  for (const [topic, list] of Object.entries(old)) {
+    list.forEach((q, i) => {
+      const now = all.find((s) => s.id === `${topic}-${i + 1}`)
+      assert.equal(now.tanya, q.tanya)
+      assert.deepEqual(now.pilihan, q.pilihan)
+      assert.equal(now.benar, q.benar)
+      assert.equal(now.petunjuk, q.petunjuk)
+    })
+  }
+})
+
+test('bank: the questions added for the campaign are in their own topics', () => {
   const counts = Object.fromEntries(topics.map((t) => [t.data.topik, t.data.soal.length]))
-  assert.deepEqual(counts, { kompas: 3, paus: 3, petir: 1, pulang: 2 })
+  assert.deepEqual(counts, { kompas: 4, keselamatan: 1, paus: 3, petir: 1, pulang: 2 })
 })
 
 test('bank: ids are unique, the right answer exists, every question has a hint and an explanation', () => {
@@ -114,7 +129,7 @@ test('summary counts first-try answers and lists the questions to review', () =>
     if (s.id === 'paus-2' || s.id === 'pulang-2') session.answer((asked.correct + 1) % asked.choices.length)
     session.answer(asked.correct)
   }
-  assert.deepEqual(session.summary(), { total: 9, firstTry: 7, wrong: ['paus-2', 'pulang-2'] })
+  assert.deepEqual(session.summary(), { total: all.length, firstTry: all.length - 2, wrong: ['paus-2', 'pulang-2'] })
   session.reset()
   assert.deepEqual(session.summary(), { total: 0, firstTry: 0, wrong: [] })
 })

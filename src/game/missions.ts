@@ -1,8 +1,14 @@
-// The five numbered missions. Everything is relative to where the boat is when
+// The eight numbered missions. Most goals are relative to where the boat is when
 // the mission starts: `fwd` metres along the starting heading, `right` to starboard.
+// Coordinate goals use the compass instead: `north` and `east` metres from the start.
 export interface Point {
   fwd: number
   right: number
+}
+
+export interface Offset {
+  north: number
+  east: number
 }
 
 export type ObjectiveDef =
@@ -10,6 +16,16 @@ export type ObjectiveDef =
   | { type: 'rescue'; kind: 'raft'; at: Point; radius?: number; hold?: number }
   | { type: 'survive'; seconds: number }
   | { type: 'heading-into'; chances: number }
+  /** Like a buoy, but with no marker on the screen: the player sails to the written coordinate. */
+  | { type: 'coordinate'; kind: 'buoy'; at: Offset; radius: number }
+  /** Show one question from the bank; continue once it is answered right. */
+  | { type: 'quiz'; id: string }
+  /** A strike `delay` seconds of thunder away. The player counts the gap and answers the distance. */
+  | { type: 'count-thunder'; delay: number }
+  /** Questions answered before leaving; the answers give the time limit: distance ÷ speed + margin. */
+  | { type: 'plan'; quizzes: string[]; distance: number; speed: number; margin: number }
+  /** Dive and stay within `range` metres of the whale for `hold` seconds. */
+  | { type: 'dive-find'; range?: number; hold?: number }
 
 export type ScriptAction =
   | { do: 'rogue'; from: number; eta: number } // `from` relative to the starting heading, radians
@@ -31,6 +47,8 @@ export interface MissionDef {
   stormier?: number
   objectives: ObjectiveDef[]
   script: ScriptStep[]
+  /** A feature the mission needs; it cannot be started until `features` has it. */
+  needs?: 'dive'
   goals: number // number of goal lines in the briefing (keys m<n>.g<i>)
 }
 
@@ -40,6 +58,19 @@ const buoy = (fwd: number, right: number, radius = 18): ObjectiveDef => ({
   at: { fwd, right },
   radius,
 })
+
+/** Features that are built. Diving arrives in 11E; until then its mission shows "coming soon". */
+export const features = { dive: false }
+
+export const isPlayable = (m: MissionDef) => !m.needs || features[m.needs]
+
+const coordinate = (north: number, east: number, radius = 28): ObjectiveDef => ({
+  type: 'coordinate',
+  kind: 'buoy',
+  at: { north, east },
+  radius,
+})
+const quiz = (id: string): ObjectiveDef => ({ type: 'quiz', id })
 
 export const missions: MissionDef[] = [
   {
@@ -56,8 +87,24 @@ export const missions: MissionDef[] = [
     goals: 3,
   },
   {
-    id: 'jalur-suar',
+    id: 'cari-pelampung',
     number: 2,
+    par: 240,
+    encounters: false,
+    objectives: [
+      coordinate(220, 60),
+      quiz('kompas-1'),
+      coordinate(260, 330),
+      quiz('kompas-2'),
+      coordinate(30, 280),
+      quiz('kompas-3'),
+    ],
+    script: [{ at: 1.5, action: { do: 'hint', key: 'hint.coordinate' } }],
+    goals: 3,
+  },
+  {
+    id: 'jalur-suar',
+    number: 3,
     par: 210,
     timer: 300,
     encounters: false,
@@ -68,26 +115,53 @@ export const missions: MissionDef[] = [
       buoy(700, 20),
       buoy(900, 160),
       buoy(1150, 60),
+      quiz('kompas-4'),
     ],
     script: [],
-    goals: 2,
+    goals: 3,
+  },
+  {
+    id: 'jarak-petir',
+    number: 4,
+    par: 240,
+    encounters: false,
+    // Delays of 3, 2 and 5 seconds: 1029, 686 and 1715 m.
+    objectives: [
+      { type: 'count-thunder', delay: 3 },
+      { type: 'count-thunder', delay: 2 },
+      { type: 'count-thunder', delay: 5 },
+      quiz('petir-1'),
+    ],
+    script: [{ at: 1.5, action: { do: 'hint', key: 'hint.thunder' } }],
+    goals: 3,
   },
   {
     id: 'sinyal-darurat',
-    number: 3,
+    number: 5,
     par: 300,
     encounters: false,
     objectives: [
       { type: 'reach', kind: 'beacon', at: { fwd: 600, right: 250 }, radius: 40 },
       { type: 'rescue', kind: 'raft', at: { fwd: 700, right: 290 } },
       { type: 'rescue', kind: 'raft', at: { fwd: 770, right: 330 } },
+      quiz('keselamatan-1'),
     ],
     script: [],
     goals: 3,
   },
   {
+    id: 'jejak-paus',
+    number: 6,
+    par: 300,
+    encounters: true,
+    needs: 'dive',
+    objectives: [{ type: 'dive-find' }, quiz('paus-1'), quiz('paus-2'), quiz('paus-3')],
+    script: [],
+    goals: 3,
+  },
+  {
     id: 'tembok-air',
-    number: 4,
+    number: 7,
     par: 150,
     encounters: true,
     objectives: [{ type: 'heading-into', chances: 2 }, { type: 'survive', seconds: 150 }],
@@ -98,19 +172,19 @@ export const missions: MissionDef[] = [
     goals: 2,
   },
   {
-    id: 'cahaya-pulang',
-    number: 5,
-    par: 420,
+    id: 'pulang-sebelum-badai',
+    number: 8,
+    par: 55,
     encounters: false,
     stormier: 0.6,
+    // 600 m at 12 m/s is 50 s; with a 10 s margin the storm arrives after 60 s.
     objectives: [
-      { type: 'reach', kind: 'light', at: { fwd: 700, right: 120 }, radius: 40 },
-      { type: 'reach', kind: 'light', at: { fwd: 1400, right: -100 }, radius: 40 },
-      { type: 'reach', kind: 'light', at: { fwd: 2000, right: 150 }, radius: 40 },
-      { type: 'reach', kind: 'harbor', at: { fwd: 2500, right: 60 }, radius: 25 },
+      { type: 'plan', quizzes: ['pulang-1', 'pulang-2'], distance: 600, speed: 12, margin: 10 },
+      { type: 'reach', kind: 'light', at: { fwd: 520, right: 80 }, radius: 40 },
+      { type: 'reach', kind: 'harbor', at: { fwd: 620, right: 30 }, radius: 25 },
     ],
     script: [],
-    goals: 2,
+    goals: 3,
   },
 ]
 
@@ -118,7 +192,14 @@ export function missionById(id: string) {
   return missions.find((m) => m.id === id)
 }
 
+/** The mission after this one that can be played now. */
 export function nextMission(id: string) {
   const i = missions.findIndex((m) => m.id === id)
-  return i >= 0 ? missions[i + 1] : undefined
+  return i >= 0 ? missions.slice(i + 1).find(isPlayable) : undefined
+}
+
+/** The mission number that finishing this one unlocks (the next playable one). */
+export function unlockAfter(id: string) {
+  const own = missionById(id)
+  return nextMission(id)?.number ?? (own ? own.number + 1 : 1)
 }
