@@ -152,6 +152,9 @@ export class MissionRunner {
       if (o.type === 'coordinate') {
         x += o.at.east
         z -= o.at.north
+      } else if (o.type === 'star-south') {
+        // Due south is +z; no heading or marker gives it away.
+        z += o.distance
       } else if ('at' in o) {
         x += o.at.fwd * sin + o.at.right * cos
         z += -o.at.fwd * cos + o.at.right * sin
@@ -160,7 +163,7 @@ export class MissionRunner {
         def: o,
         x,
         z,
-        radius: o.type === 'reach' || o.type === 'coordinate' ? o.radius : o.type === 'rescue' ? (o.radius ?? 14) : 0,
+        radius: o.type === 'reach' || o.type === 'coordinate' || o.type === 'star-south' ? o.radius : o.type === 'rescue' ? (o.radius ?? 14) : 0,
         kind,
         n,
         total: counts.get(kind)!,
@@ -192,11 +195,19 @@ export class MissionRunner {
     return this.goals[this.index]?.def.type === 'count-thunder'
   }
 
+  /**
+   * True while the player must find the way by the stars: the compass and the radar stay dark
+   * until they ask for navigation help.
+   */
+  get blind() {
+    return this.goals[this.index]?.def.type === 'star-south' && !this.assisted
+  }
+
   /** The button the HUD should offer, if any. */
   get action(): RunnerAction | null {
     const g = this.goals[this.index]
     if (!g || this.done) return null
-    if (g.def.type === 'coordinate') return this.assisted ? null : 'assist'
+    if (g.def.type === 'coordinate' || g.def.type === 'star-south') return this.assisted ? null : 'assist'
     if (g.def.type === 'count-thunder') {
       const phase = this.thunder.phase
       return phase === 'idle' ? 'call' : phase === 'flash' ? 'start' : phase === 'counting' ? 'stop' : null
@@ -259,7 +270,8 @@ export class MissionRunner {
   private view(g: Resolved, index: number, s?: { x: number; z: number }): ObjectiveView {
     const coordinate = g.def.type === 'coordinate'
     // A coordinate goal has no marker or bearing until the player asks for help.
-    const placed = g.def.type === 'reach' || g.def.type === 'rescue' || (coordinate && this.assisted)
+    const hiddenGoal = coordinate || g.def.type === 'star-south'
+    const placed = g.def.type === 'reach' || g.def.type === 'rescue' || (hiddenGoal && this.assisted)
     let progress = 0
     if (g.def.type === 'rescue') progress = Math.min(1, this.hold / (g.def.hold ?? 3))
     else if (g.def.type === 'survive') progress = Math.min(1, this.elapsed / g.def.seconds)
@@ -289,14 +301,14 @@ export class MissionRunner {
   get markers(): Marker[] {
     return this.goals
       .map((g, i) => ({ g, i }))
-      .filter(({ g }) => g.def.type === 'reach' || g.def.type === 'rescue' || g.def.type === 'coordinate')
+      .filter(({ g }) => g.def.type === 'reach' || g.def.type === 'rescue' || g.def.type === 'coordinate' || g.def.type === 'star-south')
       .map(({ g, i }) => ({
         kind: g.kind,
         x: g.x,
         z: g.z,
         current: i === this.index,
         done: i < this.index,
-        hidden: g.def.type === 'coordinate' && i === this.index && !this.assisted,
+        hidden: (g.def.type === 'coordinate' || g.def.type === 'star-south') && i === this.index && !this.assisted,
       }))
   }
 
@@ -326,7 +338,7 @@ export class MissionRunner {
         this.enter(g, events)
       }
       let met = false
-      if (o.type === 'reach' || o.type === 'coordinate') met = Math.hypot(g.x - s.x, g.z - s.z) <= o.radius
+      if (o.type === 'reach' || o.type === 'coordinate' || o.type === 'star-south') met = Math.hypot(g.x - s.x, g.z - s.z) <= o.radius
       else if (o.type === 'quiz') met = this.quizAnswered
       else if (o.type === 'count-thunder') {
         const th = this.thunder

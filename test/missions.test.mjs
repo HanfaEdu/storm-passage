@@ -10,8 +10,8 @@ import { initLang, t } from '../src/ui/strings.ts'
 const origin = { x: 0, z: 0, heading: 0 }
 const boat = (over = {}) => ({ x: 0, z: 0, speed: 10, heading: 0, hull: 100, ...over })
 
-test('Mission data: numbered 1..8, unique ids, text in both languages', () => {
-  assert.deepEqual(missions.map((m) => m.number), [1, 2, 3, 4, 5, 6, 7, 8])
+test('Mission data: numbered 1..9, unique ids, text in both languages', () => {
+  assert.deepEqual(missions.map((m) => m.number), [1, 2, 3, 4, 5, 6, 7, 8, 9])
   assert.equal(new Set(missions.map((m) => m.id)).size, missions.length)
   for (const lang of ['id', 'en']) {
     initLang(new URLSearchParams(`lang=${lang}`), null)
@@ -30,7 +30,8 @@ test('Mission data: numbered 1..8, unique ids, text in both languages', () => {
   }
   initLang(new URLSearchParams(), null)
   assert.equal(nextMission('lepas-tambat').id, 'cari-pelampung')
-  assert.equal(nextMission('pulang-sebelum-badai'), undefined)
+  assert.equal(nextMission('pulang-sebelum-badai').id, 'bintang-penunjuk')
+  assert.equal(nextMission('bintang-penunjuk'), undefined)
   assert.equal(missionById('nope'), undefined)
 })
 
@@ -250,6 +251,7 @@ test('The campaign: the whale mission is playable now that diving is built', () 
   assert.equal(unlockAfter('sinyal-darurat'), 6)
   assert.equal(unlockAfter('lepas-tambat'), 2)
   assert.equal(unlockAfter('pulang-sebelum-badai'), 9)
+  assert.equal(unlockAfter('bintang-penunjuk'), 10)
 })
 
 test('Without the dive feature the whale mission shows "coming soon" and is skipped', () => {
@@ -477,7 +479,7 @@ test('Progress migration keeps finished missions open by id, in the new order', 
   assert.deepEqual(Object.keys(migrated.best), ['lepas-tambat', 'jalur-suar'])
   // Cahaya Pulang opened the end of the campaign; its stars are not carried to the merged mission.
   const finished = migrateProgress({ ...emptyProgress(), unlocked: 6, best: { 'cahaya-pulang': stars, 'lepas-tambat': stars } }, campaign)
-  assert.equal(finished.unlocked, 8)
+  assert.equal(finished.unlocked, 9, 'the whole campaign was open, the starry mission included')
   assert.equal(finished.best['pulang-sebelum-badai'], undefined)
   assert.deepEqual(Object.keys(finished.best), ['lepas-tambat'])
   // Nothing finished: nothing opens. Migrating twice changes nothing.
@@ -497,4 +499,44 @@ test('Progress migration keeps finished missions open by id, in the new order', 
   } finally {
     features.dive = true
   }
+})
+
+test('Bintang Penunjuk: the goal lies due south, the compass and radar go dark until assist', () => {
+  const def = missionById('bintang-penunjuk')
+  assert.equal(def.calm, true)
+  assert.equal(def.encounters, false)
+  const run = new MissionRunner(def, { x: 100, z: 50, heading: 0.7 })
+  assert.equal(run.action, 'assist')
+  assert.equal(run.blind, true)
+  run.act()
+  assert.equal(run.blind, false, 'asking for help brings the instruments back')
+  assert.equal(run.action, null)
+  const view = run.viewFrom({ x: 100, z: 50 })
+  assert.ok(Math.abs(view.x - 100) < 1e-6, 'same x: straight south of the start, whatever the heading')
+  assert.ok(Math.abs(view.z - 500) < 1e-6)
+  assert.ok(Math.abs(view.distance - 450) < 1e-6)
+})
+
+test('Bintang Penunjuk completes after the south point and three star questions', () => {
+  const def = missionById('bintang-penunjuk')
+  const run = new MissionRunner(def, origin)
+  assert.deepEqual(def.objectives.filter((o) => o.type === 'quiz').map((o) => o.id), ['bintang-1', 'bintang-2', 'bintang-3'])
+  const far = run.update(1, boat({ x: 0, z: 300 }))
+  assert.equal(far.some((e) => e.type === 'objective-done'), false, 'short of the 60 m ring')
+  const near = run.update(1, boat({ x: 30, z: 420 }))
+  assert.ok(near.some((e) => e.type === 'objective-done' && e.index === 0))
+  assert.equal(run.blind, false, 'after the south point the instruments are back')
+  const asked = []
+  let end
+  for (let i = 0; i < 6 && !end; i++) {
+    for (const e of i === 0 ? near : run.update(1, boat({ x: 30, z: 420 }))) {
+      if (e.type === 'quiz') {
+        asked.push(e.id)
+        run.quizDone()
+      }
+      if (e.type === 'mission-complete') end = e
+    }
+  }
+  assert.deepEqual(asked, ['bintang-1', 'bintang-2', 'bintang-3'])
+  assert.ok(end, 'the mission ends')
 })

@@ -54,7 +54,7 @@ export function rain(world: World, quality: Quality) {
         float alpha=smoothstep(.98,3.34,d)*(1.-smoothstep(16.,26.,length(center)));
         float lit = exp(-.64*min(length(world-uDeckL),length(world-uDeckR)));
         tint = vec4(vec3(.34,.456,.64)*(.62+uFlash*1.24)+vec3(2.7,1.2,.3)*lit,
-          alpha*(.041+.112*seed.w*seed.w)*(.62+uStorm*.49));
+          alpha*(.041+.112*seed.w*seed.w)*(.62+uStorm*.49)*(1.-uCalm));
         tint.rgb+=searchlight(world)*searchColor*5.32;
         gl_Position = projectionMatrix*vec4(p,1.);
       }`,

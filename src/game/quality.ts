@@ -17,16 +17,17 @@ export interface Quality {
   depthEvery: 1 | 2 | 3 // redraw the underwater layer every N frames
   frameCap: number // most frames drawn per second; 0 = every display refresh
   plankton: number // drifting points in the underwater scene (dive mode)
+  faintStars: number // decorative dim stars in the clear night sky (the 64 real stars are always drawn)
   hdr: boolean // allow half-float targets when the GPU has them
 }
 
 // Medium is the old phone setting and high the old desktop setting, so the
 // earlier look can be compared one to one. Low is the new, lighter tier.
 export const presets: Record<Level, Quality> = {
-  potato: { level: 'potato', pixelBudget: 3.6e5, maxDpr: 1, oceanGrid: [192, 120], spray: 8192, sprayDetail: 0.3, rain: 6000, msaa: 0, bloomLevels: 3, depthScale: 0.4, depthEvery: 3, frameCap: 30, plankton: 150, hdr: false },
-  low: { level: 'low', pixelBudget: 0.9e6, maxDpr: 1.5, oceanGrid: [256, 160], spray: 16384, sprayDetail: 0.5, rain: 12000, msaa: 0, bloomLevels: 3, depthScale: 0.5, depthEvery: 2, frameCap: 0, plankton: 300, hdr: false },
-  medium: { level: 'medium', pixelBudget: 1.31e6, maxDpr: 2, oceanGrid: [336, 208], spray: 28672, sprayDetail: 0.61, rain: 20700, msaa: 4, bloomLevels: 5, depthScale: 0.61, depthEvery: 1, frameCap: 0, plankton: 500, hdr: true },
-  high: { level: 'high', pixelBudget: 2.53e6, maxDpr: 3, oceanGrid: [512, 320], spray: 65536, sprayDetail: 1, rain: 37100, msaa: 4, bloomLevels: 5, depthScale: 0.79, depthEvery: 1, frameCap: 0, plankton: 700, hdr: true },
+  potato: { level: 'potato', pixelBudget: 3.6e5, maxDpr: 1, oceanGrid: [192, 120], spray: 8192, sprayDetail: 0.3, rain: 6000, msaa: 0, bloomLevels: 3, depthScale: 0.4, depthEvery: 3, frameCap: 30, plankton: 150, faintStars: 60, hdr: false },
+  low: { level: 'low', pixelBudget: 0.9e6, maxDpr: 1.5, oceanGrid: [256, 160], spray: 16384, sprayDetail: 0.5, rain: 12000, msaa: 0, bloomLevels: 3, depthScale: 0.5, depthEvery: 2, frameCap: 0, plankton: 300, faintStars: 100, hdr: false },
+  medium: { level: 'medium', pixelBudget: 1.31e6, maxDpr: 2, oceanGrid: [336, 208], spray: 28672, sprayDetail: 0.61, rain: 20700, msaa: 4, bloomLevels: 5, depthScale: 0.61, depthEvery: 1, frameCap: 0, plankton: 500, faintStars: 160, hdr: true },
+  high: { level: 'high', pixelBudget: 2.53e6, maxDpr: 3, oceanGrid: [512, 320], spray: 65536, sprayDetail: 1, rain: 37100, msaa: 4, bloomLevels: 5, depthScale: 0.79, depthEvery: 1, frameCap: 0, plankton: 700, faintStars: 240, hdr: true },
 }
 
 export const defaultSetting: Level = 'low'

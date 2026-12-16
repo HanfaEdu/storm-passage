@@ -114,6 +114,7 @@ export class SettingsPanel {
     body.append(
       this.group('settings.graphics', [this.quality(), this.switchRow('fps', 'showFps', 'fps-switch')]),
       this.group('settings.boat', [this.boatChoice()]),
+      this.group('settings.weather', [this.weatherChoice()]),
       this.group('settings.sound', [this.slider('volume', 'volume', 0, 100, 1, (v) => v + '%'), this.switchRow('ui.sounds', 'uiSounds')]),
       this.group('settings.camera', [
         this.slider('sensitivity', 'sensitivity', 0.5, 2, 0.1, (v) => v.toFixed(1) + '×'),
@@ -288,6 +289,20 @@ export class SettingsPanel {
         boatDesigns.map((value) => ({ value, label: t(`boat.${value}` as StringKey) })),
         () => this.store.value.boat,
         (value) => this.store.set({ boat: value }),
+      ),
+    )
+    return wrap
+  }
+
+  private weatherChoice() {
+    const wrap = el('div', 'row block')
+    wrap.append(
+      this.segmented(
+        'weather',
+        'settings.weather',
+        (['storm', 'calm'] as const).map((value) => ({ value, label: t(`weather.${value}` as StringKey) })),
+        () => this.store.value.weather,
+        (value) => this.store.set({ weather: value }),
       ),
     )
     return wrap

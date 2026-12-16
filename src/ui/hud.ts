@@ -26,6 +26,8 @@ export interface HudState {
   creature: { x: number; z: number } | null
   camera: PerspectiveCamera
   radar: boolean
+  /** The star mission: compass and radar go dark until the player asks for help. */
+  blind: boolean
   /** The mission button: ask for help, call a strike, start or stop counting. */
   action: RunnerAction | null
   /** The Dive / Surface button and the depth gauge. */
@@ -62,6 +64,9 @@ export class Hud {
   private readonly speedBox = document.getElementById('speed')!
   private readonly throttleBox = document.getElementById('throttle')!
   private readonly marker = document.getElementById('marker')!
+  private readonly radarNode = document.getElementById('radar')
+  private readonly diveNode = document.getElementById('dive-button')
+  private readonly stickNode = document.getElementById('stick')
   private readonly markerDistance = this.marker.querySelector<HTMLElement>('.distance')!
   private readonly speed = document.getElementById('speed-value')!
   private readonly throttle = document.getElementById('throttle-fill')!
@@ -122,8 +127,11 @@ export class Hud {
 
   update(s: HudState) {
     const { boat, goal } = s
-    this.root.classList.toggle('radar-on', s.radar)
-    this.radar.show(s.radar)
+    const radarOn = s.radar && !s.blind
+    this.root.classList.toggle('radar-on', radarOn)
+    this.radar.show(radarOn)
+    // The compass keeps its place (so the goal card does not jump); it is just dark.
+    this.compass.style.visibility = s.blind ? 'hidden' : ''
     // Compass: the strip slides under the fixed mark.
     const shift = compassShift(boat.heading, pixelsPerDegree) - 360 * pixelsPerDegree
     this.set('shift', shift.toFixed(0), () => (this.strip.style.transform = `translateX(${shift.toFixed(0)}px)`))
@@ -234,7 +242,17 @@ export class Hud {
     // On touch screens the zoom slider runs down the right edge: stay clear of it too.
     const zoom = this.zoom && !this.zoom.closest('[hidden]') ? this.zoom.getBoundingClientRect() : null
     const right = zoom && zoom.width > 0 ? Math.min(w - 64, zoom.left - 60) : w - 64
-    const box = { left: 60, right, top: Math.max(0, Math.min(under, bottom - 50)), bottom }
+    // The radar and the dive button sit on the right side: keep the marker clear of them as well.
+    let clear = right
+    for (const node of [this.radarNode, this.diveNode]) {
+      if (!node || node.hidden) continue
+      const r = node.getBoundingClientRect()
+      if (r.width > 0) clear = Math.min(clear, r.left - 28)
+    }
+    // The joystick is a thumb zone: a marker and its label stay above it.
+    const stick = this.stickNode && !this.stickNode.closest('[hidden]') ? this.stickNode.getBoundingClientRect() : null
+    const floor = stick && stick.width > 0 ? Math.min(bottom, stick.top - 44) : bottom
+    const box = { left: 60, right: Math.max(clear, 120), top: Math.max(0, Math.min(under, floor - 50)), bottom: floor }
     const m = placeMarker(p.x, p.y, behind, w, h, box)
     this.marker.hidden = false
     this.marker.dataset.edge = String(!m.onScreen)

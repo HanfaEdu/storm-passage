@@ -1,4 +1,4 @@
-uniform float uTime, uFlash, uStorm;
+uniform float uTime, uFlash, uStorm, uCalm;
 uniform vec3 uLight, uBolt, uHull, uDeckL, uDeckR, uStern, uCabin;
 uniform vec3 uSearch, uForward;
 uniform vec4 uAxis;
@@ -56,5 +56,5 @@ vec3 mist(vec3 ray) {
          uFlash * whiteFlash * (.054 + pow(lightPath(ray,uBolt),50.)*.189);
 }
 vec3 air(vec3 color, vec3 ray, float d) {
-  return mix(color, mist(ray), 1.-exp(-max(0., d - 13.) * (.0026 + .001*uStorm))) + beamMist(ray,d);
+  return mix(color, mist(ray), 1.-exp(-max(0., d - 13.) * (.0026 + .001*uStorm) * (1. - .45*uCalm))) + beamMist(ray,d);
 }

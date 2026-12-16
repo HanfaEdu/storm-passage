@@ -38,6 +38,8 @@ void main() {
   float downpour = smoothstep(.078,.252,curtain)*exp(-34.*sq(h-.06));
   color += vec3(.028,.042,.067)*away*billow*(.69+.31*scud.b);
   color += vec3(.01,.017,.022)*downpour*(.36+.64*away);
+  // After the storm the clouds thin out to a dark, clear night; the stars (stars.ts) show through.
+  color = color*(1.-.84*uCalm) + (vec3(.0016,.0038,.0105) + vec3(.0055,.0105,.019)*exp(-7.*h))*uCalm;
   float source = glint(d,uBolt,34.);
   float core = glint(d,uBolt,992.);
   color += whiteFlash * uFlash * ((.024+source*.43) * (.108+1.06*y) + .71*core);

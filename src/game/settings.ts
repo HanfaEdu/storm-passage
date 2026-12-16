@@ -3,6 +3,7 @@ import { cameraModes, type CameraMode } from '../simulation/cameras.ts'
 // Pure logic plus a thin storage wrapper; nothing here touches the DOM.
 import { isSetting, type Setting } from './quality.ts'
 import { isBoatDesign, type BoatDesign } from '../boat/design.ts'
+import type { WeatherSetting } from '../atmosphere/weather.ts'
 
 export type Lang = 'id' | 'en'
 
@@ -20,6 +21,8 @@ export interface Settings {
   radar: boolean
   camera: CameraMode
   boat: BoatDesign
+  /** Free roam: the storm, or the clear starry sky after it. */
+  weather: WeatherSetting
   horizon: boolean
   lang: Lang
 }
@@ -40,6 +43,7 @@ export const defaults: Settings = {
   radar: true,
   camera: 'chase',
   boat: 'pinisi',
+  weather: 'storm',
   horizon: true,
   lang: 'id',
 }
@@ -65,6 +69,7 @@ export function sanitize(raw: unknown): Settings {
     radar: bool(o.radar, defaults.radar),
     camera: cameraModes.includes(o.camera as CameraMode) ? (o.camera as CameraMode) : defaults.camera,
     boat: isBoatDesign(o.boat) ? o.boat : defaults.boat,
+    weather: o.weather === 'calm' || o.weather === 'storm' ? o.weather : defaults.weather,
     horizon: bool(o.horizon, defaults.horizon),
     lang: o.lang === 'en' || o.lang === 'id' ? o.lang : defaults.lang,
   }

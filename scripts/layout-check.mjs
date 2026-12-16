@@ -444,6 +444,26 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.waitForSelector('#quiz:not([hidden])')
   await check(page, 'plan question before leaving', 'plan')
   await page.close()
+  // ── K. Star mission: compass and radar are dark, the hint is long, and help brings them back ──
+  for (const lang of ['id', 'en']) {
+    page = await tab(`&onboarding=0&lang=${lang}`)
+    await page.evaluate(() => window.stormPassage.flow.launch('bintang-penunjuk'))
+    await page.waitForSelector('#mission-action:not([hidden])')
+    await page.waitForFunction(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.length > 120), null, { timeout: 120000 })
+    await check(page, `star mission: dark instruments and the hint (${lang})`, `star-mission-${lang}`)
+    const dark = await page.evaluate(
+      () => getComputedStyle(document.getElementById('compass')).visibility === 'hidden' && document.getElementById('radar').hidden,
+    )
+    if (!dark) fail('compass and radar should be dark in the star mission')
+    await page.click('#mission-action')
+    await page.waitForSelector('#mission-action', { state: 'hidden' })
+    const back = await page.evaluate(
+      () => getComputedStyle(document.getElementById('compass')).visibility !== 'hidden' && !document.getElementById('radar').hidden,
+    )
+    if (!back) fail('compass and radar should come back after asking for help')
+    await check(page, `star mission after asking help (${lang})`, `star-help-${lang}`)
+    await page.close()
+  }
   }
   // ── J. Dive mode: button under the radar, depth gauge and the surface button ──
   page = await tab()
@@ -470,10 +490,10 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.waitForFunction(() => window.stormPassage.diveState().phase === 'under', null, { timeout: 90000 })
   await check(page, 'under water (English)', 'dive-under-en')
   await page.close()
-  // The real list: eight missions, one locked behind its own prerequisite, one coming soon.
+  // The real list: nine missions, one locked behind its own prerequisite, one coming soon.
   page = await tab('&onboarding=0&lang=en')
   await page.click('#menu-missions')
-  await check(page, 'real mission list of eight (English)', 'campaign')
+  await check(page, 'real mission list of nine (English)', 'campaign')
   await page.close()
   } catch (error) {
     fail(`script stopped early: ${String(error.message).split('\n')[0]}`)
