@@ -377,13 +377,26 @@ canvas.idle {
 #menu[data-screen='paused'] .column {
   margin: auto;
 }
+#menu[data-screen='menu'] .column {
+  width: min(420px, 100%);
+}
 #menu .title {
   margin: 0 0 22px;
   padding-left: 0.15em;
-  font: 400 clamp(30px, 6vw, 52px) / 1.1 Baskerville, 'Times New Roman', serif;
+  white-space: nowrap;
+  font: 400 clamp(26px, 6vw, 40px) / 1.1 Baskerville, 'Times New Roman', serif;
   letter-spacing: 0.15em;
   text-transform: uppercase;
   text-shadow: 0 2px 14px #0308118f;
+}
+#menu .tagline {
+  margin: -14px 0 22px;
+  padding-left: 0.15em;
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #ffe1a7;
+  text-shadow: 0 1px 8px #030811c0;
 }
 #menu .sub {
   margin: 0 0 14px;

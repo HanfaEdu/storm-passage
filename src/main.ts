@@ -51,14 +51,14 @@ applyStrings()
 const loading = document.getElementById('loading')!
 const meter = document.getElementById('progress')!
 meter.dataset.started = 'true'
-meter.textContent = 'Preparing scene'
+meter.textContent = t('loading.preparing')
 loadingProgress(100)
 
 function showError(error: unknown) {
   console.error(error)
   meter.hidden = true
   document.getElementById('failure')!.textContent =
-    'Unable to start the game. Check that WebGL 2 and hardware acceleration are enabled.'
+    t('loading.error')
   document.getElementById('retry')!.hidden = false
 }
 

@@ -1,14 +1,20 @@
-# Storm Passage
+# Nusantara X: Ekspedisi Laut Badai
 
-[**Play in your browser**](https://storm-passage.pages.dev/) · [Play without lightning flashes](https://storm-passage.pages.dev/?lightning=off)
+Game 3D di peramban: pilot kapal kecil menembus badai di laut, selesaikan misi, dan (secara bertahap) belajar IPAS dan matematika kelas 6 lewat petualangan. *A 3D browser game: sail a small boat through a storm at sea, finish missions and, step by step, learn grade-6 science and maths along the way.*
 
-Pilot a small boat through a storm at sea in this 3D browser game. Watch for whales and drifting jellyfish beneath the waves. A flash of lightning might reveal the ruins far below.
+Tautan bermain akan dicantumkan di sini setelah rilis (Fase 11H). Sampai saat itu, jalankan sendiri dengan langkah di bagian [Run locally](#run-locally).
+
+## Asal dan tujuan
+
+**Asal.** Nusantara X adalah *fork* dari [Storm Passage](https://github.com/heldeneye/storm-passage) karya Heldeneye, dirilis dengan lisensi MIT. Lisensi dan hak cipta asli tetap dicantumkan di [LICENSE](LICENSE). Mesin laut, badai, dan kapalnya berasal dari proyek itu; menu, misi, HUD, kamera, dan pengaturan dikembangkan di sini (lihat `docs/`).
+
+**Tujuan.** Menjadi permainan belajar untuk siswa **kelas 6 SD**. Rencananya soal-soal IPAS (arah mata angin, cahaya dan bunyi, makhluk laut) dan matematika (kecepatan, jarak, waktu) menyatu dengan misi, tanpa server dan tanpa akun. Bahasa utama Indonesia; bahasa Inggris tersedia di Pengaturan. Rincian ada di [docs/FASE-11-NUSANTARA.md](docs/FASE-11-NUSANTARA.md).
+
+**Status.** Fase 11A (identitas) selesai. Soal, misi edukasi, kapal Pinisi-X, dan mode menyelam masih dalam pengerjaan.
 
 ## Preview
 
-https://github.com/user-attachments/assets/34fef485-d919-4ff1-ad47-4452a3c3f353
-
-[![A small boat crossing rough seas as lightning strikes in the distance](docs/storm-horizon.jpg)](https://storm-passage.pages.dev/)
+![A small boat crossing rough seas as lightning strikes in the distance](docs/storm-horizon.jpg)
 
 ## Missions
 

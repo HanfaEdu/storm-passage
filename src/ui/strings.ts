@@ -3,6 +3,15 @@ export type Lang = 'id' | 'en'
 
 const dictionary = {
   id: {
+    'game.name': 'Nusantara X',
+    'game.subtitle': 'Ekspedisi Laut Badai',
+    'game.title': 'Nusantara X: Ekspedisi Laut Badai',
+    'loading.progress': 'Memuat',
+    'loading.label': 'Memuat Nusantara X',
+    'loading.preparing': 'Menyiapkan laut',
+    'loading.retry': 'Coba lagi',
+    'loading.slow': 'Game belum selesai dimuat. Periksa sambungan internet, lalu coba lagi.',
+    'loading.error': 'Game tidak bisa dimulai. Pastikan WebGL 2 dan akselerasi perangkat keras aktif.',
     'settings': 'Pengaturan',
     'help': 'Bantuan',
     'close': 'Tutup',
@@ -131,7 +140,7 @@ const dictionary = {
     'fullscreen.unavailable': 'Layar penuh tidak tersedia.',
     'fullscreen.browser': 'Gunakan mode layar penuh peramban Anda.',
     'canvas.label':
-      'Storm Passage. W untuk menambah kecepatan, S untuk memperlambat atau mundur, A dan D untuk berbelok. Seret untuk melihat sekeliling, gulir untuk zoom. Spasi untuk jeda, M untuk suara, L untuk kilat, E untuk pertemuan langka, H untuk bantuan.',
+      'Nusantara X. W untuk menambah kecepatan, S untuk memperlambat atau mundur, A dan D untuk berbelok. Seret untuk melihat sekeliling, gulir untuk zoom. Spasi untuk jeda, M untuk suara, L untuk kilat, E untuk pertemuan langka, H untuk bantuan.',
     'stick.label': 'Joystick. Gerak ke atas atau bawah untuk kecepatan, kiri atau kanan untuk berbelok.',
     'zoom.group': 'Jarak kamera',
     'zoom.in': 'Perbesar',
@@ -169,6 +178,15 @@ const dictionary = {
     'onboarding.skip': 'Lewati',
   },
   en: {
+    'game.name': 'Nusantara X',
+    'game.subtitle': 'Stormy Sea Expedition',
+    'game.title': 'Nusantara X: Stormy Sea Expedition',
+    'loading.progress': 'Loading',
+    'loading.label': 'Loading Nusantara X',
+    'loading.preparing': 'Preparing the sea',
+    'loading.retry': 'Try again',
+    'loading.slow': 'The game could not finish loading. Check your connection and try again.',
+    'loading.error': 'Unable to start the game. Check that WebGL 2 and hardware acceleration are enabled.',
     'settings': 'Settings',
     'help': 'Help',
     'close': 'Close',
@@ -297,7 +315,7 @@ const dictionary = {
     'fullscreen.unavailable': 'Fullscreen is unavailable.',
     'fullscreen.browser': 'Use your browser’s fullscreen mode.',
     'canvas.label':
-      'Storm Passage. W to accelerate, S to slow down or reverse, A and D to steer. Drag to look around, scroll to zoom. Space to pause, M for sound, L for lightning, E for rare encounters, H for help.',
+      'Nusantara X. W to accelerate, S to slow down or reverse, A and D to steer. Drag to look around, scroll to zoom. Space to pause, M for sound, L for lightning, E for rare encounters, H for help.',
     'stick.label': 'Joystick. Move up or down to control speed and left or right to steer.',
     'zoom.group': 'Camera distance',
     'zoom.in': 'Zoom in',
@@ -377,6 +395,7 @@ export function t(key: StringKey, values?: Record<string, string | number>): str
 /** Fill every `data-i18n` (text) and `data-i18n-label` (aria-label and title) in the page. */
 export function applyStrings(root: ParentNode = document) {
   document.documentElement.lang = current
+  document.title = t('game.title')
   for (const el of root.querySelectorAll<HTMLElement>('[data-i18n]'))
     el.textContent = t(el.dataset.i18n as StringKey)
   for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-label]')) {

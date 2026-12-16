@@ -101,7 +101,8 @@ export class Menu {
 
     const { hasProgress, missions, journal, distance } = this.data()
     if (screen === 'menu') {
-      title('Storm Passage')
+      title(t('game.name'))
+      add(el('p', 'tagline', t('game.subtitle')))
       const list = add(el('div', 'buttons'))
       const unlocked = missions.filter((m) => !m.locked)
       if (hasProgress && unlocked.length)
