@@ -20,7 +20,9 @@ test('textures are WebP and together stay under 900 KB', () => {
 test('the web manifest is valid and its icons exist', () => {
   const root = new URL('../public/', import.meta.url)
   const m = JSON.parse(readFileSync(new URL('manifest.webmanifest', root), 'utf8'))
-  assert.equal(m.name, 'Storm Passage')
+  assert.equal(m.short_name, 'Nusantara X')
+  assert.ok(m.name.startsWith('Nusantara X'))
+  assert.ok(!/storm passage/i.test(JSON.stringify(m)))
   assert.equal(m.display, 'fullscreen')
   const sizes = m.icons.map((i) => i.sizes).sort()
   assert.deepEqual(sizes, ['192x192', '512x512'])

@@ -1,7 +1,7 @@
 {
-  "name": "Storm Passage",
-  "short_name": "Storm Passage",
-  "description": "Sail a small boat through a storm: missions, rogue waves and a lighthouse to find.",
+  "name": "Nusantara X: Ekspedisi Laut Badai",
+  "short_name": "Nusantara X",
+  "description": "Berlayar menembus badai sambil belajar: arah mata angin, petir, paus, dan perjalanan pulang.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
