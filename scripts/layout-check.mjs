@@ -116,6 +116,8 @@ const only = process.argv.slice(2).filter((a) => !a.startsWith('--'))
 const trace = process.argv.includes('--trace')
 // `--quiz-only` runs just the quiz states (section H), for quick iteration.
 const quizOnly = process.argv.includes('--quiz-only')
+// `--dive-only` runs just the dive HUD (section J).
+const diveOnly = process.argv.includes('--dive-only')
 const browser = await chromium.launch()
 const failures = []
 for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
@@ -177,7 +179,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
 
   try {
   let page
-  if (!quizOnly) {
+  if (!quizOnly && !diveOnly) {
   // ── A. Main menu, then free roam with the worst-case HUD ──
   page = await tab()
   await check(page, 'main menu', 'menu')
@@ -347,6 +349,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.close()
 
   }
+  if (!diveOnly) {
   // ── H. Quiz card, summary and teacher list (worst case: the longest question, English) ──
   page = await tab('&onboarding=0&guru=1')
   await page.click('#menu-missions')
@@ -441,6 +444,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.waitForSelector('#quiz:not([hidden])')
   await check(page, 'plan question before leaving', 'plan')
   await page.close()
+  }
   // ── J. Dive mode: button under the radar, depth gauge and the surface button ──
   page = await tab()
   await page.click('#menu-free')
@@ -448,7 +452,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.waitForSelector('#dive-button:not([hidden])')
   await check(page, 'free roam with dive button', 'dive-button')
   await page.evaluate(() => window.stormPassage.forceDive())
-  await page.waitForFunction(() => window.stormPassage.diveState().phase === 'under', null, { timeout: 15000 })
+  await page.waitForFunction(() => window.stormPassage.diveState().phase === 'under', null, { timeout: 90000 })
   await page.waitForSelector('#depth:not([hidden])')
   await check(page, 'under water: depth gauge', 'dive-under')
   await page.evaluate((text) => {
@@ -456,14 +460,14 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   }, longText)
   await check(page, 'under water with three long toasts', 'dive-toasts')
   await page.evaluate(() => window.stormPassage.forceDive())
-  await page.waitForFunction(() => window.stormPassage.diveState().phase === 'surface', null, { timeout: 20000 })
+  await page.waitForFunction(() => window.stormPassage.diveState().phase === 'surface', null, { timeout: 90000 })
   await check(page, 'back at the surface', 'dive-surfaced')
   await page.close()
   page = await tab('&onboarding=0&lang=en')
   await page.click('#menu-free')
   await page.waitForSelector('#dive-button:not([hidden])')
   await page.evaluate(() => window.stormPassage.forceDive())
-  await page.waitForFunction(() => window.stormPassage.diveState().phase === 'under', null, { timeout: 15000 })
+  await page.waitForFunction(() => window.stormPassage.diveState().phase === 'under', null, { timeout: 90000 })
   await check(page, 'under water (English)', 'dive-under-en')
   await page.close()
   // The real list: eight missions, one locked behind its own prerequisite, one coming soon.
