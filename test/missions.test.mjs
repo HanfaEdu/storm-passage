@@ -243,19 +243,23 @@ test('Every question a mission asks exists in the bank, and the bank stays valid
   for (const n of readdirSync(bankDir)) assert.deepEqual(validateTopic(JSON.parse(readFileSync(new URL(n, bankDir), 'utf8'))), [], n)
 })
 
-test('The campaign: the whale mission waits for diving, and the next playable mission follows', () => {
-  assert.equal(features.dive, false)
-  assert.equal(isPlayable(missionById('jejak-paus')), false)
-  assert.equal(nextMission('sinyal-darurat').id, 'tembok-air')
-  assert.equal(unlockAfter('sinyal-darurat'), 7)
+test('The campaign: the whale mission is playable now that diving is built', () => {
+  assert.equal(features.dive, true)
+  assert.equal(isPlayable(missionById('jejak-paus')), true)
+  assert.equal(nextMission('sinyal-darurat').id, 'jejak-paus')
+  assert.equal(unlockAfter('sinyal-darurat'), 6)
   assert.equal(unlockAfter('lepas-tambat'), 2)
   assert.equal(unlockAfter('pulang-sebelum-badai'), 9)
-  features.dive = true
+})
+
+test('Without the dive feature the whale mission shows "coming soon" and is skipped', () => {
+  features.dive = false
   try {
-    assert.equal(nextMission('sinyal-darurat').id, 'jejak-paus')
-    assert.equal(unlockAfter('sinyal-darurat'), 6)
+    assert.equal(isPlayable(missionById('jejak-paus')), false)
+    assert.equal(nextMission('sinyal-darurat').id, 'tembok-air')
+    assert.equal(unlockAfter('sinyal-darurat'), 7)
   } finally {
-    features.dive = false
+    features.dive = true
   }
 })
 
@@ -415,6 +419,28 @@ test('Diving: the whale must stay within range for the hold time', () => {
   assert.equal(run.update(0.5, boat({ whaleDistance: 10 })).at(-1).type, 'mission-complete')
 })
 
+test('Mission 6 (Jejak Paus) can be finished: dive, stay near the whale, answer three whale questions', async () => {
+  const { autopilot, startDive, stepDive, whaleDistance } = await import('../src/dive/dive.ts')
+  for (const heading of [0, 1.3, 3, -2]) {
+    const run = new MissionRunner(missionById('jejak-paus'), { x: 0, z: 0, heading })
+    const d = startDive(heading)
+    const asked = []
+    let result
+    for (let t = 0; t < 120 && !result; t += 0.05) {
+      stepDive(d, autopilot(d), 0.05)
+      for (const e of run.update(0.05, { x: d.x, z: d.z, speed: 0, heading: d.heading, hull: 100, whaleDistance: whaleDistance(d) })) {
+        if (e.type === 'quiz') {
+          asked.push(e.id)
+          run.quizDone()
+        }
+        if (e.type === 'mission-complete') result = e
+      }
+    }
+    assert.ok(result, `heading ${heading}: not finished, whale ${whaleDistance(d).toFixed(1)} m`)
+    assert.deepEqual(asked, ['paus-1', 'paus-2', 'paus-3'])
+  }
+})
+
 test('An autopilot finishes Mission 2 (Cari Pelampung) with no marker, answering three compass questions', () => {
   for (const heading of [0, 2.2]) {
     const result = sail(missionById('cari-pelampung'), { limit: 600, heading })
@@ -463,5 +489,12 @@ test('Progress migration keeps finished missions open by id, in the new order', 
   assert.deepEqual([kept.journal, kept.distance, kept.edu], [rich.journal, rich.distance, rich.edu])
   // Finishing the last playable mission before the gated one opens the one after it.
   const afterFive = recordResult(emptyProgress(), 'sinyal-darurat', unlockAfter('sinyal-darurat') - 1, 3, 100)
-  assert.equal(afterFive.unlocked, 7)
+  assert.equal(afterFive.unlocked, 6, 'the whale mission (6) opens now that diving exists')
+  features.dive = false
+  try {
+    const gated = recordResult(emptyProgress(), 'sinyal-darurat', unlockAfter('sinyal-darurat') - 1, 3, 100)
+    assert.equal(gated.unlocked, 7, 'with diving missing, the one after the whale mission opens')
+  } finally {
+    features.dive = true
+  }
 })

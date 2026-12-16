@@ -43,7 +43,8 @@ Add `?guru=1` to the address to see every question with its answer, hint and exp
 
 - **Desktop** — **W/S** or **↑/↓** for speed, **A/D** or **←/→** to steer. Drag to look around and scroll to zoom.
 - **Mobile** — Use the left joystick to steer and control speed. Swipe to look around and slide along the right edge to zoom. The buttons beside the joystick change camera, sound the horn and look at the goal.
-- **Keys** — **C** camera (chase, bridge, cinematic) · **T** (hold) look at the current goal · **K** horn · **P** or **Esc** pause · **R** reset the view · **M** mute · **E** rare encounters · **L** lightning · **F** fullscreen · **H** help · **Space** freeze.
+- **Keys** — **C** camera (chase, bridge, cinematic) · **T** (hold) look at the current goal · **K** horn · **Q** dive / surface · **P** or **Esc** pause · **R** reset the view · **M** mute · **E** rare encounters · **L** lightning · **F** fullscreen · **H** help · **Space** freeze.
+- **Dive** — Slow below 3 m/s and press **Q** or the Dive button under the radar (in a mission, only where the mission asks for it). The sails furl, the masts telescope down and the hull closes up in 2.5 seconds, then the camera goes underwater: **W** rises, **S** sinks, **A/D** steer (forward speed is automatic), the depth shows in metres and the sound is muffled. Press **Q** again to surface. With reduced motion the change is instant.
 - **Rare encounters** — Open **Settings → Rare encounters** in the top-left corner or press **E** to toggle whales, jellyfish, underwater ruins, and rogue waves together. Missions decide this for themselves.
 
 ## Settings

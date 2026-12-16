@@ -5,6 +5,9 @@ import { rain } from './atmosphere/rain.ts'
 import { makeSky } from './atmosphere/sky.ts'
 import { Spray } from './atmosphere/spray.ts'
 import { makeBoat } from './boat/boat.ts'
+import { masts, pinisiHull, pinisiMast } from './boat/pinisi-geometry.ts'
+import { autopilot, depthMeters, DiveController, startDive, stepDive, whaleDistance, type DiveWorld } from './dive/dive.ts'
+import { DeepSea } from './dive/deep-sea.ts'
 import { Depth } from './depth/depth.ts'
 import { allQuestions, topics } from './edu/bank.ts'
 import { QuizSession } from './edu/quiz.ts'
@@ -126,6 +129,7 @@ async function launch() {
     session?.runner.act()
     refreshHud()
   })
+  hudUi.onDive(() => toggleDive())
   const focusButton = document.getElementById('focus-button')!
   let focusHeld = false
   // The running mission, or null in free roam and at the menu.
@@ -164,6 +168,7 @@ async function launch() {
     openSettings: () => settings.toggle(),
     horn: () => sound.horn(),
     cycleCamera,
+    toggleDive,
   })
   // Quiz cards freeze the sea (not the sound) while they are open.
   const quiz = new QuizCard({
@@ -206,7 +211,81 @@ async function launch() {
     progress = next
     saveProgress(progress)
   }
+  // Diving: the boat closes up at the surface, then the underwater scene takes over the screen.
+  const dive = new DiveController()
+  dive.reduced = reduced
+  let deep: DeepSea | null = null
+  let diveWorld: DiveWorld | null = null
+  let diveOrigin = { x: 0, z: 0 }
+  let diveAuto = false
+  let diveHold: number | null = null
+  let wasUnder = false
+  let whaleSeen = false
+  const diveAllowed = () => !session || session.def.needs === 'dive'
+  function toggleDive() {
+    if (!flow.playing || controls.quizOpen) return
+    const result = dive.toggle({ speed: vessel.speed, allowed: diveAllowed() })
+    if (result === 'speed' || result === 'mission')
+      toast.push({ id: 'dive', kind: 'warn', text: t(`dive.${result}` as StringKey), duration: 3200 })
+    controls.poke()
+    refreshHud()
+  }
+  function resetDive() {
+    dive.reset()
+    boat.setDive(0)
+    sound.submerge(false)
+    wasUnder = false
+    diveWorld = null
+  }
+  function enterDeep() {
+    if (!deep) {
+      deep = new DeepSea({ hull: pinisiHull(), masts: masts.map(pinisiMast) })
+      deep.setPlankton(quality.plankton)
+    }
+    diveWorld = startDive(vessel.heading)
+    diveOrigin = { x: vessel.position.x, z: vessel.position.z }
+    whaleSeen = false
+    vessel.speed = 0
+    vessel.throttle = 0
+    vessel.yawRate = 0
+    sound.submerge(true)
+    toast.push({ id: 'dive', kind: 'info', text: t('dive.down'), duration: 5200 })
+  }
+  function leaveDeep() {
+    sound.submerge(false)
+    diveWorld = null
+    vessel.followWave(ocean.sea)
+    spray.resetSurface()
+    toast.push({ id: 'dive', kind: 'ok', text: t('dive.surfaced'), duration: 2200 })
+  }
+  /** One step of the underwater scene: motion, position for the HUD and mission, and discoveries. */
+  function stepUnder(dt: number) {
+    const d = diveWorld!
+    const helm = diveAuto ? autopilot(d) : controls.sample()
+    if (stepDive(d, helm, dt, dive.phase === 'rising')) dive.surfaced()
+    vessel.position.x = diveOrigin.x + d.x
+    vessel.position.z = diveOrigin.z + d.z
+    vessel.heading = d.heading
+    vessel.speed = 0
+    const near = whaleDistance(d) < 14
+    if (near && !whaleSeen) {
+      whaleSeen = true
+      toast.push({ id: 'whale', kind: 'ok', text: t('dive.whale'), duration: 3000 })
+      sound.cue('checkpoint')
+    }
+    if (!session && events.enabled && dt > 0) {
+      const found: string[] = []
+      if (near) found.push('whale')
+      if (-d.y > 12 && Math.hypot(vessel.position.x - events.abyss.center.x, vessel.position.z - events.abyss.center.z) < 90) found.push('abyss')
+      for (const key of found)
+        if (!progress.journal.includes(key)) {
+          save(addJournal(progress, key))
+          toast.push({ id: 'journal', kind: 'ok', text: t('journal.new', { entry: t(`journal.${key}` as StringKey) }), duration: 4500 })
+        }
+    }
+  }
   function endSession() {
+    resetDive()
     if (session) {
       events.releaseWave()
       storm.tempo = 1
@@ -232,6 +311,7 @@ async function launch() {
     }
     storm.tempo = 1 + (def.stormier ?? 0)
     missionWorld.setup(session.runner.markers, session.runner.start)
+    if (def.needs === 'dive') toast.push({ id: 'dive-hint', kind: 'info', text: t('dive.hint'), duration: 6000 })
     sinceHud = 1
   }
   /** Show one question; its result goes into the saved progress. Used by the quiz missions (11C). */
@@ -410,7 +490,15 @@ async function launch() {
         refreshHud,
         view: (yaw: number, tilt: number, range: number) => camera.chase.view(yaw, tilt, range),
         flash: (value: number | null) => (storm.hold = value),
-        dive: (amount: number) => boat.setDive(amount),
+        /** Hold the boat in a pose between surface (0) and closed (1); null hands it back to the dive. */
+        dive: (amount: number | null) => (diveHold = amount),
+        diveState: () => ({ phase: dive.phase, amount: dive.amount, depth: diveWorld ? -diveWorld.y : null, whale: diveWorld ? whaleDistance(diveWorld) : null }),
+        diveAuto: (on: boolean) => (diveAuto = on),
+        forceDive() {
+          vessel.speed = 0
+          vessel.throttle = 0
+          toggleDive()
+        },
         boatInfo: () => ({ design: boat.design, triangles: boat.triangles }),
         setBoat: (design: 'pinisi' | 'storm') => store.set({ boat: design }),
         info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }),
@@ -535,10 +623,15 @@ async function launch() {
       camera: camera.camera,
       radar: store.value.radar,
       action: session?.runner.action ?? null,
+      dive: {
+        visible: flow.playing && diveAllowed(),
+        action: dive.action,
+        depth: dive.submerged && diveWorld ? depthMeters(diveWorld.y) : null,
+      },
     })
   }
   // Everything the mission and the journal need once per simulated step.
-  function playStep(dt: number) {
+  function playStep(dt: number, underwater = false) {
     const wave = events.rogue
     sinceHud += dt
     if (vessel.slam > 0.8 && time - lastVibrate > 0.6 && store.value.vibrate) {
@@ -550,6 +643,20 @@ async function launch() {
       refreshHud()
     }
     storm.auto = !session?.runner.quietSky
+    if (session && underwater) {
+      const found = session.runner.update(dt, {
+        x: vessel.position.x,
+        z: vessel.position.z,
+        speed: 0,
+        heading: vessel.heading,
+        hull: hull.value,
+        rogue: { bearing: 0, d: 1e9, active: false },
+        whaleDistance: diveWorld ? whaleDistance(diveWorld) : null,
+      })
+      for (const event of found) handle(event)
+      return
+    }
+    if (underwater) return
     if (session) {
       const crest = events.enabled && wave.amplitude > 40
       const d = wave.offsetAt(vessel.position.x, vessel.position.z)
@@ -601,6 +708,29 @@ async function launch() {
       fpsMeter.frame(ms)
       if (!first) watchFrames(real)
       const dt = controls.paused ? 0 : delta
+      dive.update(dt)
+      boat.setDive(diveHold ?? dive.amount)
+      const under = dive.submerged
+      if (under !== wasUnder) {
+        wasUnder = under
+        if (under) enterDeep()
+        else leaveDeep()
+      }
+      if (under && diveWorld && deep) {
+        // Under water the surface sea, spray and post-processing are skipped altogether.
+        time += dt
+        world.uTime.value = time
+        if (dt > 0) {
+          stepUnder(dt)
+          if (flow.playing) playStep(dt, true)
+        }
+        if (diveWorld) {
+          deep.place(diveWorld, controls.helm, dt)
+          deep.render(renderer, diveWorld)
+        }
+        requestAnimationFrame(tick)
+        return
+      }
       const wantEncounters = session ? session.def.encounters : controls.encounters
       const changed = wantEncounters !== events.enabled
       if (first || dt > 0 || changed) {

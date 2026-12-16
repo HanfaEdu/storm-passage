@@ -15,6 +15,7 @@ type Noise = {
 class Mixer {
   readonly context: AudioContext
   private readonly master: GainNode
+  private readonly muffle: BiquadFilterNode
   private readonly cueBus: GainNode
   private readonly dry: AudioBuffer
   private readonly rumble: AudioBuffer
@@ -82,7 +83,11 @@ class Mixer {
     limiter.release.value = 0.36
     this.master.gain.value = 0
     this.cueBus = ctx.createGain()
-    this.master.connect(limiter).connect(ctx.destination)
+    // Diving closes this filter, so wind, sea and thunder sound heard from under the water.
+    this.muffle = ctx.createBiquadFilter()
+    this.muffle.type = 'lowpass'
+    this.muffle.frequency.value = 22000
+    this.master.connect(this.muffle).connect(limiter).connect(ctx.destination)
     this.cueBus.connect(limiter)
     this.bow = ctx.createStereoPanner()
     this.stern = ctx.createStereoPanner()
@@ -282,6 +287,11 @@ class Mixer {
     }
   }
 
+  /** Muffle the ambience (low-pass 420 Hz) while the boat is under water; cues stay clear. */
+  submerge(on: boolean) {
+    this.muffle.frequency.setTargetAtTime(on ? 420 : 22000, this.context.currentTime, 0.25)
+  }
+
   fade(active: boolean, level = 1) {
     const now = this.context.currentTime
     this.master.gain.setTargetAtTime(active ? 0.56 * level : 0, now, active ? 0.175 : 0.055)
@@ -296,6 +306,7 @@ export class StormAudio {
   private paused = false
   private nextThunder = Infinity
   private level = 1
+  private submerged = false
   private readonly gate = new CueGate()
 
   constructor() {
@@ -318,6 +329,7 @@ export class StormAudio {
     if (!this.mix) return
     if (!this.started) {
       this.mix.start()
+      this.mix.submerge(this.submerged)
       this.started = true
     }
     this.sync()
@@ -343,6 +355,11 @@ export class StormAudio {
     const ctx = this.mix.context
     if (ctx.state !== 'running' || !this.gate.allow(name, ctx.currentTime)) return
     this.mix.cue(name, this.level)
+  }
+  /** Called when the boat dives or surfaces. */
+  submerge(on: boolean) {
+    this.submerged = on
+    this.mix?.submerge(on)
   }
   /** Sound the ship's horn. */
   horn() {
