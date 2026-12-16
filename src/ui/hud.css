@@ -1175,6 +1175,47 @@ canvas.idle {
 #radar[hidden] {
   display: none;
 }
+/* Dive / Surface sits under the radar, in the top-right corner. */
+#dive-button {
+  position: absolute;
+  top: calc(var(--safe-t) + var(--gap));
+  right: calc(var(--safe-r) + var(--gap));
+  pointer-events: auto;
+}
+#hud.radar-on #dive-button {
+  top: calc(var(--safe-t) + var(--gap) + var(--radar) + 8px);
+}
+#dive-button[hidden],
+#speed[hidden],
+#throttle[hidden],
+#depth[hidden] {
+  display: none;
+}
+#dive-button[data-mode='surface'] {
+  background: #ffb65633;
+  color: #ffe0b0;
+}
+#dive-button[data-mode='surface'] svg {
+  transform: scaleY(-1);
+}
+#dive-button[aria-disabled='true'] {
+  opacity: 0.5;
+}
+#depth {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  line-height: 1;
+}
+#depth b {
+  font-size: 30px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#depth small {
+  font-size: 12px;
+  color: #cfe4f2;
+}
 #gauges {
   position: absolute;
   bottom: max(18px, calc(4.5dvh + var(--safe-b)));

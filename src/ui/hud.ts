@@ -28,6 +28,8 @@ export interface HudState {
   radar: boolean
   /** The mission button: ask for help, call a strike, start or stop counting. */
   action: RunnerAction | null
+  /** The Dive / Surface button and the depth gauge. */
+  dive: { visible: boolean; action: 'dive' | 'surface' | null; depth: number | null }
 }
 
 const pixelsPerDegree = 2
@@ -54,6 +56,11 @@ export class Hud {
   private readonly cardExtra = document.getElementById('objective-extra')!
   private readonly action = document.getElementById('mission-action') as HTMLButtonElement
   private readonly zoom = document.getElementById('zoom')
+  private readonly diveButton = document.getElementById('dive-button') as HTMLButtonElement
+  private readonly depth = document.getElementById('depth')!
+  private readonly depthValue = document.getElementById('depth-value')!
+  private readonly speedBox = document.getElementById('speed')!
+  private readonly throttleBox = document.getElementById('throttle')!
   private readonly marker = document.getElementById('marker')!
   private readonly markerDistance = this.marker.querySelector<HTMLElement>('.distance')!
   private readonly speed = document.getElementById('speed-value')!
@@ -72,6 +79,11 @@ export class Hud {
   /** What to do when the mission button is pressed. */
   onAction(run: () => void) {
     this.action.addEventListener('click', run)
+  }
+
+  /** What to do when the Dive / Surface button is pressed. */
+  onDive(run: () => void) {
+    this.diveButton.addEventListener('click', run)
   }
 
   /** Rebuild the strip's letters, e.g. after a language change. */
@@ -143,6 +155,27 @@ export class Hud {
         this.hull.setAttribute('aria-label', `${t('hull.label')} ${Math.round(h)}%`)
       })
     }
+    // Dive / Surface button and the depth gauge (which replaces speed while under water).
+    const d = s.dive
+    this.diveButton.hidden = !d.visible
+    this.set('dive', `${d.visible}|${d.action}`, () => {
+      const name = t(d.action === 'surface' ? 'surface.button' : 'dive.button')
+      this.diveButton.setAttribute('aria-label', name)
+      this.diveButton.title = name
+      this.diveButton.dataset.mode = d.action ?? 'busy'
+      this.diveButton.setAttribute('aria-disabled', String(d.action === null))
+    })
+    const under = d.depth !== null
+    this.speedBox.hidden = under
+    this.throttleBox.hidden = under
+    this.depth.hidden = !under
+    if (d.depth !== null) {
+      const meters = d.depth
+      this.set('depth', String(meters), () => {
+        this.depthValue.textContent = String(meters)
+        this.depth.setAttribute('aria-label', `${t('dive.depth')} ${meters} ${t('dive.unit')}`)
+      })
+    }
     // The mission button sits under the goal card.
     this.set('action', s.action ?? '', () => {
       this.action.hidden = s.action === null
@@ -184,7 +217,7 @@ export class Hud {
 
   private placeMarker(s: HudState) {
     const goal = s.goal
-    if (!goal || goal.distance === null) {
+    if (!goal || goal.distance === null || s.dive.depth !== null) {
       this.marker.hidden = true
       return
     }

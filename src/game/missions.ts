@@ -59,8 +59,8 @@ const buoy = (fwd: number, right: number, radius = 18): ObjectiveDef => ({
   radius,
 })
 
-/** Features that are built. Diving arrives in 11E; until then its mission shows "coming soon". */
-export const features = { dive: false }
+/** Features that are built. A mission that needs a missing feature shows "coming soon". */
+export const features = { dive: true }
 
 export const isPlayable = (m: MissionDef) => !m.needs || features[m.needs]
 

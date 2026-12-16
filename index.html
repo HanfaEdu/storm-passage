@@ -272,8 +272,16 @@
         <span class="distance"></span>
       </div>
       <canvas id="radar" class="play-only" hidden aria-hidden="true"></canvas>
+      <button type="button" id="dive-button" class="hud-button play-only" hidden aria-label="Dive"
+        title="Dive" data-i18n-label="dive.button" aria-keyshortcuts="Q">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0" /><path d="M12 11v9M8.5 16.5 12 20l3.5-3.5" />
+        </svg>
+      </button>
       <div id="gauges" class="play-only" role="group" data-i18n-label="speed.label" aria-label="Speed">
         <div id="speed"><b id="speed-value">0</b><small data-i18n="knots">kn</small></div>
+        <div id="depth" hidden><b id="depth-value">0</b><small data-i18n="dive.unit">m</small></div>
         <div id="throttle" aria-hidden="true"><i id="throttle-fill"></i></div>
         <div id="hull" hidden role="img" data-i18n-label="hull.label" aria-label="Hull"><i id="hull-fill"></i></div>
       </div>

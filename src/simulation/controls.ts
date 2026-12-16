@@ -26,6 +26,8 @@ export interface ControlHooks {
   horn(): void
   /** C or the camera button. */
   cycleCamera(): void
+  /** Q or the Dive / Surface button. */
+  toggleDive(): void
 }
 
 type Pointer = { x: number; y: number }
@@ -140,6 +142,7 @@ export class Controls {
           'KeyK',
           'KeyT',
           'KeyC',
+          'KeyQ',
           'KeyP',
           'Space',
           'ArrowUp',
@@ -179,6 +182,9 @@ export class Controls {
           break
         case 'KeyC':
           hooks.cycleCamera()
+          break
+        case 'KeyQ':
+          hooks.toggleDive()
           break
         case 'KeyM':
           notify(t(sound.toggle() ? 'sound.on' : 'sound.off'))
