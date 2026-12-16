@@ -95,3 +95,9 @@ export function formatDistance(metres: number) {
   return metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.round(metres)} m`
 }
 
+
+/** A compass offset as text, rounded to 10 m, e.g. "U 220 · T 60". `names` are the four letters. */
+export function formatCoordinate(c: { north: number; east: number }, names: { n: string; s: string; e: string; w: string }) {
+  const round = (v: number) => Math.round(Math.abs(v) / 10) * 10
+  return `${c.north >= 0 ? names.n : names.s} ${round(c.north)} · ${c.east >= 0 ? names.e : names.w} ${round(c.east)}`
+}

@@ -4,14 +4,14 @@ import { Sea } from '../src/ocean/spectrum.ts'
 import { Vessel } from '../src/simulation/vessel.ts'
 import { Hull } from '../src/game/hull.ts'
 import { angleBetween, bearingTo, MissionRunner } from '../src/game/mission-runner.ts'
-import { missionById, missions, nextMission } from '../src/game/missions.ts'
+import { features, isPlayable, missionById, missions, nextMission, unlockAfter } from '../src/game/missions.ts'
 import { initLang, t } from '../src/ui/strings.ts'
 
 const origin = { x: 0, z: 0, heading: 0 }
 const boat = (over = {}) => ({ x: 0, z: 0, speed: 10, heading: 0, hull: 100, ...over })
 
-test('Mission data: numbered 1..5, unique ids, text in both languages', () => {
-  assert.deepEqual(missions.map((m) => m.number), [1, 2, 3, 4, 5])
+test('Mission data: numbered 1..8, unique ids, text in both languages', () => {
+  assert.deepEqual(missions.map((m) => m.number), [1, 2, 3, 4, 5, 6, 7, 8])
   assert.equal(new Set(missions.map((m) => m.id)).size, missions.length)
   for (const lang of ['id', 'en']) {
     initLang(new URLSearchParams(`lang=${lang}`), null)
@@ -29,8 +29,8 @@ test('Mission data: numbered 1..5, unique ids, text in both languages', () => {
     }
   }
   initLang(new URLSearchParams(), null)
-  assert.equal(nextMission('lepas-tambat').id, 'jalur-suar')
-  assert.equal(nextMission('cahaya-pulang'), undefined)
+  assert.equal(nextMission('lepas-tambat').id, 'cari-pelampung')
+  assert.equal(nextMission('pulang-sebelum-badai'), undefined)
   assert.equal(missionById('nope'), undefined)
 })
 
@@ -90,7 +90,7 @@ test('The timer and a broken hull fail the mission with a reason', () => {
 
 test('Rescue needs the boat close and slow for the whole hold', () => {
   const run = new MissionRunner(
-    { ...missions[2], objectives: [missions[2].objectives[1]], script: [] },
+    { ...missionById('sinyal-darurat'), objectives: [missionById('sinyal-darurat').objectives[1]], script: [] },
     origin,
   )
   const raft = run.markers[0]
@@ -137,38 +137,52 @@ test('Tembok Air sends its two waves from the script, and survive ends at 150 s'
   assert.equal(rest.filter((e) => e.type === 'rogue').length, 1)
 })
 
-// A deliberately simple autopilot: steer at the goal, full throttle.
-function sail(def, { dt = 1 / 20, limit = 600 } = {}) {
+// A deliberately simple autopilot: steer at the goal, full throttle. It answers
+// every question right and does the thunder count the way a good student would.
+function sail(def, { dt = 1 / 20, limit = 600, heading = 0 } = {}) {
   const sea = new Sea()
   const vessel = new Vessel()
   const hull = new Hull()
   vessel.position.set(-57, 0, -9.12)
-  const run = new MissionRunner(def, { x: -57, z: -9.12, heading: 0 })
+  const run = new MissionRunner(def, { x: -57, z: -9.12, heading })
   let time = 2.3
   for (let i = 0; i < 6; i++) sea.update(time - 1 + i * 0.18, 0.18)
   let result
+  const seen = []
+  let thunderHeard = false
   while (!result && run.elapsed < limit) {
     time += dt
     sea.update(time, dt)
     const view = run.viewFrom({ x: vessel.position.x, z: vessel.position.z })
     let turn = 0
-    if (view?.bearing !== null && view) {
-      let error = view.bearing - vessel.heading
+    // The coordinate is written on screen, so the player knows where to go.
+    if (view && view.x !== undefined && (view.bearing !== null || view.coord)) {
+      const bearing = view.bearing ?? bearingTo(vessel.position.x, vessel.position.z, view.x, view.z)
+      let error = bearing - vessel.heading
       error = Math.atan2(Math.sin(error), Math.cos(error))
       turn = Math.max(-1, Math.min(1, error * 2))
     }
     vessel.step(dt, sea, { thrust: 1, turn })
     hull.update(dt, { slam: vessel.slam, roll: vessel.roll, speed: vessel.speed, crest: false })
+    const action = run.action
+    if (action === 'call' || action === 'start' || (action === 'stop' && thunderHeard)) {
+      run.act()
+      if (action === 'stop') thunderHeard = false
+    }
     for (const e of run.update(dt, {
       x: vessel.position.x,
       z: vessel.position.z,
       speed: vessel.speed,
       heading: vessel.heading,
       hull: hull.value,
-    }))
+    })) {
+      seen.push(e)
+      if (e.type === 'quiz') run.quizDone()
+      if (e.type === 'thunder') thunderHeard = true
       if (e.type === 'mission-complete' || e.type === 'mission-failed') result = e
+    }
   }
-  return result
+  return { ...(result ?? { type: 'timeout' }), events: seen }
 }
 
 test('An autopilot finishes Mission 1 within its par time', () => {
@@ -177,10 +191,11 @@ test('An autopilot finishes Mission 1 within its par time', () => {
   assert.ok(result.time <= 120, `took ${result.time}s`)
 })
 
-test('An autopilot finishes Mission 2 before the 300 s limit', () => {
+test('An autopilot finishes Mission 3 (Jalur Suar) before the 300 s limit and meets its question', () => {
   const result = sail(missionById('jalur-suar'))
   assert.equal(result?.type, 'mission-complete', JSON.stringify(result))
   assert.ok(result.time < 300, `took ${result.time}s`)
+  assert.deepEqual(result.events.filter((e) => e.type === 'quiz').map((e) => e.id), ['kompas-4'])
 })
 
 test('A scripted rogue wave reaches the chosen point on time, from the chosen bearing, and can be released', async () => {
@@ -203,4 +218,250 @@ test('A scripted rogue wave reaches the chosen point on time, from the chosen be
   wave.release()
   assert.equal(wave.scripted, false)
   assert.deepEqual({ x: wave.x, z: wave.z, nx: wave.nx, nz: wave.nz }, natural)
+})
+
+// ── Campaign of eight (11C) ──
+
+import { readdirSync, readFileSync } from 'node:fs'
+import { countAccepted, soundSpeed, thunderDelay, thunderQuestion } from '../src/edu/thunder.ts'
+import { QuizSession, validateTopic } from '../src/edu/quiz.ts'
+import { formatCoordinate } from '../src/game/nav.ts'
+import { emptyProgress, migrateProgress, recordResult } from '../src/game/progress.ts'
+
+const bankDir = new URL('../src/edu/soal/', import.meta.url)
+const bank = readdirSync(bankDir)
+  .filter((n) => n.endsWith('.json'))
+  .flatMap((n) => JSON.parse(readFileSync(new URL(n, bankDir), 'utf8')).soal)
+
+test('Every question a mission asks exists in the bank, and the bank stays valid', () => {
+  const ids = new Set(bank.map((q) => q.id))
+  for (const m of missions)
+    for (const o of m.objectives) {
+      if (o.type === 'quiz') assert.ok(ids.has(o.id), `${m.id}: ${o.id}`)
+      if (o.type === 'plan') for (const id of o.quizzes) assert.ok(ids.has(id), `${m.id}: ${id}`)
+    }
+  for (const n of readdirSync(bankDir)) assert.deepEqual(validateTopic(JSON.parse(readFileSync(new URL(n, bankDir), 'utf8'))), [], n)
+})
+
+test('The campaign: the whale mission waits for diving, and the next playable mission follows', () => {
+  assert.equal(features.dive, false)
+  assert.equal(isPlayable(missionById('jejak-paus')), false)
+  assert.equal(nextMission('sinyal-darurat').id, 'tembok-air')
+  assert.equal(unlockAfter('sinyal-darurat'), 7)
+  assert.equal(unlockAfter('lepas-tambat'), 2)
+  assert.equal(unlockAfter('pulang-sebelum-badai'), 9)
+  features.dive = true
+  try {
+    assert.equal(nextMission('sinyal-darurat').id, 'jejak-paus')
+    assert.equal(unlockAfter('sinyal-darurat'), 6)
+  } finally {
+    features.dive = false
+  }
+})
+
+test('A coordinate goal has no marker or bearing until help is asked for', () => {
+  const run = new MissionRunner(missionById('cari-pelampung'), { x: 100, z: 50, heading: 2 })
+  run.update(0.1, boat({ x: 100, z: 50 }))
+  const view = run.viewFrom({ x: 100, z: 50 })
+  assert.equal(view.bearing, null)
+  assert.equal(view.distance, null)
+  // 220 m north is -Z, 60 m east is +X, whatever the heading at the start.
+  assert.deepEqual(view.coord, { north: 220, east: 60 })
+  assert.deepEqual(view.here, { north: 0, east: 0 })
+  assert.ok(Math.abs(view.x - 160) < 1e-9 && Math.abs(view.z - -170) < 1e-9)
+  assert.equal(run.action, 'assist')
+  assert.equal(run.markers.find((m) => m.current).hidden, true)
+  run.act()
+  assert.equal(run.action, null)
+  const helped = run.viewFrom({ x: 100, z: 50 })
+  assert.ok(helped.bearing !== null && helped.distance > 200)
+  assert.equal(run.markers.find((m) => m.current).hidden, false)
+  // The boat's own coordinate follows it.
+  assert.deepEqual(run.viewFrom({ x: 130, z: 80 }).here, { north: -30, east: 30 })
+})
+
+test('formatCoordinate rounds to 10 m and names the quadrant', () => {
+  const names = { n: 'U', s: 'S', e: 'T', w: 'B' }
+  assert.equal(formatCoordinate({ north: 220, east: 60 }, names), 'U 220 · T 60')
+  assert.equal(formatCoordinate({ north: -34, east: -66 }, names), 'S 30 · B 70')
+  assert.equal(formatCoordinate({ north: 0, east: 0 }, names), 'U 0 · T 0')
+})
+
+test('A coordinate goal is reached by the position, and help is asked for again at the next one', () => {
+  const run = new MissionRunner(missionById('cari-pelampung'), origin)
+  run.act()
+  const first = run.current
+  run.update(0.1, boat())
+  const events = run.update(0.1, boat({ x: first.x, z: first.z }))
+  assert.ok(events.some((e) => e.type === 'objective-done' && e.index === 0))
+  const quiz = events.find((e) => e.type === 'quiz')
+  assert.equal(quiz.id, 'kompas-1', 'the question follows in the same step')
+  assert.equal(run.action, null, 'a question is not a coordinate goal')
+  // The boat stays put: nothing moves on until the question is answered.
+  assert.equal(run.update(5, boat()).filter((e) => e.type === 'objective-done').length, 0)
+  run.quizDone()
+  const next = run.update(0.1, boat())
+  assert.ok(next.some((e) => e.type === 'objective-done' && e.index === 1))
+  assert.equal(run.action, 'assist', 'the next buoy hides its marker again')
+})
+
+test('A quiz goal asks once and finishes only after the answer', () => {
+  const run = new MissionRunner({ ...missionById('jalur-suar'), objectives: [{ type: 'quiz', id: 'kompas-4' }], script: [], timer: undefined }, origin)
+  const first = run.update(0.1, boat())
+  assert.deepEqual(first.filter((e) => e.type === 'quiz'), [{ type: 'quiz', id: 'kompas-4' }])
+  assert.equal(run.update(1, boat()).filter((e) => e.type === 'quiz').length, 0, 'not asked twice')
+  assert.equal(run.done, false)
+  run.quizDone()
+  run.quizDone() // a second call changes nothing
+  assert.equal(run.update(0.1, boat()).at(-1).type, 'mission-complete')
+})
+
+test('Planning: two questions in turn, then the time limit is distance ÷ speed + margin', () => {
+  const run = new MissionRunner(missionById('pulang-sebelum-badai'), origin)
+  assert.equal(run.remaining, null)
+  assert.deepEqual(run.update(0.1, boat()).filter((e) => e.type === 'quiz').map((e) => e.id), ['pulang-1'])
+  run.quizDone()
+  const second = run.update(0.1, boat())
+  assert.deepEqual(second.filter((e) => e.type === 'quiz').map((e) => e.id), ['pulang-2'], 'the next question comes straight away')
+  assert.equal(run.done, false)
+  const planned = missionById('pulang-sebelum-badai').objectives[0]
+  assert.equal(planned.distance / planned.speed + planned.margin, 60)
+})
+
+test('Planning in full: the answers give a 60 s deadline that really fails the mission', () => {
+  const def = missionById('pulang-sebelum-badai')
+  const run = new MissionRunner(def, origin)
+  const asked = []
+  const feed = (events) =>
+    events.forEach((e) => {
+      if (e.type === 'quiz') {
+        asked.push(e.id)
+        run.quizDone()
+      }
+    })
+  for (let i = 0; i < 6; i++) feed(run.update(0.1, boat()))
+  assert.deepEqual(asked, ['pulang-1', 'pulang-2'])
+  assert.equal(Math.round(run.remaining), 60)
+  const timer = run.update(0.1, boat())
+  assert.equal(timer.filter((e) => e.type === 'mission-failed').length, 0)
+  const late = run.update(61, boat())
+  assert.equal(late.at(-1).reason, 'time')
+})
+
+test('Counting thunder: call, start, stop; a good count asks the distance, a poor one is repeated', () => {
+  const def = missionById('jarak-petir')
+  const run = new MissionRunner(def, { x: 0, z: 0, heading: 1.2 })
+  assert.equal(run.action, 'call')
+  assert.equal(run.quietSky, true)
+  run.act()
+  assert.equal(run.action, 'start')
+  const strike = run.update(0.05, boat({ heading: 1.2 })).find((e) => e.type === 'strike')
+  assert.equal(strike.distance, 3 * soundSpeed)
+  assert.equal(strike.bearing, 1.2)
+  run.act()
+  assert.equal(run.action, 'stop')
+  // Thunder arrives after 3 s of mission time.
+  assert.equal(run.update(2.9, boat()).filter((e) => e.type === 'thunder').length, 0)
+  assert.equal(run.update(0.2, boat()).filter((e) => e.type === 'thunder').length, 1)
+  assert.equal(run.update(1, boat()).filter((e) => e.type === 'thunder').length, 0, 'only once')
+  run.act() // stop at about 4.1 s: within a second of 3 s? no, 1.1 s late
+  const retry = run.update(0.05, boat())
+  assert.ok(retry.some((e) => e.type === 'thunder-retry'))
+  assert.equal(run.action, 'call', 'back to the start of the same round')
+  assert.equal(run.current.n, 1)
+  // A good count this time.
+  run.act()
+  run.update(0.05, boat())
+  run.act()
+  run.update(3.2, boat())
+  run.act()
+  const good = run.update(0.05, boat())
+  const ask = good.find((e) => e.type === 'quiz')
+  assert.equal(ask.id, 'petir-hitung-1')
+  assert.equal(ask.question.pilihan[ask.question.benar], `${3 * soundSpeed} m`)
+  assert.equal(run.action, null)
+  run.quizDone()
+  const done = run.update(0.05, boat())
+  assert.ok(done.some((e) => e.type === 'objective-done' && e.index === 0))
+  assert.equal(run.current.n, 2)
+  assert.equal(run.action, 'call')
+})
+
+test('Thunder maths: the delay is distance ÷ 343 and the count has a one second tolerance', () => {
+  assert.equal(thunderDelay(1029), 3)
+  assert.ok(countAccepted(3.9, 3) && countAccepted(2.1, 3))
+  assert.ok(!countAccepted(4.1, 3) && !countAccepted(1.9, 3))
+  const q = thunderQuestion(2, 2.4)
+  assert.equal(q.pilihan[q.benar], '686 m')
+  assert.equal(new Set(q.pilihan).size, 3)
+  assert.match(q.pembahasan, /2 detik × 343/)
+  // A count of one second must not give a zero or negative distance.
+  assert.ok(thunderQuestion(1, 0.2).pilihan.every((p) => parseInt(p) > 0))
+  // The question works with the quiz engine.
+  const session = new QuizSession([])
+  session.add(q)
+  const asked = session.ask(q.id)
+  assert.equal(asked.choices[asked.correct], '686 m')
+})
+
+test('Diving: the whale must stay within range for the hold time', () => {
+  const run = new MissionRunner({ ...missionById('jejak-paus'), objectives: [{ type: 'dive-find' }], script: [] }, origin)
+  assert.equal(run.update(5, boat()).length, 0, 'at the surface nothing counts')
+  run.update(0.6, boat({ whaleDistance: 10 }))
+  run.update(0.6, boat({ whaleDistance: 30 })) // lost it: the hold starts over
+  assert.equal(run.done, false)
+  run.update(0.6, boat({ whaleDistance: 10 }))
+  assert.equal(run.done, false)
+  assert.equal(run.update(0.5, boat({ whaleDistance: 10 })).at(-1).type, 'mission-complete')
+})
+
+test('An autopilot finishes Mission 2 (Cari Pelampung) with no marker, answering three compass questions', () => {
+  for (const heading of [0, 2.2]) {
+    const result = sail(missionById('cari-pelampung'), { limit: 600, heading })
+    assert.equal(result.type, 'mission-complete', `heading ${heading}: ${JSON.stringify({ ...result, events: result.events.length })}`)
+    assert.deepEqual(result.events.filter((e) => e.type === 'quiz').map((e) => e.id), ['kompas-1', 'kompas-2', 'kompas-3'])
+    assert.ok(result.time <= 240, `took ${result.time}s`)
+  }
+})
+
+test('An autopilot finishes Mission 4 (Jarak Petir): three counts, three distance questions, one thunder question', () => {
+  const result = sail(missionById('jarak-petir'))
+  assert.equal(result.type, 'mission-complete', JSON.stringify({ ...result, events: result.events.length }))
+  assert.deepEqual(result.events.filter((e) => e.type === 'strike').map((e) => e.distance), [1029, 686, 1715])
+  assert.deepEqual(result.events.filter((e) => e.type === 'quiz').map((e) => e.id), ['petir-hitung-1', 'petir-hitung-2', 'petir-hitung-3', 'petir-1'])
+})
+
+test('An autopilot finishes Mission 8 (Pulang Sebelum Badai) inside the 60 s the answers give', () => {
+  for (const heading of [0, 1, 4]) {
+    const result = sail(missionById('pulang-sebelum-badai'), { heading })
+    assert.equal(result.type, 'mission-complete', `heading ${heading}: ${JSON.stringify({ ...result, events: result.events.length })}`)
+    assert.ok(result.time < 60, `took ${result.time}s`)
+    assert.deepEqual(result.events.filter((e) => e.type === 'quiz').map((e) => e.id), ['pulang-1', 'pulang-2'])
+    assert.equal(result.events.filter((e) => e.type === 'timer')[0].seconds, 60)
+  }
+})
+
+test('Progress migration keeps finished missions open by id, in the new order', () => {
+  const campaign = missions.map((m) => ({ id: m.id, unlocks: unlockAfter(m.id) }))
+  const stars = { stars: 2, time: 90 }
+  // Before: Lepas Tambat and Jalur Suar done (old numbers 1 and 2, so 3 was open).
+  const old = { ...emptyProgress(), unlocked: 3, best: { 'lepas-tambat': stars, 'jalur-suar': stars } }
+  const migrated = migrateProgress(old, campaign)
+  assert.equal(migrated.unlocked, 4, 'Jalur Suar is now mission 3, so 4 opens')
+  assert.deepEqual(Object.keys(migrated.best), ['lepas-tambat', 'jalur-suar'])
+  // Cahaya Pulang opened the end of the campaign; its stars are not carried to the merged mission.
+  const finished = migrateProgress({ ...emptyProgress(), unlocked: 6, best: { 'cahaya-pulang': stars, 'lepas-tambat': stars } }, campaign)
+  assert.equal(finished.unlocked, 8)
+  assert.equal(finished.best['pulang-sebelum-badai'], undefined)
+  assert.deepEqual(Object.keys(finished.best), ['lepas-tambat'])
+  // Nothing finished: nothing opens. Migrating twice changes nothing.
+  assert.equal(migrateProgress(emptyProgress(), campaign).unlocked, 1)
+  assert.deepEqual(migrateProgress(migrated, campaign), migrated)
+  // Other fields survive.
+  const rich = { ...old, journal: ['whale'], distance: 1234, edu: { 'kompas-1': { tries: 1, firstTry: true } } }
+  const kept = migrateProgress(rich, campaign)
+  assert.deepEqual([kept.journal, kept.distance, kept.edu], [rich.journal, rich.distance, rich.edu])
+  // Finishing the last playable mission before the gated one opens the one after it.
+  const afterFive = recordResult(emptyProgress(), 'sinyal-darurat', unlockAfter('sinyal-darurat') - 1, 3, 100)
+  assert.equal(afterFive.unlocked, 7)
 })

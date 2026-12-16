@@ -27,7 +27,7 @@ export interface ToastOptions {
 }
 
 export class ToastQueue {
-  private readonly maxVisible: number
+  private maxVisible: number
   private readonly dedupeMs: number
   private shown: Toast[] = []
   private waiting: Toast[] = []
@@ -100,6 +100,16 @@ export class ToastQueue {
   tick(now: number): readonly Toast[] {
     this.advance(now)
     return this.held ? [] : this.shown
+  }
+
+  /**
+   * How many toasts may be on screen at once. Lowering it never hides one that is
+   * already showing; it only holds back the next ones until room frees up.
+   */
+  setLimit(count: number, now: number) {
+    this.advance(now)
+    this.maxVisible = Math.max(1, Math.floor(count))
+    this.promote()
   }
 
   get pending() {

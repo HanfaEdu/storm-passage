@@ -1,6 +1,8 @@
 // Plays one mission: objectives, timer, script, stars. Pure logic. The caller
 // feeds it the boat's state each step and acts on the events it returns.
-import type { MissionDef, ObjectiveDef } from './missions.ts'
+import { countAccepted, thunderDelay, thunderQuestion } from '../edu/thunder.ts'
+import type { Soal } from '../edu/quiz.ts'
+import type { MissionDef, Offset } from './missions.ts'
 
 export interface Origin {
   x: number
@@ -23,6 +25,8 @@ export interface BoatState {
   heading: number
   hull: number // 0..100
   rogue?: RogueInfo
+  /** While diving: metres to the whale, or null when none is near. Undefined at the surface. */
+  whaleDistance?: number | null
 }
 
 export type FailReason = 'time' | 'hull' | 'wave'
@@ -34,6 +38,17 @@ export type RunnerEvent =
   | { type: 'rogue'; from: number; eta: number } // `from` is absolute here
   | { type: 'hint'; key: string }
   | { type: 'wave-missed' }
+  /** Show a question; answer with `quizDone()`. `question` is set when it was made on the spot. */
+  | { type: 'quiz'; id: string; question?: Soal }
+  /** A thunder strike for the count; `bearing` is where to draw it, in the heading convention. */
+  | { type: 'strike'; distance: number; bearing: number }
+  | { type: 'thunder' }
+  | { type: 'thunder-retry' }
+  /** The mission now has a deadline `seconds` from now. */
+  | { type: 'timer'; seconds: number }
+
+/** What the one mission button does right now. */
+export type RunnerAction = 'assist' | 'call' | 'start' | 'stop'
 
 export interface ObjectiveView {
   index: number
@@ -46,6 +61,9 @@ export interface ObjectiveView {
   distance: number | null
   bearing: number | null // absolute, heading convention
   progress: number // 0..1
+  /** For a coordinate goal: where it is, and where the boat is, in metres from the start. */
+  coord: Offset | null
+  here: Offset | null
 }
 
 export interface Marker {
@@ -54,6 +72,8 @@ export interface Marker {
   z: number
   current: boolean
   done: boolean
+  /** A coordinate goal the player has not asked help for: keep it off the screen and radar. */
+  hidden: boolean
 }
 
 const TAU = Math.PI * 2
@@ -72,7 +92,7 @@ export const intoWaveLimit = (35 * Math.PI) / 180
 export const rescueSpeed = 4
 
 interface Resolved {
-  def: ObjectiveDef
+  def: MissionDef['objectives'][number]
   x: number
   z: number
   radius: number
@@ -90,12 +110,30 @@ export class MissionRunner {
   private passes = 0
   private lastD: number | null = null
   private scripted = 0
+  private entered = -1
+  private assisted = false
+  private planStep = 0
+  private waiting = false // a question is open for the current goal
+  private deadline: number | null = null
+  private diveHold = 0
+  private thunder: { phase: 'idle' | 'flash' | 'counting' | 'asking'; strikeAt: number; from: number; heard: boolean; round: number } = {
+    phase: 'idle',
+    strikeAt: 0,
+    from: 0,
+    heard: false,
+    round: 0,
+  }
+  private queue: RunnerEvent[] = []
+  private lastHeading = 0
+  private quizAnswered = false
+  private planDone = false
   private readonly goals: Resolved[]
   private readonly origin: Origin
 
   constructor(def: MissionDef, origin: Origin) {
     this.def = def
     this.origin = origin
+    this.lastHeading = origin.heading
     const sin = Math.sin(origin.heading),
       cos = Math.cos(origin.heading)
     const counts = new Map<string, number>()
@@ -108,18 +146,35 @@ export class MissionRunner {
       const kind = 'kind' in o ? o.kind : o.type
       const n = (seen.get(kind) ?? 0) + 1
       seen.set(kind, n)
-      const at = 'at' in o ? o.at : { fwd: 0, right: 0 }
+      // Forward is (sin h, -cos h); starboard is (cos h, sin h). Compass offsets ignore the heading.
+      let x = origin.x
+      let z = origin.z
+      if (o.type === 'coordinate') {
+        x += o.at.east
+        z -= o.at.north
+      } else if ('at' in o) {
+        x += o.at.fwd * sin + o.at.right * cos
+        z += -o.at.fwd * cos + o.at.right * sin
+      }
       return {
         def: o,
-        // Forward is (sin h, -cos h); starboard is (cos h, sin h).
-        x: origin.x + at.fwd * sin + at.right * cos,
-        z: origin.z - at.fwd * cos + at.right * sin,
-        radius: o.type === 'reach' ? o.radius : o.type === 'rescue' ? (o.radius ?? 14) : 0,
+        x,
+        z,
+        radius: o.type === 'reach' || o.type === 'coordinate' ? o.radius : o.type === 'rescue' ? (o.radius ?? 14) : 0,
         kind,
         n,
         total: counts.get(kind)!,
       }
     })
+    this.begin()
+  }
+
+  private begin() {
+    // The first goal is entered now, so a press before the first frame is not lost.
+    if (this.goals.length > 0) {
+      this.entered = 0
+      this.enter(this.goals[0], this.queue)
+    }
   }
 
   /** Where the boat started, for scripted events. */
@@ -128,7 +183,70 @@ export class MissionRunner {
   }
 
   get remaining() {
-    return this.def.timer === undefined ? null : Math.max(0, this.def.timer - this.elapsed)
+    const limit = this.deadline ?? this.def.timer
+    return limit === undefined || limit === null ? null : Math.max(0, limit - this.elapsed)
+  }
+
+  /** True while a thunder count is under way: the sky should hold no strikes of its own. */
+  get quietSky() {
+    return this.goals[this.index]?.def.type === 'count-thunder'
+  }
+
+  /** The button the HUD should offer, if any. */
+  get action(): RunnerAction | null {
+    const g = this.goals[this.index]
+    if (!g || this.done) return null
+    if (g.def.type === 'coordinate') return this.assisted ? null : 'assist'
+    if (g.def.type === 'count-thunder') {
+      const phase = this.thunder.phase
+      return phase === 'idle' ? 'call' : phase === 'flash' ? 'start' : phase === 'counting' ? 'stop' : null
+    }
+    return null
+  }
+
+  /** The player pressed the mission button. Events it causes come out of the next `update`. */
+  act() {
+    const g = this.goals[this.index]
+    const action = this.action
+    if (!g || !action) return
+    const th = this.thunder
+    if (action === 'assist') this.assisted = true
+    else if (action === 'call' && g.def.type === 'count-thunder') {
+      th.phase = 'flash'
+      th.strikeAt = this.elapsed
+      th.heard = false
+      this.queue.push({ type: 'strike', distance: g.def.delay * 343, bearing: this.lastHeading })
+    } else if (action === 'start') {
+      th.phase = 'counting'
+      th.from = this.elapsed
+    } else if (action === 'stop' && g.def.type === 'count-thunder') {
+      const measured = this.elapsed - th.from
+      if (countAccepted(measured, thunderDelay(g.def.delay * 343))) {
+        th.phase = 'asking'
+        this.waiting = true
+        const question = thunderQuestion(g.n, measured)
+        this.queue.push({ type: 'quiz', id: question.id, question })
+      } else {
+        th.phase = 'idle'
+        this.queue.push({ type: 'thunder-retry' })
+      }
+    }
+  }
+
+  /** The question that was asked has been answered right. */
+  quizDone() {
+    if (!this.waiting) return
+    this.waiting = false
+    const g = this.goals[this.index]
+    if (g?.def.type === 'plan') {
+      this.planStep++
+      if (this.planStep < g.def.quizzes.length) {
+        this.waiting = true
+        this.queue.push({ type: 'quiz', id: g.def.quizzes[this.planStep] })
+      } else {
+        this.planDone = true
+      }
+    } else this.quizAnswered = true
   }
 
   get current(): ObjectiveView | null {
@@ -139,7 +257,9 @@ export class MissionRunner {
 
   /** Where the boat is relative to the current goal, when it has a place. */
   private view(g: Resolved, index: number, s?: { x: number; z: number }): ObjectiveView {
-    const placed = g.def.type === 'reach' || g.def.type === 'rescue'
+    const coordinate = g.def.type === 'coordinate'
+    // A coordinate goal has no marker or bearing until the player asks for help.
+    const placed = g.def.type === 'reach' || g.def.type === 'rescue' || (coordinate && this.assisted)
     let progress = 0
     if (g.def.type === 'rescue') progress = Math.min(1, this.hold / (g.def.hold ?? 3))
     else if (g.def.type === 'survive') progress = Math.min(1, this.elapsed / g.def.seconds)
@@ -154,6 +274,8 @@ export class MissionRunner {
       distance: placed && s ? Math.hypot(g.x - s.x, g.z - s.z) : null,
       bearing: placed && s ? bearingTo(s.x, s.z, g.x, g.z) : null,
       progress,
+      coord: coordinate ? { north: this.origin.z - g.z, east: g.x - this.origin.x } : null,
+      here: coordinate && s ? { north: this.origin.z - s.z, east: s.x - this.origin.x } : null,
     }
   }
 
@@ -167,14 +289,24 @@ export class MissionRunner {
   get markers(): Marker[] {
     return this.goals
       .map((g, i) => ({ g, i }))
-      .filter(({ g }) => g.def.type === 'reach' || g.def.type === 'rescue')
-      .map(({ g, i }) => ({ kind: g.kind, x: g.x, z: g.z, current: i === this.index, done: i < this.index }))
+      .filter(({ g }) => g.def.type === 'reach' || g.def.type === 'rescue' || g.def.type === 'coordinate')
+      .map(({ g, i }) => ({
+        kind: g.kind,
+        x: g.x,
+        z: g.z,
+        current: i === this.index,
+        done: i < this.index,
+        hidden: g.def.type === 'coordinate' && i === this.index && !this.assisted,
+      }))
   }
 
   update(dt: number, s: BoatState): RunnerEvent[] {
     const events: RunnerEvent[] = []
     if (this.done) return events
     this.elapsed += dt
+    this.lastHeading = s.heading
+    events.push(...this.queue)
+    this.queue = []
     // Script first, so a wave can be sent the moment its time comes.
     const script = this.def.script
     while (this.scripted < script.length && script[this.scripted].at <= this.elapsed) {
@@ -183,13 +315,38 @@ export class MissionRunner {
       else events.push({ type: 'hint', key: a.key })
     }
     if (s.hull <= 0) return this.fail('hull', events)
-    if (this.def.timer !== undefined && this.elapsed > this.def.timer) return this.fail('time', events)
+    const limit = this.deadline ?? this.def.timer
+    if (limit !== undefined && limit !== null && this.elapsed > limit) return this.fail('time', events)
 
     const g = this.goals[this.index]
     if (g) {
       const o = g.def
+      if (this.entered !== this.index) {
+        this.entered = this.index
+        this.enter(g, events)
+      }
       let met = false
-      if (o.type === 'reach') met = Math.hypot(g.x - s.x, g.z - s.z) <= o.radius
+      if (o.type === 'reach' || o.type === 'coordinate') met = Math.hypot(g.x - s.x, g.z - s.z) <= o.radius
+      else if (o.type === 'quiz') met = this.quizAnswered
+      else if (o.type === 'count-thunder') {
+        const th = this.thunder
+        if ((th.phase === 'flash' || th.phase === 'counting') && !th.heard && this.elapsed - th.strikeAt >= o.delay) {
+          th.heard = true
+          events.push({ type: 'thunder' })
+        }
+        met = this.quizAnswered
+      } else if (o.type === 'plan') {
+        if (this.planDone) {
+          const seconds = Math.ceil(o.distance / o.speed + o.margin)
+          this.deadline = this.elapsed + seconds
+          events.push({ type: 'timer', seconds })
+          met = true
+        }
+      } else if (o.type === 'dive-find') {
+        const near = s.whaleDistance !== undefined && s.whaleDistance !== null && s.whaleDistance < (o.range ?? 14)
+        this.diveHold = near ? this.diveHold + dt : 0
+        met = this.diveHold >= (o.hold ?? 1)
+      }
       else if (o.type === 'rescue') {
         const inside = Math.hypot(g.x - s.x, g.z - s.z) <= g.radius && s.speed < rescueSpeed
         this.hold = inside ? this.hold + dt : 0
@@ -212,6 +369,12 @@ export class MissionRunner {
         this.index++
         this.hold = 0
         this.lastD = null
+        // The next goal starts at once, so its question or button is ready this frame.
+        const next = this.goals[this.index]
+        if (next) {
+          this.entered = this.index
+          this.enter(next, events)
+        }
       }
     }
     if (this.index >= this.goals.length) {
@@ -221,6 +384,25 @@ export class MissionRunner {
       events.push({ type: 'mission-complete', stars, time, hull: s.hull })
     }
     return events
+  }
+
+  /** Called once as each goal becomes the current one. */
+  private enter(g: Resolved, events: RunnerEvent[]) {
+    this.assisted = false
+    this.quizAnswered = false
+    this.planDone = false
+    this.planStep = 0
+    this.diveHold = 0
+    this.waiting = false
+    this.thunder = { phase: 'idle', strikeAt: 0, from: 0, heard: false, round: g.n }
+    const o = g.def
+    if (o.type === 'quiz') {
+      this.waiting = true
+      events.push({ type: 'quiz', id: o.id })
+    } else if (o.type === 'plan') {
+      this.waiting = true
+      events.push({ type: 'quiz', id: o.quizzes[0] })
+    }
   }
 
   private fail(reason: FailReason, events: RunnerEvent[]) {

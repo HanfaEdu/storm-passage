@@ -33,6 +33,7 @@ const interactive = [
   '#help-button',
   '.toast',
   '#objective',
+  '#mission-action',
   '#compass',
   '#gauges',
   '#radar',
@@ -410,6 +411,40 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   })
   await page.waitForSelector('#quiz:not([hidden])')
   await check(page, 'quiz question in English', 'quiz-english')
+  await page.close()
+
+  // ── I. The new mission HUDs: coordinate card with the help button, thunder count, plan question ──
+  page = await tab()
+  await page.evaluate(() => window.stormPassage.flow.launch('cari-pelampung'))
+  await page.waitForSelector('#objective:not([hidden])')
+  await page.waitForSelector('#mission-action:not([hidden])')
+  await page.waitForFunction(() => document.getElementById('objective-text').textContent.includes('\n'))
+  await check(page, 'coordinate goal with help button', 'coordinate')
+  await page.evaluate((text) => {
+    for (const n of [1, 2, 3]) window.stormPassage.toast.push({ text: `${n}. ${text}` })
+  }, longText)
+  await check(page, 'coordinate goal with three long toasts', 'coordinate-toasts')
+  await page.click('#mission-action')
+  await page.waitForSelector('#mission-action', { state: 'hidden' })
+  await check(page, 'coordinate goal after asking help', 'coordinate-help')
+  await page.evaluate(() => window.stormPassage.flow.toMenu())
+  await page.evaluate(() => window.stormPassage.flow.launch('jarak-petir'))
+  await page.waitForSelector('#mission-action:not([hidden])')
+  await check(page, 'thunder: call a strike', 'thunder-call')
+  await page.click('#mission-action')
+  await page.waitForFunction(() => document.getElementById('mission-action').textContent.length > 0 && !document.getElementById('mission-action').hidden)
+  await check(page, 'thunder: start counting', 'thunder-start')
+  await page.click('#mission-action')
+  await check(page, 'thunder: stop', 'thunder-stop')
+  await page.evaluate(() => window.stormPassage.flow.toMenu())
+  await page.evaluate(() => window.stormPassage.flow.launch('pulang-sebelum-badai'))
+  await page.waitForSelector('#quiz:not([hidden])')
+  await check(page, 'plan question before leaving', 'plan')
+  await page.close()
+  // The real list: eight missions, one locked behind its own prerequisite, one coming soon.
+  page = await tab('&onboarding=0&lang=en')
+  await page.click('#menu-missions')
+  await check(page, 'real mission list of eight (English)', 'campaign')
   await page.close()
   } catch (error) {
     fail(`script stopped early: ${String(error.message).split('\n')[0]}`)

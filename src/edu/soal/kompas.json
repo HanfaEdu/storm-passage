@@ -41,6 +41,19 @@
       "petunjuk": "Matahari terbit di Timur. Kalau Timur ada di kanan, apa yang ada di depan?",
       "pembahasan": "Matahari terbit di Timur. Kalau Timur ada di sebelah kanan, kapal menghadap Utara.",
       "tingkat": 2
+    },
+    {
+      "id": "kompas-4",
+      "tanya": "Kapal menghadap Barat, lalu belok ke kiri seperempat putaran (90°). Sekarang kapal menghadap ke mana?",
+      "pilihan": [
+        "Utara",
+        "Selatan",
+        "Timur"
+      ],
+      "benar": 1,
+      "petunjuk": "Bayangkan peta: Barat ada di kiri. Kalau kamu menghadap Barat, arah mana yang ada di sebelah kirimu?",
+      "pembahasan": "Dari Barat, putar 90° berlawanan arah jarum jam → Selatan. (Ingat: menghadap Utara, kiri adalah Barat; menghadap Barat, kiri adalah Selatan.)",
+      "tingkat": 2
     }
   ]
 }

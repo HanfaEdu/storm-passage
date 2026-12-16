@@ -21,12 +21,13 @@ import { detectDevice, isSetting, lighterLevel, resolveQuality, skipFrame } from
 import { Hull, damageLevel } from './game/hull.ts'
 import { MissionWorld } from './world/objects.ts'
 import { MissionRunner, type RunnerEvent } from './game/mission-runner.ts'
-import { missionById, missions as missionList, nextMission, type MissionDef } from './game/missions.ts'
+import { isPlayable, missionById, missions as missionList, nextMission, unlockAfter, type MissionDef } from './game/missions.ts'
 import {
   addDistance,
   addJournal,
   hasProgress,
   loadStoredProgress,
+  migrateProgress,
   recordQuiz,
   recordResult,
   saveProgress,
@@ -111,11 +112,19 @@ async function launch() {
   const post = new Lens(renderer, world, hdr, quality)
   const flow = new Flow()
   const settings = new SettingsPanel(store, canvas)
-  let progress = loadStoredProgress()
+  // Mission numbers moved when the campaign grew to eight; keep what was finished.
+  let progress = migrateProgress(
+    loadStoredProgress(),
+    missionList.map((m) => ({ id: m.id, unlocks: unlockAfter(m.id) })),
+  )
   const hull = new Hull()
   const missionWorld = new MissionWorld(world)
   let lastVibrate = -1
   const hudUi = new Hud()
+  hudUi.onAction(() => {
+    session?.runner.act()
+    refreshHud()
+  })
   const focusButton = document.getElementById('focus-button')!
   let focusHeld = false
   // The running mission, or null in free roam and at the menu.
@@ -134,7 +143,8 @@ async function launch() {
       story: t(`m${m.number}.story` as StringKey),
       objectives: Array.from({ length: m.goals }, (_, i) => t(`m${m.number}.g${i + 1}` as StringKey)),
       stars: progress.best[m.id]?.stars ?? 0,
-      locked: m.number > progress.unlocked,
+      locked: m.number > progress.unlocked || !isPlayable(m),
+      soon: !isPlayable(m),
     }))
   function cycleCamera() {
     const mode = camera.cycle()
@@ -199,6 +209,7 @@ async function launch() {
     if (session) {
       events.releaseWave()
       storm.tempo = 1
+      storm.auto = true
       session = null
       missionWorld.clear()
     }
@@ -213,6 +224,7 @@ async function launch() {
     const def = flow.mode === 'mission' && flow.missionId ? missionById(flow.missionId) : undefined
     if (!def) return
     hull.reset()
+    quizSession.reset()
     session = {
       def,
       runner: new MissionRunner(def, { x: vessel.position.x, z: vessel.position.z, heading: vessel.heading }),
@@ -235,7 +247,7 @@ async function launch() {
   }
   const labelFor = (kind: string, n: number, total: number) =>
     t(`obj.${kind}` as StringKey, { n, total })
-  function finish(event: RunnerEvent) {
+  async function finish(event: RunnerEvent) {
     if (!session || (event.type !== 'mission-complete' && event.type !== 'mission-failed')) return
     const { def } = session
     const won = event.type === 'mission-complete'
@@ -249,7 +261,9 @@ async function launch() {
       hasNext: won && nextMission(def.id) !== undefined,
     }
     sound.cue(won ? 'complete' : 'fail')
-    if (won) save(recordResult(progress, def.id, def.number, event.stars, event.time))
+    if (won) save(recordResult(progress, def.id, unlockAfter(def.id) - 1, event.stars, event.time))
+    // A mission with questions ends with the summary card, then the result screen.
+    if (won && quizSession.summary().total > 0) await showQuizSummary(view.title)
     menu.showResult(view)
     flow.finish()
   }
@@ -266,7 +280,22 @@ async function launch() {
         if (i <= event.index) n++
       })
       sound.cue('checkpoint')
-      toast.push({ id: 'objective', kind: 'ok', text: t('obj.done', { label: labelFor(kind, n, total) }), duration: 2400 })
+      // Questions and counts give their own feedback.
+      if (!['quiz', 'plan', 'count-thunder', 'dive-find'].includes(kind))
+        toast.push({ id: 'objective', kind: 'ok', text: t('obj.done', { label: labelFor(kind, n, total) }), duration: 2400 })
+    } else if (event.type === 'quiz') {
+      if (event.question) quizSession.add(event.question)
+      const runner = session.runner
+      void askQuestion(event.id).then(() => runner.quizDone())
+    } else if (event.type === 'strike') {
+      storm.strike(event.distance, event.bearing)
+      toast.push({ id: 'thunder', kind: 'info', text: t('thunder.flash'), duration: 2500 })
+    } else if (event.type === 'thunder') {
+      toast.push({ id: 'thunder', kind: 'info', text: t('thunder.heard'), duration: 1800 })
+    } else if (event.type === 'thunder-retry') {
+      toast.push({ id: 'thunder', kind: 'warn', text: t('thunder.retry'), duration: 4500 })
+    } else if (event.type === 'timer') {
+      toast.push({ id: 'timer', kind: 'warn', text: t('timer.storm', { s: event.seconds }), duration: 5000 })
     } else if (event.type === 'rogue') {
       events.forceWave(
         time - startTime,
@@ -362,6 +391,7 @@ async function launch() {
           ask: askQuestion,
           summary: showQuizSummary,
           reset: () => quizSession.reset(),
+          idOf: (text: string) => allQuestions.find((q) => q.tanya === text)?.id ?? '',
           answerOf: (id: string) => {
             const q = allQuestions.find((x) => x.id === id)
             return q ? q.pilihan[q.benar] : ''
@@ -467,6 +497,8 @@ async function launch() {
   // The navigation HUD, about ten times a second.
   function refreshHud() {
     const goal = session?.runner.viewFrom(vessel.position) ?? null
+    // A two-line goal card and the mission button leave room for one toast, not two.
+    toast.limit(goal?.coord || session?.runner.action ? 1 : 2)
     const surviveSeconds = session?.def.objectives.reduce((a, o) => (o.type === 'survive' ? o.seconds : a), 0) ?? 0
     hudUi.update({
       boat: {
@@ -487,6 +519,7 @@ async function launch() {
           : null,
       camera: camera.camera,
       radar: store.value.radar,
+      action: session?.runner.action ?? null,
     })
   }
   // Everything the mission and the journal need once per simulated step.
@@ -501,6 +534,7 @@ async function launch() {
       sinceHud = 0
       refreshHud()
     }
+    storm.auto = !session?.runner.quietSky
     if (session) {
       const crest = events.enabled && wave.amplitude > 40
       const d = wave.offsetAt(vessel.position.x, vessel.position.z)

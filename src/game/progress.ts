@@ -116,3 +116,31 @@ export function loadStoredProgress(): Progress {
     }
   })
 }
+
+/**
+ * The campaign grew from 5 to 8 missions, so mission numbers moved. What a
+ * player finished is kept by mission id: each finished mission unlocks what
+ * follows it in the new order. `cahaya-pulang` is now part of
+ * `pulang-sebelum-badai`; finishing it used to open the end of the campaign,
+ * so it opens everything but keeps no stars for the new mission.
+ */
+export function migrateProgress(
+  p: Progress,
+  campaign: { id: string; unlocks: number }[],
+  retired: Record<string, string> = { 'cahaya-pulang': 'pulang-sebelum-badai' },
+): Progress {
+  const known = new Map(campaign.map((m) => [m.id, m.unlocks]))
+  const best: Record<string, Best> = {}
+  let unlocked = 1
+  for (const [id, result] of Object.entries(p.best)) {
+    if (known.has(id)) {
+      best[id] = result
+      unlocked = Math.max(unlocked, known.get(id)!)
+    } else if (retired[id] && known.has(retired[id])) {
+      // Everything up to the merged mission was already open.
+      unlocked = Math.max(unlocked, campaign.length)
+    }
+  }
+  // Never lock what was open before, unless that was only the old numbering.
+  return { ...p, best, unlocked: Math.min(Math.max(unlocked, 1), campaign.length) }
+}

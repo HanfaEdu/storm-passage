@@ -78,6 +78,10 @@ export const toast = {
     queue.dismiss(which)
     render()
   },
+  /** At most this many toasts on screen at once (a tall goal card leaves room for one). */
+  limit(count: number) {
+    queue.setLimit(count, performance.now())
+  },
   /** Hide toasts and freeze their timers; use `setModal` from layout.ts, not this. */
   hold(held: boolean) {
     queue.hold(held, performance.now())
