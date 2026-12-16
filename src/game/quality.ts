@@ -1,5 +1,6 @@
 // Graphics presets and how one is chosen. Pure logic: no DOM, no WebGL.
-export type Level = 'low' | 'medium' | 'high'
+// 'potato' is shown to players as "Sangat Hemat" (very light).
+export type Level = 'potato' | 'low' | 'medium' | 'high'
 export type Setting = Level | 'auto'
 
 export interface Quality {
@@ -13,16 +14,18 @@ export interface Quality {
   msaa: 0 | 2 | 4 // samples of the main render target
   bloomLevels: 3 | 4 | 5
   depthScale: number // underwater layer resolution, relative to the screen
-  depthEvery: 1 | 2 // redraw the underwater layer every N frames
+  depthEvery: 1 | 2 | 3 // redraw the underwater layer every N frames
+  frameCap: number // most frames drawn per second; 0 = every display refresh
   hdr: boolean // allow half-float targets when the GPU has them
 }
 
 // Medium is the old phone setting and high the old desktop setting, so the
 // earlier look can be compared one to one. Low is the new, lighter tier.
 export const presets: Record<Level, Quality> = {
-  low: { level: 'low', pixelBudget: 0.9e6, maxDpr: 1.5, oceanGrid: [256, 160], spray: 16384, sprayDetail: 0.5, rain: 12000, msaa: 0, bloomLevels: 3, depthScale: 0.5, depthEvery: 2, hdr: false },
-  medium: { level: 'medium', pixelBudget: 1.31e6, maxDpr: 2, oceanGrid: [336, 208], spray: 28672, sprayDetail: 0.61, rain: 20700, msaa: 4, bloomLevels: 5, depthScale: 0.61, depthEvery: 1, hdr: true },
-  high: { level: 'high', pixelBudget: 2.53e6, maxDpr: 3, oceanGrid: [512, 320], spray: 65536, sprayDetail: 1, rain: 37100, msaa: 4, bloomLevels: 5, depthScale: 0.79, depthEvery: 1, hdr: true },
+  potato: { level: 'potato', pixelBudget: 3.6e5, maxDpr: 1, oceanGrid: [192, 120], spray: 8192, sprayDetail: 0.3, rain: 6000, msaa: 0, bloomLevels: 3, depthScale: 0.4, depthEvery: 3, frameCap: 30, hdr: false },
+  low: { level: 'low', pixelBudget: 0.9e6, maxDpr: 1.5, oceanGrid: [256, 160], spray: 16384, sprayDetail: 0.5, rain: 12000, msaa: 0, bloomLevels: 3, depthScale: 0.5, depthEvery: 2, frameCap: 0, hdr: false },
+  medium: { level: 'medium', pixelBudget: 1.31e6, maxDpr: 2, oceanGrid: [336, 208], spray: 28672, sprayDetail: 0.61, rain: 20700, msaa: 4, bloomLevels: 5, depthScale: 0.61, depthEvery: 1, frameCap: 0, hdr: true },
+  high: { level: 'high', pixelBudget: 2.53e6, maxDpr: 3, oceanGrid: [512, 320], spray: 65536, sprayDetail: 1, rain: 37100, msaa: 4, bloomLevels: 5, depthScale: 0.79, depthEvery: 1, frameCap: 0, hdr: true },
 }
 
 export const defaultSetting: Level = 'low'
@@ -35,13 +38,31 @@ export interface DeviceInfo {
 }
 
 export function isSetting(value: unknown): value is Setting {
-  return value === 'low' || value === 'medium' || value === 'high' || value === 'auto'
+  return value === 'potato' || value === 'low' || value === 'medium' || value === 'high' || value === 'auto'
+}
+
+/** The next lighter level, or null when this is already the lightest. */
+export function lighterLevel(level: Level): Level | null {
+  return level === 'high' ? 'medium' : level === 'medium' ? 'low' : level === 'low' ? 'potato' : null
+}
+
+/**
+ * True when a frame arriving `elapsed` ms after the last drawn one should be
+ * skipped to honour `cap` frames per second. Two milliseconds of slack stop a
+ * 60 Hz display (16.7 ms) from landing just under a 33 ms budget and halving
+ * the rate again.
+ */
+export function skipFrame(elapsed: number, cap: number) {
+  return cap > 0 && elapsed < 1000 / cap - 2
 }
 
 export function autoLevel(info: DeviceInfo): Level {
   // A software renderer is slow whatever else the device claims.
   if (info.gpu && /swiftshader|llvmpipe|software/i.test(info.gpu)) return 'low'
-  if ((info.memory !== undefined && info.memory <= 4) || info.cores <= 4) return 'low'
+  // Weak phones: little memory, or a touch screen with a modest CPU.
+  if (info.memory !== undefined && info.memory <= 4) return 'potato'
+  if (info.coarse && info.cores <= 8) return 'potato'
+  if (info.cores <= 4) return 'low'
   if (info.coarse) return 'medium'
   return 'high'
 }

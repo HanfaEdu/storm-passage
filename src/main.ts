@@ -15,7 +15,7 @@ import { Encounters } from './simulation/encounters.ts'
 import { Vessel } from './simulation/vessel.ts'
 import { FpsGuard } from './game/fps-guard.ts'
 import { Flow } from './game/flow.ts'
-import { detectDevice, isSetting, resolveQuality } from './game/quality.ts'
+import { detectDevice, isSetting, lighterLevel, resolveQuality, skipFrame } from './game/quality.ts'
 import { Hull, damageLevel } from './game/hull.ts'
 import { MissionWorld } from './world/objects.ts'
 import { MissionRunner, type RunnerEvent } from './game/mission-runner.ts'
@@ -361,16 +361,17 @@ async function launch() {
   camera.instant = reduced
   function watchFrames(real: number) {
     const verdict = guard.sample(real, !controls.paused)
-    if (verdict === 'suggest-lower')
+    const lighter = lighterLevel(quality.level)
+    if (verdict === 'suggest-lower' && lighter)
       toast.push({
         id: 'quality',
         kind: 'warn',
-        text: t('quality.heavy'),
+        text: t('quality.heavy', { to: t(`quality.${lighter}` as StringKey) }),
         duration: 12000,
         action: {
           label: t('quality.lower'),
           run: () => {
-            store.set({ quality: 'low' })
+            store.set({ quality: lighter })
             dropUrlParam('quality')
             location.reload()
           },
@@ -381,6 +382,35 @@ async function launch() {
       resize()
     }
   }
+  // The phone ran out of graphics memory. Stop drawing and offer the lightest
+  // level, which uses far less of it.
+  let contextLost = false
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault()
+    contextLost = true
+    canvas.style.visibility = 'hidden' // show the dark page, not the browser's broken-canvas picture
+    sound.pause(true)
+    toast.push({
+      id: 'context',
+      kind: 'warn',
+      text: t('context.lost'),
+      duration: 0,
+      action: {
+        label: t('context.reload'),
+        run: () => {
+          store.set({ quality: 'potato' })
+          dropUrlParam('quality')
+          location.reload()
+        },
+      },
+    })
+  })
+  canvas.addEventListener('webglcontextrestored', () => {
+    contextLost = false
+    canvas.style.visibility = ''
+    sound.pause(controls.paused)
+    toast.dismiss('context')
+  })
   let lastX = vessel.position.x
   let lastZ = vessel.position.z
   // The navigation HUD, about ten times a second.
@@ -459,6 +489,11 @@ async function launch() {
   }
   function tick(ms: number) {
     const first = last === 0
+    // Light levels draw at most `frameCap` frames per second.
+    if (!first && (contextLost || skipFrame(ms - last, quality.frameCap))) {
+      requestAnimationFrame(tick)
+      return
+    }
     const delta = first ? 1 / 60 : Math.max(0, Math.min(0.067, (ms - last) * 0.001))
     const real = (ms - last) * 0.001
     last = ms

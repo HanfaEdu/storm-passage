@@ -15,6 +15,7 @@
 
 canvas {
   display: block;
+  background: #07101b;
   width: 100%;
   height: 100%;
   touch-action: none;
@@ -553,8 +554,10 @@ canvas.idle {
 }
 .toast {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 8px 12px;
   max-width: 100%;
   padding: 10px 17px;
   border-radius: 8px;
@@ -564,6 +567,10 @@ canvas.idle {
   text-align: center;
   overflow-wrap: anywhere;
   border-left: 3px solid transparent;
+}
+.toast span {
+  flex: 1 1 10em;
+  min-width: 10em;
 }
 .toast[data-kind='ok'] {
   border-left-color: var(--ok);
