@@ -108,6 +108,8 @@ export class Lightning {
   pressure = 0
   /** Strike rate multiplier; missions raise it for a rougher night. */
   tempo = 1
+  /** Test hook: holds the flash at a fixed strength so screenshots can show the lit boat. */
+  hold: number | null = null
   /** False while a mission wants to place every strike itself. */
   auto = true
   private ordered: { distance: number; azimuth: number } | null = null
@@ -198,7 +200,8 @@ export class Lightning {
     if (power > 0) this.world.uBolt.value.copy(this.direction).sub(eye).normalize()
     else this.world.uBolt.value.copy(this.world.uLight.value)
     this.mesh.visible = power > 0.013
-    this.world.uFlash.value = power * this.strength * 1.02
+    this.world.uFlash.value = this.hold ?? power * this.strength * 1.02
+    if (this.hold !== null) this.world.uBolt.value.set(0.4, 0.6, -0.7).normalize()
     this.boltLight.value = power * 12.4
     return thunder
   }

@@ -1,16 +1,18 @@
 import { fittings } from './details.ts'
 import { hullShadows } from './shadows.ts'
-import shadows from './shadow.glsl?raw'
-import { Group, Matrix3, Mesh, ShaderMaterial, type WebGLRenderer } from 'three'
+import { Group, Matrix3, Mesh, type WebGLRenderer } from 'three'
 import type { Vessel } from '../simulation/vessel.ts'
 import type { World } from '../render/world.ts'
-import common from '../render/common.glsl?raw'
-import finish from './finish.glsl?raw'
 import { Yard } from './yard.ts'
 import { hull } from './hull.ts'
 import { cabin, rigging, rotatingRadar, wiperBlade } from './cabin.ts'
+import { hullMaterial, type Boat, type BoatDesign } from './material.ts'
+import { makePinisi } from './pinisi.ts'
 
-export function makeBoat(world: World) {
+export type { Boat, BoatDesign } from './material.ts'
+
+/** The original orange work boat, kept as an option in Settings → Boat. */
+function makeStormBoat(world: World): Boat {
   const yard = new Yard()
   hull(yard)
   cabin(yard)
@@ -19,26 +21,11 @@ export function makeBoat(world: World) {
   const geometry = yard.finish()
   const lighting = hullShadows(geometry)
   const toHull = new Matrix3()
-  const material = new ShaderMaterial({
-    uniforms: { ...world, ...lighting.uniforms, toHull: { value: toHull } },
-    vertexShader: `
-      uniform mat3 toHull;
-      uniform vec3 uHull;
-      attribute vec3 albedo, surface;
-      varying vec3 vTint, vFinish, vNormal, vWorld, vLocal, vAxis;
-      void main() {
-        vTint=albedo; vFinish=surface;
-        vNormal=mat3(modelMatrix)*normal;
-        vWorld=(modelMatrix*vec4(position,1.)).xyz;
-        vLocal=toHull*(vWorld-uHull);
-        vAxis=toHull*vNormal;
-        gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.);
-      }`,
-    fragmentShader: common + shadows + finish,
-  })
+  const material = hullMaterial(world, lighting.uniforms, toHull)
   const group = new Group()
   const cabinMesh = new Mesh(geometry, material)
-  const radar = new Mesh(rotatingRadar(), material)
+  const radarGeometry = rotatingRadar()
+  const radar = new Mesh(radarGeometry, material)
   radar.position.set(0, 6.98, 1.054)
   const blade = wiperBlade()
   const wipers = [-0.882, 0, 0.882].map((x) => {
@@ -47,8 +34,12 @@ export function makeBoat(world: World) {
     return wiper
   })
   group.add(cabinMesh, radar, ...wipers)
+  const count = (g: { index: { count: number } | null; getAttribute(n: string): { count: number } }) =>
+    (g.index ? g.index.count : g.getAttribute('position').count) / 3
   return {
+    design: 'storm',
     group,
+    triangles: count(geometry) + count(radarGeometry) + 3 * count(blade),
     update(vessel: Vessel, t: number, renderer: WebGLRenderer) {
       lighting.render(renderer, world, vessel)
       group.position.copy(vessel.position)
@@ -60,5 +51,17 @@ export function makeBoat(world: World) {
         wiper.rotation.z = 0.383 * Math.cos(t * 4.24 + wiper.position.x * 0.18)
       }
     },
+    setDive() {},
+    dispose() {
+      lighting.dispose()
+      geometry.dispose()
+      radarGeometry.dispose()
+      blade.dispose()
+      material.dispose()
+    },
   }
+}
+
+export function makeBoat(world: World, design: BoatDesign = 'pinisi'): Boat {
+  return design === 'storm' ? makeStormBoat(world) : makePinisi(world)
 }

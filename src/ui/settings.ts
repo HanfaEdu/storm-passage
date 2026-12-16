@@ -1,4 +1,5 @@
 import type { Setting } from '../game/quality.ts'
+import { boatDesigns } from '../boat/design.ts'
 import type { Lang, Settings, SettingsStore } from '../game/settings.ts'
 import { cameraModes } from '../simulation/cameras.ts'
 import { el, setModal, trapFocus } from './layout.ts'
@@ -112,6 +113,7 @@ export class SettingsPanel {
     const body = el('div', 'body')
     body.append(
       this.group('settings.graphics', [this.quality(), this.switchRow('fps', 'showFps', 'fps-switch')]),
+      this.group('settings.boat', [this.boatChoice()]),
       this.group('settings.sound', [this.slider('volume', 'volume', 0, 100, 1, (v) => v + '%'), this.switchRow('ui.sounds', 'uiSounds')]),
       this.group('settings.camera', [
         this.slider('sensitivity', 'sensitivity', 0.5, 2, 0.1, (v) => v.toFixed(1) + '×'),
@@ -272,6 +274,20 @@ export class SettingsPanel {
         cameraModes.map((value) => ({ value, label: t(`camera.${value}` as StringKey) })),
         () => this.store.value.camera,
         (value) => this.store.set({ camera: value }),
+      ),
+    )
+    return wrap
+  }
+
+  private boatChoice() {
+    const wrap = el('div', 'row block')
+    wrap.append(
+      this.segmented(
+        'boat-design',
+        'settings.boat',
+        boatDesigns.map((value) => ({ value, label: t(`boat.${value}` as StringKey) })),
+        () => this.store.value.boat,
+        (value) => this.store.set({ boat: value }),
       ),
     )
     return wrap

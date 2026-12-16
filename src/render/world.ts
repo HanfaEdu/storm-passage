@@ -17,6 +17,7 @@ import sprayUrl from '../textures/spray.webp'
 import foamUrl from '../textures/foam.webp'
 import steelUrl from '../textures/metal.webp'
 import type { Vessel } from '../simulation/vessel.ts'
+import { boatRig, type BoatDesign } from '../boat/design.ts'
 
 export async function loadMaps() {
   const loader = new TextureLoader()
@@ -61,14 +62,15 @@ export function worldUniforms(maps: Awaited<ReturnType<typeof loadMaps>>) {
 }
 export type World = ReturnType<typeof worldUniforms>
 
-export function placeLights(w: World, boat: Vessel) {
+export function placeLights(w: World, boat: Vessel, design: BoatDesign = 'storm') {
+  const rig = boatRig[design]
   w.uHull.value.copy(boat.position)
   w.uAxis.value.set(Math.cos(boat.heading), Math.sin(boat.heading), boat.speed, boat.impact)
   boat.local(w.uStern.value, 0, 0.93, 6.34)
   boat.local(w.uDeckL.value, -1.36, 2.62, 4.54)
   boat.local(w.uDeckR.value, 1.36, 2.62, 4.54)
-  boat.local(w.uCabin.value, 0, 3.04, -0.71)
-  boat.local(w.uSearch.value, 0, 4.501, -2.405)
+  boat.local(w.uCabin.value, ...rig.cabin)
+  boat.local(w.uSearch.value, ...rig.search)
   w.uForward.value.set(0, -0.227, -1).normalize().applyQuaternion(boat.attitude)
 }
 
