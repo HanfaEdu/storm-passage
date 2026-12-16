@@ -75,10 +75,16 @@ void main() {
   float ambient = .2+.8*sat(n.y*.52+.52);
   ambient *= mix(.28,1.,smoothstep(-.46,.98,vLocal.y));
   // Recesses beneath the cabin eaves and the deckhouse/cockpit junction.
+#ifdef PINISI
+  vec3 wall = abs(vLocal-vec3(0.,2.5,4.1))-vec3(1.1,.9,1.35);
+  float roofLine = 3.35;
+#else
   vec3 wall = abs(vLocal-vec3(0.,2.5,-.71))-vec3(1.51,1.02,2.607);
+  float roofLine = 3.778;
+#endif
   float foot = length(max(wall.xz,vec2(0.)));
   float ao = 1.-.64*exp(-foot*5.2 - 3.8*abs(vLocal.y-1.51));
-  ao *= 1.-.69*exp(-foot*9.-9.*abs(vLocal.y-3.778));
+  ao *= 1.-.69*exp(-foot*9.-9.*abs(vLocal.y-roofLine));
   vec3 samplePos = vLocal+.019 * normalize(vAxis);
   float skylight = shadowMap(skyDepth,skyMatrix,samplePos,.00042,.00118);
   vec3 color = diff*vec3(.272,.361,.494)*ambient*(.55+.45*skylight);

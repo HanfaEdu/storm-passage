@@ -4,6 +4,7 @@ import { Vector3 } from 'three'
 import { Sea } from '../src/ocean/spectrum.ts'
 import { Vessel } from '../src/simulation/vessel.ts'
 import { bridgeEye, CameraRig, cameraModes, nextMode } from '../src/simulation/cameras.ts'
+import { boatRig } from '../src/boat/design.ts'
 
 function world() {
   const sea = new Sea()
@@ -49,10 +50,26 @@ test('Chase and cinematic cameras stay at least 0.85 m above the water through 6
   }
 })
 
+test('The Pinisi-X bridge eye sits at its own wheelhouse', () => {
+  const { sea, vessel, step } = world()
+  for (let i = 0; i < 90; i++) step()
+  const rig = new CameraRig()
+  assert.equal(rig.design, 'pinisi')
+  rig.instant = true
+  rig.stabilize = false
+  rig.shake = false
+  rig.resize(16 / 9)
+  rig.setMode('bridge')
+  rig.update(vessel, sea, 1 / 30)
+  const eye = boatRig.pinisi.bridgeEye
+  assert.ok(rig.camera.position.distanceTo(vessel.local(new Vector3(), eye.x, eye.y, eye.z)) < 1e-6)
+})
+
 test('The bridge eye rides in the wheelhouse and looks along the bow', () => {
   const { sea, vessel, step } = world()
   for (let i = 0; i < 90; i++) step()
   const rig = new CameraRig()
+  rig.design = 'storm'
   rig.instant = true
   rig.stabilize = false
   rig.shake = false

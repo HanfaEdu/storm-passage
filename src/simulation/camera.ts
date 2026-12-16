@@ -96,6 +96,13 @@ export class Chase {
     if (this.saved !== null) this.range = clamp(range, nearRange, farRange)
   }
 
+  /** Put the camera at an exact pose, for tests and screenshots. */
+  view(yaw: number, tilt: number, range: number) {
+    this.yaw = this.currentYaw = yaw
+    this.tilt = this.currentTilt = clamp(tilt, -0.179, 1.31)
+    this.range = this.currentRange = clamp(range, nearRange, farRange)
+  }
+
   reset() {
     this.yaw = Math.round(this.yaw / (2 * Math.PI)) * 2 * Math.PI + 0.623
     this.tilt = 0.093

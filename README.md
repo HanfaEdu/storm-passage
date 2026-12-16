@@ -48,7 +48,9 @@ Add `?guru=1` to the address to see every question with its answer, hint and exp
 
 ## Settings
 
-Language (Bahasa Indonesia or English), graphics quality, volume, interface sounds, camera view and horizon levelling, camera shake, vibration, FPS counter, radar, lightning flashes, and rare encounters. Settings are stored in your browser.
+Language (Bahasa Indonesia or English), boat, graphics quality, volume, interface sounds, camera view and horizon levelling, camera shake, vibration, FPS counter, radar, lightning flashes, and rare encounters. Settings are stored in your browser.
+
+**Boat** is *Pinisi-X* (the default) or the original *Storm Boat*. Pinisi-X is a Bugis-Makassar *pinisi* (UNESCO Intangible Cultural Heritage, 2017) simplified to five sails: two gaff mainsails with a thin solar-cell grid, two topsails and a jib on the bowsprit, with warm LED strips, running lights (red to port, green to starboard) and two electric thruster pods. It has the same hull size as the Storm Boat, so the handling is identical. It is built entirely from code, with no downloaded models.
 
 **Graphics quality** can be *Low* (the default), *Medium*, *High* or *Auto*. Auto picks a preset from what the browser reveals about the device, and every setting lowers the render resolution a little if frames run slow. Reduced-motion browsers get no camera shake and no lightning flashes.
 

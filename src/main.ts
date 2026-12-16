@@ -96,7 +96,7 @@ async function launch() {
   const ocean = new Ocean(renderer, world, hdr, quality)
   const depth = new Depth(world, hdr, quality)
   const vessel = new Vessel()
-  const boat = makeBoat(world)
+  let boat = makeBoat(world, store.value.boat)
   const spray = new Spray(world, quality)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const flashes = !reduced && options.get('lightning') !== 'off'
@@ -107,6 +107,7 @@ async function launch() {
   // No fly-in from the origin on the first frame; blends only apply after start-up.
   camera.instant = true
   camera.setMode(store.value.camera)
+  camera.design = store.value.boat
   camera.stabilize = store.value.horizon
   camera.shake = store.value.shake && !reduced
   const post = new Lens(renderer, world, hdr, quality)
@@ -370,6 +371,14 @@ async function launch() {
     if (changed.includes('lightning')) storm.enabled = value.lightning
     if (changed.includes('showFps')) fpsMeter.show(value.showFps)
     if (changed.includes('camera')) camera.setMode(value.camera)
+    if (changed.includes('boat')) {
+      const next = makeBoat(world, value.boat)
+      scene.remove(boat.group)
+      boat.dispose()
+      boat = next
+      scene.add(boat.group)
+      camera.design = value.boat
+    }
     if (changed.includes('horizon')) camera.stabilize = value.horizon
     if (changed.includes('shake')) camera.shake = value.shake && !reduced
     controls.poke()
@@ -399,6 +408,12 @@ async function launch() {
         },
         hull,
         refreshHud,
+        view: (yaw: number, tilt: number, range: number) => camera.chase.view(yaw, tilt, range),
+        flash: (value: number | null) => (storm.hold = value),
+        dive: (amount: number) => boat.setDive(amount),
+        boatInfo: () => ({ design: boat.design, triangles: boat.triangles }),
+        setBoat: (design: 'pinisi' | 'storm') => store.set({ boat: design }),
+        info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }),
         warp(x: number, z: number) {
           vessel.position.x = x
           vessel.position.z = z
@@ -606,7 +621,7 @@ async function launch() {
           vessel.followWave(ocean.sea)
         }
         boat.update(vessel, time, renderer)
-        placeLights(world, vessel)
+        placeLights(world, vessel, boat.design)
         const view = session?.runner.viewFrom(vessel.position)
         missionWorld.update(
           time,

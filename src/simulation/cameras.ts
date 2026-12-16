@@ -3,6 +3,7 @@ import { Chase } from './camera.ts'
 import { clamp, damp } from './math.ts'
 import type { Sea } from '../ocean/spectrum.ts'
 import type { Vessel } from './vessel.ts'
+import { boatRig, type BoatDesign } from '../boat/design.ts'
 
 export type CameraMode = 'chase' | 'bridge' | 'cinematic'
 export const cameraModes: CameraMode[] = ['chase', 'bridge', 'cinematic']
@@ -14,7 +15,7 @@ export function nextMode(mode: CameraMode): CameraMode {
 // Eye at the front of the wheelhouse, in the boat's frame (bow towards -Z). The
 // wheelhouse is a solid shell without an interior, so the eye sits just ahead of
 // the windscreen (z = -3.17), at window height, looking out over the foredeck.
-export const bridgeEye = { x: 0, y: 3.5, z: -3.45 }
+export const bridgeEye = boatRig.storm.bridgeEye
 const lookLimit = { yaw: (110 * Math.PI) / 180, pitch: (35 * Math.PI) / 180 }
 const blendTime = 0.6
 const returnAfter = 2
@@ -63,6 +64,8 @@ export class CameraRig {
   private readonly euler = new Euler(0, 0, 0, 'YXZ')
   private readonly turn = new Quaternion()
   private readonly body = new Quaternion()
+  /** Which boat the Bridge view sits on. */
+  design: BoatDesign = 'pinisi'
   private readonly eye = new Vector3()
 
   /** The view in use: menus always get the slow orbit. */
@@ -219,7 +222,8 @@ export class CameraRig {
     // The boat's attitude, with part of the roll taken out if asked.
     const roll = this.stabilize ? boat.roll * 0.4 : boat.roll
     this.body.setFromEuler(this.euler.set(boat.pitch, -boat.heading, roll))
-    this.eye.set(bridgeEye.x, bridgeEye.y, bridgeEye.z).applyQuaternion(this.body).add(boat.position)
+    const eye = boatRig[this.design].bridgeEye
+    this.eye.set(eye.x, eye.y, eye.z).applyQuaternion(this.body).add(boat.position)
     camera.position.copy(this.eye)
     // Looking left or right turns about the boat's up axis, up or down about its beam.
     this.turn.setFromEuler(this.euler.set(this.lookPitch, -this.lookYaw, 0))

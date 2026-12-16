@@ -26,7 +26,11 @@ function shadowCamera(camera: Camera, size: number) {
     renderer.setRenderTarget(target)
     renderer.render(mesh, camera)
   }
-  return { camera, transform, depth, render }
+  const dispose = () => {
+    target.dispose()
+    depth.dispose()
+  }
+  return { camera, transform, depth, render, dispose }
 }
 
 function deckCamera(s: number) {
@@ -68,6 +72,12 @@ export function hullShadows(geometry: BufferGeometry) {
       sky.camera.position.y += 2.3
       sky.camera.lookAt(0, 2.3, 0)
       sky.render(renderer, hull)
+    },
+    dispose() {
+      left.dispose()
+      right.dispose()
+      sky.dispose()
+      ;(hull.material as MeshDepthMaterial).dispose()
     },
   }
 }

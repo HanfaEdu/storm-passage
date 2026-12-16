@@ -2,6 +2,7 @@
 import { cameraModes, type CameraMode } from '../simulation/cameras.ts'
 // Pure logic plus a thin storage wrapper; nothing here touches the DOM.
 import { isSetting, type Setting } from './quality.ts'
+import { isBoatDesign, type BoatDesign } from '../boat/design.ts'
 
 export type Lang = 'id' | 'en'
 
@@ -18,6 +19,7 @@ export interface Settings {
   vibrate: boolean
   radar: boolean
   camera: CameraMode
+  boat: BoatDesign
   horizon: boolean
   lang: Lang
 }
@@ -37,6 +39,7 @@ export const defaults: Settings = {
   vibrate: true,
   radar: true,
   camera: 'chase',
+  boat: 'pinisi',
   horizon: true,
   lang: 'id',
 }
@@ -61,6 +64,7 @@ export function sanitize(raw: unknown): Settings {
     vibrate: bool(o.vibrate, defaults.vibrate),
     radar: bool(o.radar, defaults.radar),
     camera: cameraModes.includes(o.camera as CameraMode) ? (o.camera as CameraMode) : defaults.camera,
+    boat: isBoatDesign(o.boat) ? o.boat : defaults.boat,
     horizon: bool(o.horizon, defaults.horizon),
     lang: o.lang === 'en' || o.lang === 'id' ? o.lang : defaults.lang,
   }
