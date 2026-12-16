@@ -52,19 +52,27 @@ export class FpsGuard {
     // Judge only a full window, so one early hitch cannot trip it.
     if (this.covered < this.window) return null
     const fps = this.fps
-    if (this.level !== 'low') {
+    // Medium and high only ever suggest a lighter level.
+    if (this.level === 'medium' || this.level === 'high') {
       if (!this.suggested && fps < this.suggestBelow) {
         this.suggested = true
         return 'suggest-lower'
       }
       return null
     }
-    if (fps < this.shrinkBelow && this.shrinks < this.maxShrinks) {
+    if (fps >= this.shrinkBelow) return null
+    if (this.shrinks < this.maxShrinks) {
       this.shrinks++
       // Measure again from scratch to see whether the smaller image helped.
       this.frames = []
       this.covered = 0
       return 'shrink'
+    }
+    // Low has shrunk the image twice and is still under 20 fps: offer the
+    // lightest level, once. The lightest level itself has nowhere lower to go.
+    if (this.level === 'low' && !this.suggested) {
+      this.suggested = true
+      return 'suggest-lower'
     }
     return null
   }

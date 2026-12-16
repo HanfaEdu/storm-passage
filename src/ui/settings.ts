@@ -18,7 +18,7 @@ export function dropUrlParam(name: string) {
 
 type Bool = 'showFps' | 'uiSounds' | 'invertY' | 'shake' | 'lightning' | 'encounters' | 'vibrate' | 'radar' | 'horizon'
 
-const qualityChoices: Setting[] = ['low', 'medium', 'high', 'auto']
+const qualityChoices: Setting[] = ['potato', 'low', 'medium', 'high', 'auto']
 const langChoices: { value: Lang; label: string }[] = [
   { value: 'id', label: 'Indonesia' },
   { value: 'en', label: 'English' },
