@@ -523,8 +523,9 @@ canvas.idle {
 }
 #menu .stats {
   display: flex;
-  gap: 28px;
-  margin: 0 0 6px;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  margin: 0 0 14px;
 }
 #menu .stats dt {
   font-size: 12px;
@@ -535,6 +536,86 @@ canvas.idle {
   font-size: 20px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+/* The three named goals (briefing and result). */
+#menu .goals {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.4;
+}
+#menu .goals li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 0;
+  color: #c1d0dc;
+}
+#menu .goals li.done {
+  color: #fff;
+}
+#menu .goals .mark {
+  flex: none;
+  color: var(--accent);
+}
+#menu .best {
+  margin: -6px 0 14px;
+  font-size: 13px;
+  color: #c1d0dc;
+}
+#menu .level {
+  margin: 0 0 16px;
+}
+#menu .level .segmented {
+  margin-top: 4px;
+}
+#menu .level small {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #c1d0dc;
+}
+/* Result: the stars land one by one, then the record is announced. */
+#menu .stars.big .star.on {
+  display: inline-block;
+  animation: star-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  animation-delay: calc(var(--i) * 0.45s + 0.1s);
+}
+@keyframes star-pop {
+  from {
+    transform: scale(0.2) rotate(-40deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+#menu .record {
+  margin: -6px 0 14px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ok);
+  animation: record-in 0.5s 1.7s both;
+}
+@keyframes record-in {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #menu .stars.big .star.on,
+  #menu .record {
+    animation: none;
+  }
 }
 @media (max-width: 600px) {
   #menu {

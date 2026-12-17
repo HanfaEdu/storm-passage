@@ -22,6 +22,14 @@ export const hullRules = {
   repairQuiet: 5, // seconds without a slam before repairs start
 }
 
+/** What a difficulty level changes about the hull. */
+export interface HullRules {
+  hullDamage: number
+  autoRepair: boolean
+}
+
+const standardRules: HullRules = { hullDamage: 1, autoRepair: true }
+
 export class Hull {
   value = 100
   private quiet = Infinity
@@ -34,11 +42,18 @@ export class Hull {
     this.spikeWait = this.beamWait = 0
   }
 
+  /** Set the hull directly, e.g. when a run starts again from a checkpoint. */
+  restore(value: number) {
+    this.value = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 100
+    this.quiet = Infinity
+    this.spikeWait = this.beamWait = 0
+  }
+
   get broken() {
     return this.value <= 0
   }
 
-  update(dt: number, feel: HullFeel) {
+  update(dt: number, feel: HullFeel, rules: HullRules = standardRules) {
     const r = hullRules
     this.spikeWait = Math.max(0, this.spikeWait - dt)
     this.beamWait = Math.max(0, this.beamWait - dt)
@@ -53,8 +68,9 @@ export class Hull {
       damage += r.beamDamage
       this.beamWait = r.beamGap
     }
+    damage *= rules.hullDamage
     if (damage > 0) this.value = Math.max(0, this.value - damage)
-    else if (feel.speed < r.repairSpeed && this.quiet > r.repairQuiet)
+    else if (rules.autoRepair && feel.speed < r.repairSpeed && this.quiet > r.repairQuiet)
       this.value = Math.min(100, this.value + r.repairRate * dt)
   }
 }

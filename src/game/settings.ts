@@ -4,6 +4,7 @@ import { cameraModes, type CameraMode } from '../simulation/cameras.ts'
 import { isSetting, type Setting } from './quality.ts'
 import { isBoatDesign, type BoatDesign } from '../boat/design.ts'
 import type { WeatherSetting } from '../atmosphere/weather.ts'
+import { defaultDifficulty, isDifficulty, type Difficulty } from './difficulty.ts'
 
 export type Lang = 'id' | 'en'
 
@@ -25,6 +26,8 @@ export interface Settings {
   weather: WeatherSetting
   horizon: boolean
   lang: Lang
+  /** How hard the missions are (12A). */
+  difficulty: Difficulty
 }
 
 export const settingsKey = 'storm-passage.settings'
@@ -46,6 +49,7 @@ export const defaults: Settings = {
   weather: 'storm',
   horizon: true,
   lang: 'id',
+  difficulty: defaultDifficulty,
 }
 
 const num = (value: unknown, min: number, max: number, fallback: number) =>
@@ -72,6 +76,7 @@ export function sanitize(raw: unknown): Settings {
     weather: o.weather === 'calm' || o.weather === 'storm' ? o.weather : defaults.weather,
     horizon: bool(o.horizon, defaults.horizon),
     lang: o.lang === 'en' || o.lang === 'id' ? o.lang : defaults.lang,
+    difficulty: isDifficulty(o.difficulty) ? o.difficulty : defaults.difficulty,
   }
 }
 
