@@ -3,6 +3,7 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
+  CanvasTexture,
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
@@ -17,6 +18,8 @@ import {
   RingGeometry,
   ShaderMaterial,
   SphereGeometry,
+  Sprite,
+  SpriteMaterial,
   Vector3,
   type Object3D,
 } from 'three'
@@ -24,6 +27,7 @@ import type { World } from '../render/world.ts'
 import type { Sea } from '../ocean/spectrum.ts'
 import type { Marker } from '../game/mission-runner.ts'
 import type { Hazard, Kit } from './hazards.ts'
+import { gateEnds, type Gate } from '../game/gates.ts'
 import type { Kind, Phenomenon } from './phenomena.ts'
 import common from '../render/common.glsl?raw'
 
@@ -142,6 +146,10 @@ export class MissionWorld {
       beacon: material(world, { tint: [1, 0.12, 0.06], glow: 2.8, blink: 0.6, additive: true }),
       beam: material(world, { tint: [1, 0.92, 0.7], glow: 0.45, additive: true }),
       flare: material(world, { tint: [1, 0.2, 0.1], glow: 6, additive: true, alwaysVisible: true }),
+      gateOpen: material(world, { tint: [1, 0.78, 0.35], glow: 1.4, blink: 0.8 }),
+      gateGood: material(world, { tint: [0.15, 1, 0.45], glow: 2.4 }),
+      gateBad: material(world, { tint: [1, 0.12, 0.08], glow: 2.4 }),
+      eagle: material(world, { tint: [0.4, 0.9, 1], glow: 2.2, additive: true, alwaysVisible: true }),
     }
     this.ring = new Mesh(new RingGeometry(0.93, 1, 72), this.shared.ring)
     this.ring.rotation.x = -Math.PI / 2
@@ -467,6 +475,8 @@ export class MissionWorld {
       o.traverse((n) => (n as Mesh).geometry?.dispose())
     }
     this.floaters = []
+    this.gates = []
+    this.eagle = null
     this.hazardRings = null
     this.kitObjects = []
     this.phenomena.clear()
@@ -484,10 +494,124 @@ export class MissionWorld {
 
   private lastGoal: { x: number; z: number; radius: number } | null = null
 
+  /** 12D1: the answer gates up now: two buoys and a letter for each, and how long a wrong one has been sinking. */
+  private gates: { gate: Gate; object: Group; parts: Mesh[]; floaters: Floater[]; label: Sprite; sink: number; state: 'open' | 'good' | 'bad' }[] = []
+  /** 12D3: Mata Elang: bright rings drawn around these hazards until `setEagle(null)`. */
+  private eagleClock = 0
+  private eagle: { mesh: InstancedMesh; list: { x: number; z: number; radius: number }[] } | null = null
+
+  setEagle(list: { x: number; z: number; radius: number }[] | null) {
+    if (this.eagle) {
+      this.group.remove(this.eagle.mesh)
+      this.eagle.mesh.geometry.dispose()
+      this.eagle = null
+    }
+    if (!list || !list.length) return
+    const geometry = new RingGeometry(1, 1.35, 40)
+    geometry.rotateX(-Math.PI / 2)
+    const mesh = new InstancedMesh(geometry, this.shared.eagle, list.length)
+    mesh.frustumCulled = false
+    mesh.renderOrder = 5
+    this.group.add(mesh)
+    this.eagle = { mesh, list }
+    this.eagleClock = 1
+  }
+
+  /** Put the gates for one question on the sea (or take them away with `null`). */
+  setGates(gates: Gate[] | null) {
+    for (const g of this.gates) {
+      this.group.remove(g.object)
+      for (const f of g.floaters) {
+        this.group.remove(f.object)
+        this.floaters = this.floaters.filter((x) => x !== f)
+      }
+      g.label.material.map?.dispose()
+      g.label.material.dispose()
+      g.object.traverse((n) => (n as Mesh).geometry?.dispose())
+    }
+    this.gates = []
+    if (!gates) return
+    this.group.visible = true
+    for (const gate of gates) {
+      const object = new Group()
+      const parts: Mesh[] = []
+      const floaters: Floater[] = []
+      const [a, b] = gateEnds(gate)
+      for (const end of [a, b]) {
+        const buoy = new Group()
+        const body = this.mesh(new CylinderGeometry(0.5, 0.75, 1.4, 10), 'gateOpen')
+        body.position.y = 0.3
+        const mast = this.mesh(new CylinderGeometry(0.1, 0.1, 5, 6), 'white')
+        mast.position.y = 3.2
+        const lamp = this.mesh(new SphereGeometry(0.5, 8, 6), 'gateOpen')
+        lamp.position.y = 5.8
+        buoy.add(body, mast, lamp)
+        buoy.scale.setScalar(2)
+        parts.push(body, lamp)
+        const f = { object: buoy, x: end.x, z: end.z, lift: 0.1 }
+        floaters.push(f)
+        this.floaters.push(f)
+        this.group.add(buoy)
+      }
+      // The letter hangs between the buoys.
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 128
+      const c = canvas.getContext('2d')!
+      c.fillStyle = '#071a2bdd'
+      c.beginPath()
+      c.arc(64, 64, 60, 0, Math.PI * 2)
+      c.fill()
+      c.lineWidth = 6
+      c.strokeStyle = '#ffbf6b'
+      c.stroke()
+      c.fillStyle = '#fff'
+      c.font = 'bold 84px sans-serif'
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      c.fillText(gate.label, 64, 70)
+      const label = new Sprite(new SpriteMaterial({ map: new CanvasTexture(canvas), depthTest: false, transparent: true }))
+      label.scale.setScalar(9)
+      label.renderOrder = 6
+      const lf = { object: label, x: gate.x, z: gate.z, lift: 14 }
+      floaters.push(lf)
+      this.floaters.push(lf)
+      this.group.add(label, object)
+      this.gates.push({ gate, object, parts, floaters, label, sink: 0, state: 'open' })
+    }
+  }
+
+  /** A gate was chosen: green with a ring of light if right, red and sinking if wrong. */
+  markGate(choice: number, right: boolean) {
+    const g = this.gates.find((x) => x.gate.choice === choice)
+    if (!g) return
+    g.state = right ? 'good' : 'bad'
+    for (const part of g.parts) part.material = this.shared[right ? 'gateGood' : 'gateBad']
+    if (right) {
+      this.burst.position.set(g.gate.x, 0, g.gate.z)
+      this.burst.userData.radius = 14
+      this.burstAge = 0
+    } else g.sink = 0.001
+  }
+
+  private updateGates(dt: number) {
+    for (const g of this.gates) {
+      if (g.state === 'bad' && g.sink > 0) {
+        g.sink += dt
+        for (const f of g.floaters) f.lift = (f.object instanceof Sprite ? 14 : 0.1) - Math.min(8, g.sink * 5)
+        if (g.sink > 1.8) {
+          g.object.visible = false
+          g.label.visible = false
+          for (const f of g.floaters) f.object.visible = false
+        }
+      }
+    }
+  }
+
   /** `goal` is the current placed objective, or null when there is none. */
   update(time: number, dt: number, sea: Sea, goal: { x: number; z: number; radius: number } | null) {
     if (!this.group.visible) return
     for (const f of this.floaters) settle(f, sea)
+    this.updateGates(dt)
     for (const k of this.kitObjects) k.object.visible = !k.kit.taken
     // The surf rings follow the swell at the middle of each reef, a few times a second.
     this.ringClock += dt
@@ -500,6 +624,17 @@ export class MissionWorld {
         this.hazardRings!.mesh.setMatrixAt(i, m)
       })
       this.hazardRings.mesh.instanceMatrix.needsUpdate = true
+    }
+    this.eagleClock += dt
+    if (this.eagle && this.eagleClock >= 0.3) {
+      this.eagleClock = 0
+      const m = new Matrix4()
+      this.eagle.list.forEach((h, i) => {
+        m.makeScale(h.radius + 2, 1, h.radius + 2)
+        m.setPosition(h.x, sea.height(h.x, h.z) + 0.5, h.z)
+        this.eagle!.mesh.setMatrixAt(i, m)
+      })
+      this.eagle.mesh.instanceMatrix.needsUpdate = true
     }
     // Checkpoint ring over the current goal.
     const moved = this.lastGoal && (!goal || goal.x !== this.lastGoal.x || goal.z !== this.lastGoal.z)

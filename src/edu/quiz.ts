@@ -1,11 +1,16 @@
 // Quiz engine. Pure logic: no DOM, no storage, no random source of its own, so
 // Node can test it. The card (src/ui/quiz-card.ts) shows what it decides.
+import { formOf, judgeDirection, judgeNumber, judgeOrder, validateForm, type Bentuk, type FormFields } from './forms.ts'
 
-export interface Soal {
+export interface Soal extends FormFields {
   id: string
   tanya: string
+  /**
+   * The choices. For `urutkan` they are the items in the RIGHT order. For `angka` and `arah` they are not used
+   * (may be empty).
+   */
   pilihan: string[]
-  /** Index of the right choice in `pilihan` as written in the bank. */
+  /** Index of the right choice in `pilihan` as written in the bank (not used by `angka`, `arah`, `urutkan`). */
   benar: number
   petunjuk: string
   pembahasan: string
@@ -30,6 +35,12 @@ export interface Asked {
   petunjuk: string
   pembahasan: string
   tingkat: number
+  /** 12D5: the form of the question. */
+  bentuk: Bentuk
+  /** For `urutkan`: `order[i]` is the right position of the item shown at place i. */
+  order?: number[]
+  /** For `angka`: the unit written after the number. */
+  satuan?: string
 }
 
 export type Verdict = 'benar' | 'salah'
@@ -79,11 +90,19 @@ export function validateTopic(raw: unknown): string[] {
     if (typeof o.topik === 'string' && typeof s?.id === 'string' && !s.id.startsWith(o.topik + '-'))
       errors.push(`${where}: id should start with "${o.topik}-"`)
     if (!s?.tanya) errors.push(`${where}: tanya missing`)
-    if (!Array.isArray(s?.pilihan) || s.pilihan.length < 2 || s.pilihan.some((p) => typeof p !== 'string' || !p))
-      errors.push(`${where}: pilihan needs at least 2 non-empty strings`)
-    else if (new Set(s.pilihan).size !== s.pilihan.length) errors.push(`${where}: duplicate choices`)
-    if (!Number.isInteger(s?.benar) || !s.pilihan || s.benar! < 0 || s.benar! >= s.pilihan.length)
-      errors.push(`${where}: benar is not a valid index`)
+    const form = formOf(s ?? {})
+    errors.push(...validateForm((s ?? {}) as Soal, where))
+    if (form === 'angka' || form === 'arah') {
+      // No choices are needed.
+    } else if (form === 'urutkan') {
+      // Checked in validateForm.
+    } else {
+      if (!Array.isArray(s?.pilihan) || s.pilihan.length < 2 || s.pilihan.some((p) => typeof p !== 'string' || !p))
+        errors.push(`${where}: pilihan needs at least 2 non-empty strings`)
+      else if (new Set(s.pilihan).size !== s.pilihan.length) errors.push(`${where}: duplicate choices`)
+      if (!Number.isInteger(s?.benar) || !s.pilihan || s.benar! < 0 || s.benar! >= s.pilihan.length)
+        errors.push(`${where}: benar is not a valid index`)
+    }
     if (!s?.petunjuk) errors.push(`${where}: petunjuk missing`)
     if (!s?.pembahasan) errors.push(`${where}: pembahasan missing`)
     if (s?.tingkat !== 1 && s?.tingkat !== 2 && s?.tingkat !== 3) errors.push(`${where}: tingkat must be 1, 2 or 3`)
@@ -127,33 +146,70 @@ export class QuizSession {
   ask(id: string): Asked {
     const soal = this.bank.get(id)
     if (!soal) throw new Error(`unknown question: ${id}`)
-    const order = shuffled(
-      soal.pilihan.map((_, i) => i),
-      this.random,
-    )
+    const form = formOf(soal)
+    const identity = soal.pilihan.map((_, i) => i)
+    let order = identity
+    if (form === 'pilihan') order = shuffled(identity, this.random)
+    else if (form === 'urutkan') {
+      // Never show the items already in the right order.
+      for (let tries = 0; tries < 6; tries++) {
+        order = shuffled(identity, this.random)
+        if (order.some((v, i) => v !== i)) break
+      }
+    } else if (form === 'angka' || form === 'arah') order = []
     this.current = { soal, order, attempts: 0, done: false }
     return {
       id: soal.id,
       tanya: soal.tanya,
       choices: order.map((i) => soal.pilihan[i]),
-      correct: order.indexOf(soal.benar),
+      correct: form === 'pilihan' || form === 'benar-salah' ? order.indexOf(soal.benar) : -1,
       petunjuk: soal.petunjuk,
       pembahasan: soal.pembahasan,
       tingkat: soal.tingkat,
+      bentuk: form,
+      order: form === 'urutkan' ? order : undefined,
+      satuan: soal.satuan,
     }
   }
 
-  /** `shown` is the position the player picked among the shuffled choices. */
-  answer(shown: number): Answer {
-    const cur = this.current
-    if (!cur || cur.done) throw new Error('no open question')
-    if (!Number.isInteger(shown) || shown < 0 || shown >= cur.order.length) throw new Error('choice out of range')
-    cur.attempts++
-    if (cur.order[shown] !== cur.soal.benar) return { verdict: 'salah', attempt: cur.attempts, done: false, petunjuk: cur.soal.petunjuk }
+  private finish(cur: NonNullable<QuizSession['current']>, ok: boolean): Answer {
+    if (!ok) return { verdict: 'salah', attempt: cur.attempts, done: false, petunjuk: cur.soal.petunjuk }
     cur.done = true
     const outcome: Outcome = { id: cur.soal.id, attempts: cur.attempts, firstTry: cur.attempts === 1 }
     this.results.set(cur.soal.id, outcome)
     return { verdict: 'benar', attempt: cur.attempts, done: true, pembahasan: cur.soal.pembahasan }
+  }
+
+  /** `shown` is the position the player picked among the shuffled choices (forms `pilihan` and `benar-salah`). */
+  answer(shown: number): Answer {
+    const cur = this.current
+    if (!cur || cur.done) throw new Error('no open question')
+    const form = formOf(cur.soal)
+    if (form !== 'pilihan' && form !== 'benar-salah') throw new Error('this question is not a choice question')
+    if (!Number.isInteger(shown) || shown < 0 || shown >= cur.order.length) throw new Error('choice out of range')
+    cur.attempts++
+    return this.finish(cur, cur.order[shown] === cur.soal.benar)
+  }
+
+  /**
+   * An answer to the other forms: a number (`angka`), a compass point (`arah`), or the shown positions in the order
+   * the student tapped them (`urutkan`).
+   */
+  submit(value: number | string | readonly number[]): Answer {
+    const cur = this.current
+    if (!cur || cur.done) throw new Error('no open question')
+    const form = formOf(cur.soal)
+    let ok = false
+    if (form === 'angka' && typeof value === 'number') ok = judgeNumber(cur.soal, value)
+    else if (form === 'arah' && typeof value === 'string') ok = judgeDirection(cur.soal, value)
+    else if (form === 'urutkan' && typeof value !== 'number' && typeof value !== 'string')
+      ok = judgeOrder(
+        cur.order.length,
+        value.map((shown) => cur.order[shown]),
+      )
+    else throw new Error(`wrong kind of answer for a "${form}" question`)
+    cur.attempts++
+    return this.finish(cur, ok)
   }
 
   /** What the last finished question cost; null while it is still open. */

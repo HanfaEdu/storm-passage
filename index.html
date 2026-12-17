@@ -275,6 +275,15 @@
           <span id="objective-text"></span>
           <span id="objective-extra"></span>
         </div>
+        <div id="gate-board" class="play-only" hidden>
+          <p id="gate-q"></p>
+          <ol id="gate-choices"></ol>
+          <div id="gate-foot">
+            <p id="gate-combo"></p>
+            <p id="gate-note" role="status" aria-live="polite"></p>
+            <button type="button" id="gate-ready" hidden></button>
+          </div>
+        </div>
         <button type="button" id="mission-action" class="play-only" hidden></button>
         <div id="toasts"></div>
       </div>
@@ -360,6 +369,14 @@
             stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.4" />
           </svg>
+        </button>
+        <button type="button" id="boost-button" class="hud-button" hidden aria-label="Power"
+          title="Power" data-i18n-label="boost.button" aria-keyshortcuts="B">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 3L5 13.5h6L10 21l8-10.5h-6z" />
+          </svg>
+          <b id="boost-count"></b>
         </button>
         <button type="button" id="focus-button" class="hud-button" aria-label="Look at goal"
           title="Look at goal" data-i18n-label="focus.goal" aria-keyshortcuts="T">
