@@ -28,7 +28,22 @@ export interface SailView {
   charging: boolean
 }
 
+/** 12D1: the question board of a gate-quiz. */
+export interface GateView {
+  combo: string
+  question: string
+  rows: { label: string; text: string; state: 'open' | 'sunk' | 'right' }[]
+  note: string
+  noteKind: '' | 'ok' | 'wrong'
+  /** Show the "Ready" button (Easy level: the gates wait for it). */
+  ready: string | null
+}
+
 export interface HudState {
+  /** The answer-gate board, or null when none is up. */
+  gate?: GateView | null
+  /** Stored powers (12D3): how many, and the name of the next, or null when none. */
+  boost?: { count: number; label: string } | null
   boat: { x: number; z: number; heading: number; speed: number; throttle: number }
   /** Null in free roam, where the hull does not matter. */
   hull: number | null
@@ -109,6 +124,9 @@ export class Hud {
   private readonly shutter = document.getElementById('shutter') as HTMLButtonElement
   private readonly viewfinderHint = document.getElementById('viewfinder-hint')!
   private readonly censusBox = document.getElementById('census')!
+  private readonly gateBoard = document.getElementById('gate-board')!
+  private readonly gateReady = document.getElementById('gate-ready') as HTMLButtonElement
+  private readonly boostButton = document.getElementById('boost-button') as HTMLButtonElement
   private readonly speedBox = document.getElementById('speed')!
   private readonly throttleBox = document.getElementById('throttle')!
   private readonly marker = document.getElementById('marker')!
@@ -158,6 +176,17 @@ export class Hud {
   onPhoto(toggle: () => void, shoot: () => void) {
     this.photoButton.addEventListener('click', toggle)
     this.shutter.addEventListener('click', shoot)
+  }
+
+  /** What to do when the board's Ready button and the Power button are pressed. */
+  onGate(ready: () => void, boost: () => void) {
+    this.gateReady.addEventListener('click', (e) => {
+      e.stopPropagation()
+      ready()
+    })
+    this.boostButton.addEventListener('click', boost)
+    // Tapping the board makes its letters bigger (and again to make them small).
+    this.gateBoard.addEventListener('click', () => this.gateBoard.classList.toggle('big'))
   }
 
   /** What to do when the census counter's + and - are pressed. */
@@ -242,6 +271,17 @@ export class Hud {
         this.hullFill.style.width = h + '%'
         this.hull.dataset.tone = hullTone(h)
         this.hull.setAttribute('aria-label', `${t('hull.label')} ${Math.round(h)}%`)
+      })
+    }
+    this.updateGate(s.gate ?? null)
+    this.boostButton.hidden = !s.boost
+    if (s.boost) {
+      const b = s.boost
+      this.set('boost', `${b.count}|${b.label}`, () => {
+        document.getElementById('boost-count')!.textContent = String(b.count)
+        const name = `${t('boost.button')}: ${b.label}`
+        this.boostButton.setAttribute('aria-label', name)
+        this.boostButton.title = name
       })
     }
     this.updateSail(s.sail ?? null, hullShown || s.cargo != null)
@@ -396,6 +436,39 @@ export class Hud {
       this.powerButton.dataset.mode = sail.mode
       this.powerButton.setAttribute('aria-label', `${t('power.toggle')}: ${name}`)
       this.powerButton.title = `${t('power.toggle')}: ${name}`
+    })
+  }
+
+  private updateGate(g: GateView | null) {
+    this.gateBoard.hidden = !g
+    // The board takes the goal card's place while it is up.
+    this.card.classList.toggle('under-gate', !!g)
+    if (!g) {
+      this.gateBoard.classList.remove('big')
+      return
+    }
+    this.set('gate', JSON.stringify(g), () => {
+      document.getElementById('gate-combo')!.textContent = g.combo
+      document.getElementById('gate-q')!.textContent = g.question
+      const list = document.getElementById('gate-choices')!
+      list.replaceChildren(
+        ...g.rows.map((r) => {
+          const li = document.createElement('li')
+          li.dataset.state = r.state
+          const b = document.createElement('b')
+          b.textContent = r.label
+          const span = document.createElement('span')
+          span.textContent = r.text
+          li.append(b, span)
+          return li
+        }),
+      )
+      const note = document.getElementById('gate-note')!
+      note.textContent = g.note
+      note.dataset.kind = g.noteKind
+      this.gateReady.hidden = !g.ready
+      this.gateBoard.scrollTop = 0
+      this.gateReady.textContent = g.ready ?? ''
     })
   }
 

@@ -36,6 +36,11 @@ export type ObjectiveDef =
    * from Rasi Pari (the Southern Cross). Navigation help turns the instruments back on.
    */
   | { type: 'star-south'; distance: number; radius: number }
+  /**
+   * 12D1: a question on the board at the top and answer gates ahead. Either one fixed question (`id`) or one picked from a
+   * topic (`pool`) by the player's level. `reward` is the power a right answer gives (else one is picked).
+   */
+  | { type: 'gate-quiz'; id?: string; pool?: string; reward?: string }
   /** 12C4: photograph and identify `count` kinds of sea life during this run. */
   | { type: 'biota-photo'; count: number }
   /** 12C4: finish the 60-second census in `plots` reef plots. */
@@ -105,6 +110,9 @@ const coordinate = (north: number, east: number, radius = 28): ObjectiveDef => (
   radius,
 })
 const quiz = (id: string): ObjectiveDef => ({ type: 'quiz', id })
+/** 12D1: a question on answer gates (the player's level picks it from the topic's pool). */
+const gatePool = (pool: string): ObjectiveDef => ({ type: 'gate-quiz', pool })
+const gateId = (id: string): ObjectiveDef => ({ type: 'gate-quiz', id })
 
 export const missions: MissionDef[] = [
   {
@@ -138,11 +146,11 @@ export const missions: MissionDef[] = [
     ],
     objectives: [
       coordinate(220, 60),
-      quiz('kompas-1'),
+      gatePool('kompas'),
       coordinate(260, 330),
-      quiz('kompas-2'),
+      gatePool('kompas'),
       coordinate(30, 280),
-      quiz('kompas-3'),
+      gatePool('kompas'),
     ],
     script: [{ at: 1.5, action: { do: 'hint', key: 'hint.coordinate' } }],
     goals: 3,
@@ -171,7 +179,7 @@ export const missions: MissionDef[] = [
       buoy(700, 20),
       buoy(900, 160),
       buoy(1150, 60),
-      quiz('kompas-4'),
+      gateId('kompas-4'),
     ],
     script: [],
     goals: 3,

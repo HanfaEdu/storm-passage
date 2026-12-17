@@ -13,7 +13,12 @@ import { depthAt, echoTime, lightZone, makeFloor, pressureAtm, riverFeel, riverO
 import { DeepSea } from './dive/deep-sea.ts'
 import { Depth } from './depth/depth.ts'
 import { allQuestions, topics } from './edu/bank.ts'
-import { QuizSession } from './edu/quiz.ts'
+import { QuizSession, type Asked, type Outcome, type Soal } from './edu/quiz.ts'
+import { Adaptive, pick as pickQuestion, startLevel } from './edu/adaptive.ts'
+import { answerText, gateable } from './edu/forms.ts'
+import { Combo, type Power as BoostPower } from './game/combo.ts'
+import { GateBoard, layoutGates, letters } from './game/gates.ts'
+import { chooseReward, powerNumbers, wrongGateDamage } from './game/powers.ts'
 import { biota as biotaList, biotaById, photoRange, photoResult, scares, type PhotoResult } from './edu/biota.ts'
 import { iconOf } from './edu/biota-icons.ts'
 import { Census, plotsDone, type CensusTable } from './edu/census.ts'
@@ -27,7 +32,7 @@ import { Controls, initialEncounters } from './simulation/controls.ts'
 import { Encounters } from './simulation/encounters.ts'
 import { speedScale, Vessel, type Drive } from './simulation/vessel.ts'
 import { Power } from './simulation/power.ts'
-import { sailPush, WindField, wrapPi, type SailPush } from './simulation/wind.ts'
+import { deadAngle, sailPush, WindField, windRef, wrapPi, type SailPush } from './simulation/wind.ts'
 import { FpsGuard } from './game/fps-guard.ts'
 import { Flow } from './game/flow.ts'
 import { detectDevice, isSetting, lighterLevel, resolveQuality, skipFrame } from './game/quality.ts'
@@ -156,6 +161,7 @@ async function launch() {
   hudUi.onPower(() => togglePower())
   hudUi.onSonar(() => doSonar())
   hudUi.onPhoto(() => togglePhoto(), () => shoot())
+  hudUi.onGate(() => gateReady(), () => useBoost())
   hudUi.onCensus(
     (delta) => {
       if (!census) return
@@ -259,6 +265,7 @@ async function launch() {
     sonar: () => doSonar(),
     photo: () => togglePhoto(),
     shutter: () => shoot(),
+    boost: () => useBoost(),
   })
   // Quiz cards freeze the sea (not the sound) while they are open.
   const quiz = new QuizCard({
@@ -277,7 +284,7 @@ async function launch() {
           items: topic.soal.map((q) => ({
             id: q.id,
             tanya: q.tanya,
-            answer: q.pilihan[q.benar],
+            answer: answerText(q),
             hint: q.petunjuk,
             explain: q.pembahasan,
             meta: t('teacher.meta', { mapel: topic.mapel, kelas: topic.kelas, n: q.tingkat }),
@@ -668,6 +675,9 @@ async function launch() {
       censusTable = {}
       runIdentified.clear()
       missionWorld.clear()
+      gateRun = null
+      storedPowers = []
+      tailwindLeft = eagleLeft = 0
     }
     if (freeMeters > 0) {
       save(addDistance(progress, freeMeters))
@@ -681,6 +691,10 @@ async function launch() {
     if (!session || !sail || !flow.playing) return undefined
     sail.field.update(dt)
     sail.wind = sail.field.state
+    if (tailwindLeft > 0) {
+      tailwindLeft -= dt
+      sail.wind = { from: wrapPi(vessel.heading + Math.PI), speed: Math.max(sail.wind.speed, windRef), gust: 0 }
+    }
     const push = sailPush(sail.wind, vessel.heading, session.rules.windAssist)
     sail.view = push
     if (dt > 0 && sail.power.update(dt, { load: vessel.engineLoad, calm: weather.value }) === 'empty') {
@@ -776,6 +790,8 @@ async function launch() {
       }),
     }
     storm.tempo = 1 + (def.stormier ?? 0)
+    if (!resume) resetPlayState()
+    else clearGates()
     resetFloor(def.number)
     reefs = (def.reefs ?? []).map((r) => ({ ...relative(origin, r.at.fwd, r.at.right), radius: r.radius, health: r.health }))
     runIdentified.clear()
@@ -792,6 +808,221 @@ async function launch() {
     const outcome = await quiz.ask(quizSession, id)
     save(recordQuiz(progress, outcome.id, outcome.attempts, outcome.firstTry))
     return outcome
+  }
+  // ── 12D: answer gates, combo, crew spirit and powers ──
+  let combo = new Combo()
+  let adaptive = new Adaptive(2)
+  /** Questions already asked in this mission, and whether a spaced-repetition question was given. */
+  const usedQuestions = new Set<string>()
+  let reviewGiven = false
+  let storedPowers: BoostPower[] = []
+  let tailwindLeft = 0
+  let eagleLeft = 0
+  let waveCalm = false
+  interface GateRun {
+    asked: Asked
+    board: GateBoard | null
+    /** Seconds until the gates appear (Easy waits for "Ready" or 8 s); 0 once they are up. */
+    waitLeft: number
+    note: string
+    noteKind: '' | 'ok' | 'wrong'
+    reward?: string
+    /** After the right gate: seconds the explanation stays up before the next goal. */
+    closing: number
+    prev: { x: number; z: number } | null
+    resolve: () => void
+  }
+  let gateRun: GateRun | null = null
+  /** Layout-check only: a board and a power button drawn without a mission. */
+  let gateDemo: import('./ui/hud.ts').GateView | null = null
+  let demoBoost = false
+  function resetPlayState() {
+    combo = new Combo()
+    adaptive = new Adaptive(startLevel(session?.level ?? 'normal'))
+    usedQuestions.clear()
+    reviewGiven = false
+    storedPowers = []
+    tailwindLeft = eagleLeft = 0
+    waveCalm = false
+    clearGates()
+  }
+  function clearGates() {
+    gateRun = null
+    missionWorld.setGates(null)
+    missionWorld.setEagle(null)
+  }
+  /** The next question of a topic for the player's level; a question missed before comes back once per mission. */
+  function fromPool(pool: string): Soal | undefined {
+    const topic = topics.find((x) => x.topik === pool)
+    if (!topic) return undefined
+    const review = topic.soal.filter((s) => progress.edu[s.id]?.firstTry === false).map((s) => s.id)
+    const choice = pickQuestion(topic.soal, adaptive.level, { used: usedQuestions, review, reviewGiven })
+    if (choice?.review) reviewGiven = true
+    return choice?.soal
+  }
+  function givePower(p: BoostPower) {
+    if (!session) return
+    const s = session
+    toast.push({ id: 'power-use', kind: 'ok', text: t(`power.${p}.use` as StringKey), duration: 4200 })
+    sound.cue('checkpoint')
+    if (p === 'angin-buritan') tailwindLeft = powerNumbers.tailwind
+    else if (p === 'isi-surya' && s.sail) s.sail.power.battery = Math.min(1, s.sail.power.battery + powerNumbers.solar)
+    else if (p === 'tambal-lambung') hull.heal(powerNumbers.patch)
+    else if (p === 'mata-elang') {
+      const near = (s.hazards?.list ?? []).filter((h) => Math.hypot(h.x - vessel.position.x, h.z - vessel.position.z) < powerNumbers.eagleRadius)
+      missionWorld.setEagle(near)
+      eagleLeft = powerNumbers.eagle
+    } else if (p === 'penenang-ombak') waveCalm = true
+  }
+  const rewardContext = () => ({
+    battery: session?.sail ? session.sail.power.battery : null,
+    hull: hull.value,
+    hazards: !!session?.hazards,
+    wind: !!session?.sail,
+    waves: !!session?.def.script.some((x) => x.action.do === 'rogue'),
+  })
+  function useBoost() {
+    if (!session || !flow.playing || controls.quizOpen) return
+    const p = storedPowers.shift()
+    if (!p) {
+      toast.push({ id: 'power-use', kind: 'info', text: t('power.none'), duration: 2200 })
+      return
+    }
+    combo.use()
+    givePower(p)
+    refreshHud()
+  }
+  /** One question finished (on a card or at the gates): combo, crew spirit, the level and the reward. */
+  function afterAnswer(outcome: Outcome, reward?: string) {
+    adaptive.record(outcome.firstTry)
+    if (!session) return
+    if (!outcome.firstTry) {
+      combo.wrong()
+      return
+    }
+    const r = combo.right(true)
+    toast.push({ id: 'combo', kind: 'ok', text: `${t('gate.combo', { n: r.level, spirit: combo.spirit })} · ${t('gate.spirit', { n: r.gained })}`, duration: 3200 })
+    givePower(reward ? (reward as BoostPower) : chooseReward(rewardContext()))
+    if (r.power) {
+      const p = chooseReward(rewardContext())
+      storedPowers.push(p)
+      toast.push({ id: 'power-ready', kind: 'ok', text: t('gate.power.ready', { name: t(`power.${p}` as StringKey) }), duration: 6000 })
+    }
+  }
+  function placeGates() {
+    const run = gateRun
+    if (!run || !session) return
+    const wind = session.sail?.wind
+    const gates = layoutGates({
+      from: { x: vessel.position.x, z: vessel.position.z },
+      heading: vessel.heading,
+      count: run.asked.choices.length,
+      distance: 150,
+      spacing: 40,
+      windFrom: wind?.from,
+      dead: wind ? deadAngle(session.rules.windAssist) : undefined,
+    })
+    run.board = new GateBoard(gates, run.asked.correct)
+    run.waitLeft = 0
+    run.prev = { x: vessel.position.x, z: vessel.position.z }
+    run.note = ''
+    toast.push({ id: 'gate-note', kind: 'info', text: t('gate.hint'), duration: 6000 })
+    missionWorld.setGates(gates)
+  }
+  function gateReady() {
+    if (gateRun && !gateRun.board) placeGates()
+  }
+  /** Ask a question with answer gates when it fits (a short choice question at the surface), else on the card. */
+  async function askGates(soal: Soal, reward?: string): Promise<void> {
+    usedQuestions.add(soal.id)
+    if (!session || dive.submerged || !gateable(soal)) {
+      afterAnswer(await askQuestion(soal.id), reward)
+      return
+    }
+    const asked = quizSession.ask(soal.id)
+    await new Promise<void>((resolve) => {
+      gateRun = {
+        asked,
+        board: null,
+        waitLeft: session!.level === 'mudah' ? 8 : 0,
+        note: '',
+        noteKind: '',
+        reward,
+        closing: -1,
+        prev: null,
+        resolve,
+      }
+      if (gateRun.waitLeft === 0) placeGates()
+      else toast.push({ id: 'gate-note', kind: 'info', text: t('gate.wait'), duration: 7000 })
+    })
+  }
+  function gateStep(dt: number) {
+    const run = gateRun
+    if (!run || !session) return
+    if (!run.board) {
+      run.waitLeft -= dt
+      if (run.waitLeft <= 0) placeGates()
+      return
+    }
+    if (run.closing >= 0) {
+      run.closing -= dt
+      if (run.closing < 0) {
+        gateRun = null
+        missionWorld.setGates(null)
+        run.resolve()
+      }
+      return
+    }
+    const here = { x: vessel.position.x, z: vessel.position.z }
+    const ev = run.prev ? run.board.step(run.prev, here) : null
+    run.prev = here
+    if (!ev) return
+    const answer = quizSession.answer(ev.choice)
+    const label = letters[ev.choice]
+    if (ev.type === 'wrong') {
+      combo.wrong()
+      sound.cue('wrong')
+      missionWorld.markGate(ev.choice, false)
+      const damage = wrongGateDamage(session.level)
+      if (damage > 0) hull.hit(damage)
+      run.note = t('gate.wrong.short', { label })
+      run.noteKind = 'wrong'
+      toast.push({ id: 'gate-note', kind: 'warn', text: `${t('gate.wrong', { label, hint: answer.petunjuk ?? '' })}${damage > 0 ? ' ' + t('gate.wrong.hit') : ''}`, duration: 9000 })
+      return
+    }
+    sound.cue('checkpoint')
+    missionWorld.markGate(ev.choice, true)
+    const outcome = quizSession.lastOutcome ?? { id: run.asked.id, attempts: 1, firstTry: true }
+    save(recordQuiz(progress, outcome.id, outcome.attempts, outcome.firstTry))
+    run.note = t('gate.right.short')
+    run.noteKind = 'ok'
+    toast.push({ id: 'gate-note', kind: 'ok', text: t('gate.right', { text: answer.pembahasan ?? '' }), duration: 9000 })
+    run.closing = 4.5
+    afterAnswer(outcome, run.reward)
+  }
+  function powerStep(dt: number) {
+    if (eagleLeft > 0) {
+      eagleLeft -= dt
+      if (eagleLeft <= 0) missionWorld.setEagle(null)
+    }
+  }
+  /** What the HUD shows for the gate board and the stored power. */
+  function gateView() {
+    const run = gateRun
+    if (!run) return null
+    const sunk = new Set(run.board?.gates.filter((g) => g.sunk).map((g) => g.choice))
+    return {
+      combo: t('gate.combo.short', { n: combo.level, spirit: combo.spirit }),
+      question: run.asked.tanya,
+      rows: run.asked.choices.map((text, i) => ({
+        label: letters[i],
+        text,
+        state: (run.board?.done && i === run.asked.correct ? 'right' : sunk.has(i) ? 'sunk' : 'open') as 'open' | 'sunk' | 'right',
+      })),
+      note: run.note,
+      noteKind: run.noteKind,
+      ready: run.board ? null : t('gate.ready'),
+    }
   }
   /** End-of-run summary for the questions answered since the last reset. */
   function showQuizSummary(mission: string) {
@@ -848,7 +1079,7 @@ async function launch() {
       })
       sound.cue('checkpoint')
       // Questions and counts give their own feedback.
-      if (!['quiz', 'plan', 'count-thunder', 'dive-find', 'biota-photo', 'census'].includes(kind))
+      if (!['quiz', 'gate-quiz', 'plan', 'count-thunder', 'dive-find', 'biota-photo', 'census'].includes(kind))
         toast.push({ id: 'objective', kind: 'ok', text: t('obj.done', { label: labelFor(kind, n, total) }), duration: 2400 })
     } else if (event.type === 'checkpoint') {
       const cp = session.runner.checkpoint
@@ -869,7 +1100,16 @@ async function launch() {
     } else if (event.type === 'quiz') {
       if (event.question) quizSession.add(event.question)
       const runner = session.runner
-      void askQuestion(event.id).then(() => runner.quizDone())
+      usedQuestions.add(event.id)
+      void askQuestion(event.id).then((outcome) => {
+        afterAnswer(outcome)
+        runner.quizDone()
+      })
+    } else if (event.type === 'gate-quiz') {
+      const runner = session.runner
+      const soal = event.id ? allQuestions.find((q) => q.id === event.id) : fromPool(event.pool ?? '')
+      if (!soal) runner.quizDone()
+      else void askGates(soal, event.reward).then(() => runner.quizDone())
     } else if (event.type === 'strike') {
       storm.strike(event.distance, event.bearing)
       toast.push({ id: 'thunder', kind: 'info', text: t('thunder.flash'), duration: 2500 })
@@ -885,7 +1125,9 @@ async function launch() {
         vessel.position.clone().addScaledVector(vessel.course, event.eta),
         event.from,
         event.eta,
+        waveCalm ? 135 * powerNumbers.calm : undefined,
       )
+      waveCalm = false
     } else if (event.type === 'hint') {
       toast.push({ id: 'hint', kind: 'info', text: t(event.key as StringKey), duration: 5000 })
     } else if (event.type === 'wave-missed') {
@@ -993,6 +1235,11 @@ async function launch() {
         menu,
         quiz: {
           ask: askQuestion,
+          /** Add a made-up question (any form) and ask it on the card. */
+          askNew: (q: Soal) => {
+            quizSession.add(q)
+            return askQuestion(q.id)
+          },
           summary: showQuizSummary,
           reset: () => quizSession.reset(),
           idOf: (text: string) => allQuestions.find((q) => q.tanya === text)?.id ?? '',
@@ -1018,6 +1265,34 @@ async function launch() {
           table: censusTable,
           found: [...runIdentified],
         }),
+        /** 12D: the answer gates up now, the combo and the powers; `placeBoat` puts the boat somewhere. */
+        demoGate: (view: import('./ui/hud.ts').GateView | null, boost = false) => {
+          gateDemo = view
+          demoBoost = boost
+          refreshHud()
+        },
+        gates: () => ({
+          up: !!gateRun,
+          closing: gateRun?.closing,
+          note: gateRun?.note,
+          waiting: !!gateRun && !gateRun.board,
+          question: gateRun?.asked.tanya,
+          correct: gateRun?.asked.correct,
+          gates: gateRun?.board?.gates.map((g) => ({ label: g.label, x: g.x, z: g.z, facing: g.facing, sunk: g.sunk, choice: g.choice })) ?? [],
+          combo: combo.level,
+          spirit: combo.spirit,
+          best: combo.best,
+          stored: [...storedPowers],
+          level: adaptive.level,
+          battery: session?.sail?.power.battery ?? null,
+          boat: { x: vessel.position.x, z: vessel.position.z, heading: vessel.heading },
+          goal: session?.runner.current ? { x: session.runner.current.x, z: session.runner.current.z } : null,
+        }),
+        placeBoat: (x: number, z: number, heading: number) => vessel.placeAt(x, z, heading),
+        gateReady: () => gateReady(),
+        boost: () => useBoost(),
+        givePower: (p: BoostPower) => givePower(p),
+        stockPower: (p: BoostPower) => storedPowers.push(p),
         /** Move the dive-local boat (x, z metres; optional heading) so a test can reach a reef. */
         diveTo: (x: number, z: number, heading?: number) => {
           if (!diveWorld) return
@@ -1211,6 +1486,8 @@ async function launch() {
         throttle: vessel.throttle,
       },
       hull: session ? hull.value : null,
+      gate: gateDemo ?? gateView(),
+      boost: demoBoost ? { count: 2, label: t('power.mata-elang') } : storedPowers.length ? { count: storedPowers.length, label: t(`power.${storedPowers[0]}` as StringKey) } : null,
       goal,
       goals: session?.runner.markers ?? [],
       remaining: session?.runner.remaining ?? null,
@@ -1426,6 +1703,8 @@ async function launch() {
       )
       hazardStep(dt)
       phenomenaStep(dt)
+      gateStep(dt)
+      powerStep(dt)
       const sample = waveSample()
       for (const w of session.waveWatch.update(dt, sample, { heading: vessel.heading, speed: vessel.speed / speedScale })) {
         if (w.type === 'warning') {

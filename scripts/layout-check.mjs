@@ -47,6 +47,8 @@ const interactive = [
   '#zone-bl #power-button',
   '#zone-bl #sonar-button',
   '#zone-bl #photo-button',
+  '#zone-bl #boost-button',
+  '#gate-board',
   '#viewfinder #shutter',
   '#zone-bl #focus-button',
   '#stick',
@@ -525,6 +527,55 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.waitForSelector('#menu', { state: 'hidden' })
   await page.waitForSelector('#dive-button:not([hidden])')
   await check(page, 'free roam with dive button and sonar button', 'dive-button')
+  // 12D: the answer-gate board at its longest (140-character question, long choices), with the Ready button;
+  // then after a wrong gate with a stored power; then the other question forms on the card.
+  const longQ = 'Sebuah kapal berlayar dari pulau A menuju pulau B melawan angin dari arah timur laut sejauh dua belas kilometer. Ke mana haluannya?'.slice(0, 140)
+  const board = (over) => ({
+    combo: 'Kombo ×3 · Semangat 60%',
+    question: longQ,
+    rows: [
+      { label: 'A', text: 'Menghadap ke barat daya', state: 'open' },
+      { label: 'B', text: 'Menghadap ke timur laut, tepat melawan arah angin', state: 'open' },
+      { label: 'C', text: 'Menghadap ke tenggara', state: 'open' },
+    ],
+    note: '',
+    noteKind: '',
+    ready: 'Siap',
+    ...over,
+  })
+  await page.evaluate((v) => window.stormPassage.demoGate(v), board())
+  await page.waitForSelector('#gate-board:not([hidden])')
+  await check(page, 'gate board: longest question with the Ready button', 'gate-board')
+  await page.evaluate((v) => window.stormPassage.demoGate(v, true), board({ ready: null, note: 'Gerbang B salah.', noteKind: 'wrong', rows: [{ label: 'A', text: 'Menghadap ke barat daya', state: 'open' }, { label: 'B', text: 'Menghadap ke timur laut, tepat melawan arah angin', state: 'sunk' }, { label: 'C', text: 'Menghadap ke tenggara', state: 'open' }] }))
+  await page.waitForSelector('#boost-button:not([hidden])')
+  await check(page, 'gate board after a wrong gate, with a stored power', 'gate-wrong')
+  await page.click('#gate-board')
+  await check(page, 'gate board enlarged by a tap', 'gate-big')
+  await page.evaluate(() => window.stormPassage.demoGate(null))
+  const base = { petunjuk: 'petunjuk', pembahasan: 'pembahasan', tingkat: 1 }
+  const forms = [
+    { id: 'demo-angka', bentuk: 'angka', jawabAngka: 12, toleransi: 1, satuan: 'km', pilihan: [], benar: 0, tanya: longQ },
+    { id: 'demo-arah', bentuk: 'arah', jawabArah: 'TL', pilihan: [], benar: 0, tanya: 'Angin bertiup dari barat daya. Ke arah mana angin itu bergerak?' },
+    { id: 'demo-urut', bentuk: 'urutkan', pilihan: ['Lamun dan alga', 'Ikan kecil', 'Ikan kakap', 'Hiu'], benar: 0, tanya: 'Urutkan rantai makanan laut dari produsen sampai pemangsa puncak.' },
+    { id: 'demo-bs', bentuk: 'benar-salah', pilihan: ['Benar', 'Salah'], benar: 0, tanya: 'Lumba-lumba adalah mamalia yang bernapas dengan paru-paru.' },
+  ]
+  for (const f of forms) {
+    await page.evaluate((q) => { window.__ask = window.stormPassage.quiz.askNew(q) }, { ...base, ...f })
+    await page.waitForSelector('#quiz:not([hidden]) .quiz-card')
+    await check(page, `question form: ${f.bentuk}`, `form-${f.bentuk}`)
+    if (f.bentuk === 'angka') {
+      await page.fill('#quiz-number', '12')
+      await page.click('.quiz-number .quiz-next')
+    } else if (f.bentuk === 'arah') await page.click('.quiz-dir:has(b:text-is("TL"))')
+    else if (f.bentuk === 'urutkan') {
+      for (const item of f.pilihan) await page.click(`.quiz-order:has-text("${item}")`)
+      await page.click('.quiz-actions .quiz-next >> nth=0')
+    } else await page.click('.quiz-choice >> nth=0')
+    await page.waitForSelector('.quiz-feedback .quiz-next')
+    await check(page, `question form: ${f.bentuk}, answered right`, undefined)
+    await page.click('.quiz-feedback .quiz-next')
+    await page.waitForSelector('#quiz', { state: 'hidden' })
+  }
   // 12C3: the sonar card with a profile (pings 60 m apart), then closed again.
   await page.evaluate(() => { window.__sonar = window.stormPassage.showSonar() })
   await page.waitForSelector('#quiz:not([hidden]) .sonar-chart')

@@ -221,7 +221,7 @@ function sail(def, { dt = 1 / 20, limit = 600, heading = 0 } = {}) {
       hull: hull.value,
     })) {
       seen.push(e)
-      if (e.type === 'quiz') run.quizDone()
+      if (e.type === 'quiz' || e.type === 'gate-quiz') run.quizDone()
       if (e.type === 'thunder') thunderHeard = true
       if (e.type === 'mission-complete' || e.type === 'mission-failed') result = e
     }
@@ -239,7 +239,7 @@ test('An autopilot finishes Mission 3 (Jalur Suar) before the 300 s limit and me
   const result = sail(missionById('jalur-suar'))
   assert.equal(result?.type, 'mission-complete', JSON.stringify(result))
   assert.ok(result.time < 300, `took ${result.time}s`)
-  assert.deepEqual(result.events.filter((e) => e.type === 'quiz').map((e) => e.id), ['kompas-4'])
+  assert.deepEqual(result.events.filter((e) => e.type === 'gate-quiz').map((e) => e.id), ['kompas-4'])
 })
 
 test('A scripted rogue wave reaches the chosen point on time, from the chosen bearing, and can be released', async () => {
@@ -282,6 +282,11 @@ test('Every question a mission asks exists in the bank, and the bank stays valid
   for (const m of missions)
     for (const o of m.objectives) {
       if (o.type === 'quiz') assert.ok(ids.has(o.id), `${m.id}: ${o.id}`)
+      if (o.type === 'gate-quiz') {
+        assert.ok(o.id || o.pool, `${m.id}: a gate-quiz needs an id or a pool`)
+        if (o.id) assert.ok(ids.has(o.id), `${m.id}: ${o.id}`)
+        if (o.pool) assert.ok(bank.some((q) => q.id.startsWith(o.pool + '-')), `${m.id}: pool ${o.pool}`)
+      }
       if (o.type === 'plan') for (const id of o.quizzes) assert.ok(ids.has(id), `${m.id}: ${id}`)
     }
   for (const n of readdirSync(bankDir)) assert.deepEqual(validateTopic(JSON.parse(readFileSync(new URL(n, bankDir), 'utf8'))), [], n)
@@ -343,8 +348,8 @@ test('A coordinate goal is reached by the position, and help is asked for again 
   run.update(0.1, boat())
   const events = run.update(0.1, boat({ x: first.x, z: first.z }))
   assert.ok(events.some((e) => e.type === 'objective-done' && e.index === 0))
-  const quiz = events.find((e) => e.type === 'quiz')
-  assert.equal(quiz.id, 'kompas-1', 'the question follows in the same step')
+  const quiz = events.find((e) => e.type === 'gate-quiz')
+  assert.equal(quiz.pool, 'kompas', 'the question follows in the same step, picked from the topic')
   assert.equal(run.action, null, 'a question is not a coordinate goal')
   // The boat stays put: nothing moves on until the question is answered.
   assert.equal(run.update(5, boat()).filter((e) => e.type === 'objective-done').length, 0)
@@ -490,7 +495,7 @@ test('An autopilot finishes Mission 2 (Cari Pelampung) with no marker, answering
   for (const heading of [0, 2.2]) {
     const result = sail(missionById('cari-pelampung'), { limit: 600, heading })
     assert.equal(result.type, 'mission-complete', `heading ${heading}: ${JSON.stringify({ ...result, events: result.events.length })}`)
-    assert.deepEqual(result.events.filter((e) => e.type === 'quiz').map((e) => e.id), ['kompas-1', 'kompas-2', 'kompas-3'])
+    assert.deepEqual(result.events.filter((e) => e.type === 'gate-quiz').map((e) => e.pool), ['kompas', 'kompas', 'kompas'])
     assert.ok(result.time <= 240, `took ${result.time}s`)
   }
 })
@@ -740,4 +745,15 @@ test('Mission 1 has wind from ahead on the port side, and the second buoy is in 
 
 test('Other missions have no wind yet (they drive as before)', () => {
   for (const m of missions) if (m.number !== 1) assert.equal(m.wind, undefined, m.id)
+})
+
+test('A gate-quiz objective asks once, waits for the answer, then moves on', () => {
+  const def = { ...missionById('jalur-suar'), objectives: [{ type: 'gate-quiz', pool: 'kompas', reward: 'isi-surya' }, { type: 'survive', seconds: 1 }], script: [], timer: undefined }
+  const run = new MissionRunner(def, origin)
+  const first = run.update(0.1, boat())
+  assert.deepEqual(first.filter((e) => e.type === 'gate-quiz'), [{ type: 'gate-quiz', id: undefined, pool: 'kompas', reward: 'isi-surya' }])
+  assert.equal(run.update(5, boat()).filter((e) => e.type === 'objective-done').length, 0, 'waits for the answer')
+  assert.equal(run.update(1, boat()).filter((e) => e.type === 'gate-quiz').length, 0, 'not asked twice')
+  run.quizDone()
+  assert.ok(run.update(0.1, boat()).some((e) => e.type === 'objective-done' && e.index === 0))
 })

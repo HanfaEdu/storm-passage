@@ -79,6 +79,8 @@ export type RunnerEvent =
   | { type: 'wave-missed' }
   /** Show a question; answer with `quizDone()`. `question` is set when it was made on the spot. */
   | { type: 'quiz'; id: string; question?: Soal }
+  /** 12D1: ask a question with answer gates (or on the card if it does not fit); answer with `quizDone()`. */
+  | { type: 'gate-quiz'; id?: string; pool?: string; reward?: string }
   /** A thunder strike for the count; `bearing` is where to draw it, in the heading convention. */
   | { type: 'strike'; distance: number; bearing: number }
   | { type: 'thunder' }
@@ -406,7 +408,7 @@ export class MissionRunner {
       }
       let met = false
       if (o.type === 'reach' || o.type === 'coordinate' || o.type === 'star-south') met = Math.hypot(g.x - s.x, g.z - s.z) <= o.radius
-      else if (o.type === 'quiz') met = this.quizAnswered
+      else if (o.type === 'quiz' || o.type === 'gate-quiz') met = this.quizAnswered
       else if (o.type === 'count-thunder') {
         const th = this.thunder
         if ((th.phase === 'flash' || th.phase === 'counting') && !th.heard && this.elapsed - th.strikeAt >= o.delay) {
@@ -534,6 +536,9 @@ export class MissionRunner {
     if (o.type === 'quiz') {
       this.waiting = true
       events.push({ type: 'quiz', id: o.id })
+    } else if (o.type === 'gate-quiz') {
+      this.waiting = true
+      events.push({ type: 'gate-quiz', id: o.id, pool: o.pool, reward: o.reward })
     } else if (o.type === 'plan') {
       this.waiting = true
       events.push({ type: 'quiz', id: o.quizzes[0] })

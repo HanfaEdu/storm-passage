@@ -36,6 +36,8 @@ export interface ControlHooks {
   photo(): void
   /** V: take the picture. */
   shutter(): void
+  /** B or the Boost button: use a stored power (12D3). */
+  boost(): void
 }
 
 type Pointer = { x: number; y: number }
@@ -155,6 +157,7 @@ export class Controls {
           'KeyN',
           'KeyG',
           'KeyV',
+          'KeyB',
           'KeyP',
           'Space',
           'ArrowUp',
@@ -209,6 +212,9 @@ export class Controls {
           break
         case 'KeyV':
           hooks.shutter()
+          break
+        case 'KeyB':
+          hooks.boost()
           break
         case 'KeyM':
           notify(t(sound.toggle() ? 'sound.on' : 'sound.off'))

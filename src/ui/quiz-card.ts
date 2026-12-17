@@ -3,6 +3,7 @@ import type { Asked, Outcome, QuizSession, Summary } from '../edu/quiz.ts'
 import type { CueName } from '../game/cues.ts'
 import { biotaById, keyStep, validChain, type Biota, type KeyStep } from '../edu/biota.ts'
 import { accuracy, bars, conclusion, type CensusTable } from '../edu/census.ts'
+import type { Arah } from '../edu/forms.ts'
 import { el, setModal, trapFocus } from './layout.ts'
 import { t } from './strings.ts'
 
@@ -90,30 +91,142 @@ export class QuizCard {
     const feedback = el('div', 'quiz-feedback')
     feedback.setAttribute('role', 'status')
     feedback.setAttribute('aria-live', 'polite')
-    const buttons = asked.choices.map((text, i) => {
+    /** Show the verdict of one answer. Returns true when it was right (the question is finished). */
+    const verdict = (answer: ReturnType<QuizSession['answer']>, lock: () => void) => {
+      feedback.replaceChildren()
+      if (answer.verdict === 'salah') {
+        this.hooks.cue('wrong')
+        feedback.append(el('p', 'quiz-verdict wrong', t('quiz.wrong')), el('p', undefined, `${t('quiz.hint')}: ${answer.petunjuk}`))
+        return false
+      }
+      this.hooks.cue('checkpoint')
+      lock()
+      const go = el('button', 'quiz-next', t('quiz.continue'))
+      go.type = 'button'
+      go.addEventListener('click', next)
+      feedback.append(el('p', 'quiz-verdict ok', t('quiz.correct')), el('p', undefined, `${t('quiz.explain')}: ${answer.pembahasan}`), go)
+      // Scrolls the card so the button and the explanation above it are in view.
+      go.focus()
+      return true
+    }
+    let buttons: HTMLButtonElement[] = []
+    if (asked.bentuk === 'angka') {
+      const row = el('div', 'quiz-number')
+      const label = el('label', undefined, t('quiz.number.label'))
+      const input = el('input') as HTMLInputElement
+      input.type = 'text'
+      input.inputMode = 'decimal'
+      input.autocomplete = 'off'
+      input.id = 'quiz-number'
+      label.htmlFor = input.id
+      const unit = el('span', 'quiz-unit', asked.satuan ?? '')
+      const send = el('button', 'quiz-next', t('quiz.number.send'))
+      send.type = 'button'
+      const submit = () => {
+        const value = Number(input.value.trim().replace(',', '.'))
+        if (input.value.trim() === '' || !Number.isFinite(value)) {
+          feedback.replaceChildren(el('p', 'quiz-verdict wrong', t('quiz.number.bad')))
+          return
+        }
+        if (verdict(session.submit(value), () => ((input.disabled = true), (send.disabled = true)))) return
+        input.select()
+      }
+      send.addEventListener('click', submit)
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') submit()
+        event.stopPropagation() // digits must not press the choice shortcuts
+      })
+      row.append(label, input, unit, send)
+      choices.replaceWith(row)
+      card.append(eyebrow, heading, row, feedback)
+      queueMicrotask(() => input.focus({ preventScroll: true }))
+      return card
+    }
+    if (asked.bentuk === 'arah') {
+      const rose = el('div', 'quiz-rose')
+      rose.setAttribute('role', 'group')
+      rose.setAttribute('aria-label', t('quiz.dir.label'))
+      // Laid out on a 3×3 grid like a map: north at the top.
+      const cells: (Arah | null)[] = ['BL', 'U', 'TL', 'B', null, 'T', 'BD', 'S', 'TG']
+      const btns: HTMLButtonElement[] = []
+      for (const d of cells) {
+        if (!d) {
+          rose.append(el('span', 'quiz-rose-mid', '✛'))
+          continue
+        }
+        const b = el('button', 'quiz-choice quiz-dir')
+        b.type = 'button'
+        b.append(el('b', undefined, d), el('span', undefined, t(`dir.${d}` as never)))
+        b.addEventListener('click', () => {
+          if (verdict(session.submit(d), () => btns.forEach((x) => (x.disabled = true)))) b.classList.add('correct')
+          else {
+            b.disabled = true
+            b.classList.add('wrong')
+          }
+        })
+        btns.push(b)
+        rose.append(b)
+      }
+      choices.replaceWith(rose)
+      card.append(eyebrow, heading, el('p', 'quiz-help', t('quiz.dir.label')), rose, feedback)
+      return card
+    }
+    if (asked.bentuk === 'urutkan') {
+      const tapped: number[] = []
+      const items = asked.choices.map((text, i) => {
+        const b = el('button', 'quiz-choice quiz-order')
+        b.type = 'button'
+        b.append(el('span', 'quiz-key', ''), el('span', undefined, text))
+        b.addEventListener('click', () => {
+          if (tapped.includes(i)) return
+          tapped.push(i)
+          b.disabled = true
+          b.querySelector('.quiz-key')!.textContent = String(tapped.length)
+          check.disabled = tapped.length < asked.choices.length
+        })
+        return b
+      })
+      const check = el('button', 'quiz-next', t('quiz.order.check'))
+      check.type = 'button'
+      check.disabled = true
+      const reset = el('button', 'quiz-next quiz-secondary', t('quiz.order.reset'))
+      reset.type = 'button'
+      const clear = () => {
+        tapped.length = 0
+        for (const b of items) {
+          b.disabled = false
+          b.classList.remove('wrong')
+          b.querySelector('.quiz-key')!.textContent = ''
+        }
+        check.disabled = true
+      }
+      reset.addEventListener('click', clear)
+      check.addEventListener('click', () => {
+        const answer = session.submit([...tapped])
+        if (verdict(answer, () => ([...items, check, reset].forEach((x) => (x.disabled = true)), items.forEach((x) => x.classList.add('correct'))))) return
+        for (const b of items) b.classList.add('wrong')
+        window.setTimeout(clear, 900)
+      })
+      choices.replaceChildren(...items)
+      card.append(eyebrow, heading, el('p', 'quiz-help', t('quiz.order.label')), choices, el('div', 'quiz-actions'), feedback)
+      card.querySelector('.quiz-actions')!.append(check, reset)
+      return card
+    }
+    buttons = asked.choices.map((text, i) => {
       const b = el('button', 'quiz-choice')
       b.type = 'button'
       b.append(el('span', 'quiz-key', String(i + 1)), el('span', undefined, text))
       b.addEventListener('click', () => {
         const answer = session.answer(i)
-        feedback.replaceChildren()
-        if (answer.verdict === 'salah') {
-          this.hooks.cue('wrong')
+        const ok = verdict(answer, () => {
+          for (const other of buttons) other.disabled = true
+          b.classList.add('correct')
+        })
+        if (!ok) {
           b.disabled = true
           b.classList.add('wrong')
-          feedback.append(el('p', 'quiz-verdict wrong', t('quiz.wrong')), el('p', undefined, `${t('quiz.hint')}: ${answer.petunjuk}`))
           buttons.find((other) => !other.disabled)?.focus({ preventScroll: true })
-          return
         }
-        this.hooks.cue('checkpoint')
-        for (const other of buttons) other.disabled = true
-        b.classList.add('correct')
-        const go = el('button', 'quiz-next', t('quiz.continue'))
-        go.type = 'button'
-        go.addEventListener('click', next)
-        feedback.append(el('p', 'quiz-verdict ok', t('quiz.correct')), el('p', undefined, `${t('quiz.explain')}: ${answer.pembahasan}`), go)
-        // Scrolls the card so the button and the explanation above it are in view.
-        go.focus()
       })
       return b
     })

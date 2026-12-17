@@ -104,8 +104,8 @@ export class Encounters {
   }
 
   /** Mission script: a crest reaches `at` in `eta` seconds from the given bearing. */
-  forceWave(time: number, at: Vector3, from: number, eta: number) {
-    this.wave.trigger(time, at.x, at.z, from, eta)
+  forceWave(time: number, at: Vector3, from: number, eta: number, peak?: number) {
+    this.wave.trigger(time, at.x, at.z, from, eta, peak)
   }
 
   /** The sea returns to its natural swells (end of a scripted mission). */

@@ -2046,3 +2046,218 @@ canvas.idle {
 #menu .bio-item.seen {
   opacity: 0.7;
 }
+
+/* Answer gates (12D1): the question board in the top column, and the stored-power button. */
+#gate-board[hidden],
+#gate-ready[hidden],
+#boost-button[hidden],
+#gate-combo:empty,
+#gate-note:empty {
+  display: none;
+}
+#gate-board {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 5px 9px 5px;
+  border-radius: 12px;
+  background: #061321b8;
+  border: 1px solid #ffbf6b66;
+  backdrop-filter: blur(6px);
+  font-size: 11px;
+  line-height: 1.25;
+  color: #e8f6ff;
+  pointer-events: auto;
+  cursor: pointer;
+  max-height: 100%;
+  overflow: auto;
+}
+#gate-board.big {
+  font-size: 15px;
+}
+#gate-board p {
+  margin: 0;
+}
+#gate-q {
+  font-weight: 700;
+}
+#gate-choices {
+  margin: 3px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 1px;
+}
+#gate-choices li {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  min-width: 0;
+}
+#gate-choices li span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#gate-board.big #gate-choices li span {
+  white-space: normal;
+}
+#gate-choices b {
+  flex: none;
+  min-width: 1.4em;
+  text-align: center;
+  border-radius: 6px;
+  background: #ffbf6b33;
+  color: #ffe0b0;
+}
+#gate-choices li[data-state='sunk'] {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+#gate-choices li[data-state='right'] b {
+  background: #3ddc8a55;
+  color: #d8ffe9;
+}
+#gate-foot {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+  min-width: 0;
+  white-space: nowrap;
+}
+#gate-board.big #gate-foot {
+  white-space: normal;
+  flex-wrap: wrap;
+}
+#gate-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#gate-combo {
+  color: #ffbf6b;
+  font-weight: 700;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#gate-note {
+  color: #cfe4f2;
+}
+#gate-note[data-kind='ok'] {
+  color: #8cf2b8;
+}
+#gate-note[data-kind='wrong'] {
+  color: #ffb4a8;
+}
+#gate-ready {
+  flex: none;
+  margin-left: auto;
+  min-height: 24px;
+  padding: 1px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: #1a1206d9;
+  color: #ffe1a7;
+  font: 600 12px / 1.2 inherit;
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#hud.modal-open #gate-board {
+  opacity: 0;
+  pointer-events: none;
+}
+#boost-button {
+  position: relative;
+  color: #ffe08a;
+}
+#boost-count {
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: #ffbf6b;
+  color: #1a1206;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+#objective.under-gate {
+  display: none;
+}
+
+/* Other question forms (12D5): a number box, a compass rose and cards to put in order. */
+.quiz-number {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+.quiz-number label {
+  flex: 1 0 100%;
+}
+.quiz-number input {
+  flex: 1 1 120px;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0a1c2e;
+  color: #fff;
+  font: 600 18px / 1.2 inherit;
+  font-family: inherit;
+}
+.quiz-unit {
+  font-weight: 600;
+}
+.quiz-rose {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 8px 0;
+}
+.quiz-rose-mid {
+  display: grid;
+  place-items: center;
+  opacity: 0.5;
+}
+.quiz-dir {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 6px 4px;
+  min-height: 48px;
+  text-align: center;
+  font-size: 11px;
+}
+.quiz-dir b {
+  font-size: 15px;
+}
+.quiz-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.quiz-help {
+  margin: 6px 0;
+  color: #cfe4f2;
+}
+.quiz-secondary {
+  background: transparent;
+  color: #cfe4f2;
+  border: 1px solid var(--line);
+}
