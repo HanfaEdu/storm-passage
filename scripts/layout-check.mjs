@@ -37,8 +37,6 @@ const interactive = [
   '#compass',
   '#gauges',
   '#wind',
-  '#battery',
-  '#hull',
   '#radar',
   '#marker .diamond',
   '#marker .arrow',
