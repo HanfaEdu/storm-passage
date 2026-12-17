@@ -74,6 +74,10 @@ Total soal bertanda: 107. Fakta ditulis konservatif dan perlu dirujuk ke buku IP
 | pulang | Matematika | `pulang-3`..`pulang-5` (3) | soal 3–5 (hitungan jarak/kecepatan/waktu) |
 | skala | Matematika | `skala-1`..`skala-6` (6) | konversi cm–m–km, hitungan skala (jawaban angka) |
 
+### 12D10: Buku Catatan Penjelajah (yang perlu dicek guru)
+
+Pertanyaan kesimpulan (`science-questions.ts`) dibuat saat bermain dari data siswa sendiri; teksnya Bahasa Indonesia. Pernyataan yang dianggap "didukung data" hanya dibuat bila data benar-benar mendukungnya (gerak searah angin dalam 45°; kapal lurus tanpa belok). Panduan diskusi per fenomena ada di `docs/PANDUAN-GURU-SAINS.md` dan memuat butir bertanda **[perlu dicek guru]**: musim pancaroba di wilayah sekolah, perilaku pusaran arus, dan penjelasan batu apung.
+
  (isi setelah uji)
 
 | Soal / layar | Siswa bingung karena | Usulan |

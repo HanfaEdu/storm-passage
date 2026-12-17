@@ -1,5 +1,6 @@
 import { difficulties, type Difficulty } from '../game/difficulty.ts'
 import type { Flow } from '../game/flow.ts'
+import { chartOf, type Point } from '../edu/chart.ts'
 import { el, setModal, trapFocus } from './layout.ts'
 import { t, type StringKey } from './strings.ts'
 
@@ -79,6 +80,26 @@ export interface TeacherExtra {
   report: string
 }
 
+/** 12D10: what the Explorer's Notebook page shows; every text is already in the player's language. */
+export interface NotebookView {
+  badges: { id: string; label: string; have: string; earned: boolean; note?: string }[]
+  entries: {
+    id: string
+    title: string
+    mission: string
+    guess: string
+    result: string
+    resultKind: 'benar' | 'salah' | ''
+    conclusion: string
+    data: string
+    /** Distance to the boat over time. */
+    points: Point[]
+    runs: string
+  }[]
+  /** Plain text of the notebook for the teacher to copy; only with teacher mode. */
+  report?: string
+}
+
 export interface MenuData {
   hasProgress: boolean
   missions: MissionCard[]
@@ -91,6 +112,7 @@ export interface MenuData {
   /** Empty unless teacher mode is on. */
   teacher: TeacherTopic[]
   teacherExtra?: TeacherExtra
+  notebook?: NotebookView
 }
 
 const star = (on: boolean) => (on ? '★' : '☆')
@@ -189,6 +211,94 @@ export class Menu {
     return wrap
   }
 
+  /** The Explorer's Notebook (12D10): badges, then one card per observation with a small line chart drawn in SVG. */
+  private notebookPage(view: NotebookView) {
+    const box = el('section', 'notebook')
+    box.setAttribute('aria-labelledby', 'notebook-title')
+    const heading = el('h3', 'sub', t('nb.title'))
+    heading.id = 'notebook-title'
+    box.append(heading)
+    const row = el('ul', 'nb-badges')
+    for (const b of view.badges) {
+      const li = el('li', b.earned ? 'earned' : '')
+      li.append(el('strong', undefined, b.label), el('span', undefined, b.have))
+      if (b.note) li.append(el('small', undefined, b.note))
+      row.append(li)
+    }
+    box.append(row)
+    if (view.entries.length === 0) box.append(el('p', 'story', t('nb.empty')))
+    for (const e of view.entries) {
+      const card = el('article', 'nb-entry')
+      card.dataset.entry = e.id
+      card.append(el('h4', undefined, e.title), el('small', undefined, e.mission))
+      const facts = el('ul', 'nb-facts')
+      facts.append(el('li', undefined, e.guess), el('li', e.resultKind ? `nb-${e.resultKind}` : '', e.result), el('li', undefined, e.conclusion))
+      card.append(facts)
+      if (e.data) card.append(el('p', 'nb-data', e.data))
+      const chart = chartOf(e.points, 280, 96)
+      const ns = 'http://www.w3.org/2000/svg'
+      const svg = document.createElementNS(ns, 'svg')
+      svg.setAttribute('viewBox', '0 0 280 96')
+      svg.setAttribute('class', 'nb-chart')
+      svg.setAttribute('role', 'img')
+      svg.setAttribute('aria-label', t('nb.chart'))
+      if (chart.empty) {
+        const text = document.createElementNS(ns, 'text')
+        text.setAttribute('x', '140')
+        text.setAttribute('y', '52')
+        text.setAttribute('text-anchor', 'middle')
+        text.textContent = t('nb.chart.empty')
+        svg.append(text)
+      } else {
+        if (chart.path) {
+          const line = document.createElementNS(ns, 'path')
+          line.setAttribute('d', chart.path)
+          line.setAttribute('class', 'line')
+          svg.append(line)
+        }
+        for (const d of chart.dots) {
+          const dot = document.createElementNS(ns, 'circle')
+          dot.setAttribute('cx', String(d.x))
+          dot.setAttribute('cy', String(d.y))
+          dot.setAttribute('r', '2.6')
+          dot.setAttribute('class', 'dot')
+          svg.append(dot)
+        }
+      }
+      card.append(svg, el('small', 'nb-axis', t('nb.chart')), el('small', undefined, e.runs))
+      box.append(card)
+    }
+    if (view.report) {
+      const status = el('small', 'teacher-note')
+      status.setAttribute('role', 'status')
+      const copyBox = el('textarea', 'quiz-copy')
+      copyBox.readOnly = true
+      copyBox.hidden = true
+      copyBox.rows = 6
+      copyBox.setAttribute('aria-label', t('nb.copy'))
+      const report = view.report
+      const copy = el('button', 'quiz-next', t('nb.copy'))
+      copy.id = 'notebook-copy'
+      copy.type = 'button'
+      copy.addEventListener('click', () => {
+        const failed = () => {
+          status.textContent = t('summary.copyfail')
+          copyBox.value = report
+          copyBox.hidden = false
+          copyBox.focus()
+          copyBox.select()
+        }
+        if (!navigator.clipboard?.writeText) return failed()
+        navigator.clipboard.writeText(report).then(() => {
+          copyBox.hidden = true
+          status.textContent = t('summary.copied')
+        }, failed)
+      })
+      box.append(copy, status, copyBox)
+    }
+    return box
+  }
+
   private teacherList(topics: TeacherTopic[], extra?: TeacherExtra) {
     const box = el('details', 'teacher')
     box.append(el('summary', undefined, t('teacher.title')))
@@ -273,7 +383,7 @@ export class Menu {
     }
     const title = (text: string, small = false) => add(el(small ? 'h2' : 'h1', small ? 'sub' : 'title', text))
 
-    const { hasProgress, missions, journal, distance, teacher, teacherExtra, difficulty, biota } = this.data()
+    const { hasProgress, missions, journal, distance, teacher, teacherExtra, difficulty, biota, notebook } = this.data()
     if (screen === 'menu') {
       title(t('game.name'))
       add(el('p', 'tagline', t('game.subtitle')))
@@ -315,6 +425,7 @@ export class Menu {
         }
         grid.append(button(t('web.button'), () => this.act.showWeb(), { id: 'bio-web' }))
       }
+      if (notebook) add(this.notebookPage(notebook))
       add(button(t('missions.back'), () => this.flow.back(), { id: 'journal-back' }))
     } else if (screen === 'missions') {
       title(t('missions.title'), true)

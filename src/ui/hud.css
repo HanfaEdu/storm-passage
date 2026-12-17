@@ -2273,3 +2273,77 @@ canvas.idle {
   color: #cfe4f2;
   border: 1px solid var(--line);
 }
+
+/* Explorer's Notebook in the journal (12D10). */
+#menu .nb-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+#menu .nb-badges li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: #ffffff10;
+  opacity: 0.6;
+  overflow-wrap: anywhere;
+}
+#menu .nb-badges li.earned {
+  opacity: 1;
+  background: #ffbc7424;
+}
+#menu .nb-entry {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #ffffff0f;
+  overflow-wrap: anywhere;
+}
+#menu .nb-entry h4 {
+  margin: 0;
+}
+#menu .nb-facts {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+#menu .nb-facts .nb-benar {
+  color: #9be8a8;
+}
+#menu .nb-facts .nb-salah {
+  color: #ffbc74;
+}
+#menu .nb-data {
+  margin: 4px 0;
+  font-size: 12px;
+  opacity: 0.85;
+}
+#menu .nb-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 110px;
+  border-radius: 8px;
+  background: #ffffff10;
+}
+#menu .nb-chart .line {
+  fill: none;
+  stroke: #7fd8ff;
+  stroke-width: 2;
+}
+#menu .nb-chart .dot {
+  fill: #ffbc74;
+}
+#menu .nb-chart text {
+  fill: #cfe4f2;
+  font-size: 11px;
+}
+#menu .nb-entry small,
+#menu .nb-badges small {
+  display: block;
+  margin-top: 2px;
+}
