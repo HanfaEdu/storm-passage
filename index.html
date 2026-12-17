@@ -253,10 +253,21 @@
         <output id="fps" aria-hidden="true" hidden></output>
       </div>
       <div id="top-col">
-        <div id="compass" class="play-only" role="img" data-i18n-label="compass.label" aria-label="Compass">
-          <div id="compass-strip"></div>
-          <i id="compass-goal" hidden></i>
-          <i id="compass-mark"></i>
+        <div id="compass-row">
+          <div id="compass" class="play-only" role="img" data-i18n-label="compass.label" aria-label="Compass">
+            <div id="compass-strip"></div>
+            <i id="compass-goal" hidden></i>
+            <i id="compass-mark"></i>
+          </div>
+          <svg id="wind" class="play-only" hidden role="img" data-i18n-label="wind.label" aria-label="Wind direction"
+            width="30" height="30" viewBox="-15 -15 30 30">
+            <circle class="wind-ring" r="14" />
+            <path id="wind-dead" class="wind-arc dead" d="" />
+            <path id="wind-fast-r" class="wind-arc fast" d="" />
+            <path id="wind-fast-l" class="wind-arc fast" d="" />
+            <path class="wind-bow" d="M0 -14.5v-0.01M-2.4 -12.6L0 -15.2L2.4 -12.6z" />
+            <g id="wind-arrow"><path class="wind-tip" d="M0 -12.5L3.4 -5.2H-3.4z" /><path class="wind-tail" d="M0 -5.2V3" /></g>
+          </svg>
         </div>
         <div id="objective" hidden aria-live="off">
           <span id="objective-arrow" aria-hidden="true"></span>
@@ -283,7 +294,10 @@
         <div id="speed"><b id="speed-value">0</b><small data-i18n="knots">kn</small></div>
         <div id="depth" hidden><b id="depth-value">0</b><small data-i18n="dive.unit">m</small></div>
         <div id="throttle" aria-hidden="true"><i id="throttle-fill"></i></div>
-        <div id="hull" hidden role="img" data-i18n-label="hull.label" aria-label="Hull"><i id="hull-fill"></i></div>
+        <div id="bars" hidden>
+          <div id="hull" hidden role="img" data-i18n-label="hull.label" aria-label="Hull"><i id="hull-fill"></i></div>
+          <div id="battery" hidden role="img" data-i18n-label="battery.label" aria-label="Battery"><i id="battery-fill"></i></div>
+        </div>
       </div>
       <div id="zone-bl" class="play-only">
         <button type="button" id="camera-button" class="hud-button" aria-label="Change camera"
@@ -298,6 +312,17 @@
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 10v4h3l6 4V6L7 10H4z" /><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" />
+          </svg>
+        </button>
+        <button type="button" id="power-button" class="hud-button" hidden aria-label="Sail / Engine"
+          title="Sail / Engine" data-i18n-label="power.toggle" aria-keyshortcuts="X" data-mode="sail">
+          <svg class="icon-sail" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v14M12 4c4 2 6 6 6 11h-6M12 7c-3 2-5 5-5 8h5M4 19h16" />
+          </svg>
+          <svg class="icon-engine" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="1.8" /><path d="M12 10.2C12 6 10.5 4 8.5 4.6 7 5.2 7.6 8 10.4 10.8M13.8 12c4.2 0 6.2 1.5 5.6 3.5-.6 1.5-3.4.9-6.2-1.9M12 13.8c0 4.2 1.5 6.2 3.5 5.6 1.5-.6.9-3.4-1.9-6.2" />
           </svg>
         </button>
         <button type="button" id="focus-button" class="hud-button" aria-label="Look at goal"

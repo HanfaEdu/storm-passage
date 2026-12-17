@@ -16,6 +16,7 @@ const keys: [string, StringKey][] = [
   ['Space', 'help.key.pause'],
   ['M', 'help.key.sound'],
   ['L', 'help.key.lightning'],
+  ['X', 'help.key.power'],
   ['E', 'help.key.encounters'],
   ['F', 'help.key.fullscreen'],
   ['H', 'help.key.help'],

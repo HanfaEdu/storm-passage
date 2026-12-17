@@ -1117,8 +1117,15 @@ canvas.idle {
 #hud:not(.playing) .play-only {
   display: none;
 }
+#compass-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 #compass {
   position: relative;
+  flex: 1 1 0;
+  min-width: 0;
   height: 30px;
   overflow: hidden;
   border-radius: 15px;
@@ -1338,8 +1345,18 @@ canvas.idle {
   font-size: 12px;
   color: #cfe4f2;
 }
+#bars {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+#bars > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
 #throttle,
-#hull {
+#hull,
+#battery {
   position: relative;
   width: 100%;
   height: 5px;
@@ -1347,8 +1364,87 @@ canvas.idle {
   background: #ffffff26;
   overflow: hidden;
 }
-#hull[hidden] {
+#bars[hidden],
+#hull[hidden],
+#battery[hidden],
+#wind[hidden],
+#power-button[hidden] {
   display: none;
+}
+/* The battery sits beside the hull bar: blue-white while it holds, amber low, and a sun mark while charging. */
+#battery i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: #8fd3ff;
+  transition: width 0.2s linear;
+}
+#battery[data-tone='warn'] i {
+  background: var(--warn);
+}
+#battery[data-tone='critical'] i {
+  background: #ff4d4d;
+}
+#battery[data-charging='true']::after {
+  content: '';
+  position: absolute;
+  right: 1px;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: radial-gradient(circle, #ffe27a 0 55%, transparent 60%);
+}
+/* Wind dial, boat-fixed: the bow is at the top. Red arc = dead zone (sail luffs), green = fastest, blue arrow = where the wind comes from. */
+#wind {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #0613213d;
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+#wind .wind-ring {
+  fill: none;
+  stroke: #ffffff2e;
+  stroke-width: 1;
+}
+#wind .wind-arc {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: butt;
+}
+#wind .dead {
+  stroke: #ff5a4d;
+}
+#wind .fast {
+  stroke: #46d68a;
+}
+#wind .wind-bow {
+  fill: #ffffffcc;
+}
+#wind .wind-tip {
+  fill: #5ab8ff;
+  stroke: #04121f;
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+#wind .wind-tail {
+  stroke: #5ab8ff;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+#wind[data-engine='true'] .wind-arrow-group,
+#wind[data-engine='true'] #wind-arrow {
+  opacity: 0.45;
+}
+#power-button[data-mode='sail'] .icon-engine,
+#power-button[data-mode='engine'] .icon-sail {
+  display: none;
+}
+#power-button[data-mode='engine'] {
+  color: #ffe27a;
+  border-color: #ffe27a66;
 }
 #throttle i {
   position: absolute;

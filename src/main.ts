@@ -19,7 +19,9 @@ import { loadMaps, placeLights, worldUniforms } from './render/world.ts'
 import { CameraRig } from './simulation/cameras.ts'
 import { Controls, initialEncounters } from './simulation/controls.ts'
 import { Encounters } from './simulation/encounters.ts'
-import { Vessel } from './simulation/vessel.ts'
+import { Vessel, type Drive } from './simulation/vessel.ts'
+import { Power } from './simulation/power.ts'
+import { sailPush, WindField, wrapPi, type SailPush } from './simulation/wind.ts'
 import { FpsGuard } from './game/fps-guard.ts'
 import { Flow } from './game/flow.ts'
 import { detectDevice, isSetting, lighterLevel, resolveQuality, skipFrame } from './game/quality.ts'
@@ -142,10 +144,25 @@ async function launch() {
     refreshHud()
   })
   hudUi.onDive(() => toggleDive())
+  hudUi.onPower(() => togglePower())
   const focusButton = document.getElementById('focus-button')!
   let focusHeld = false
   // The running mission, or null in free roam and at the menu.
-  let session: { def: MissionDef; runner: MissionRunner; rules: DifficultyRules; level: Difficulty } | null = null
+  // Wind, sail and battery of a mission that has wind (`MissionDef.wind`); null otherwise.
+  interface SailRun {
+    field: WindField
+    power: Power
+    view: SailPush | null
+    wind: { from: number; speed: number; gust: number }
+    lastLuffHint: number
+  }
+  let session: {
+    def: MissionDef
+    runner: MissionRunner
+    rules: DifficultyRules
+    level: Difficulty
+    sail: SailRun | null
+  } | null = null
   // The last restart point of the mission that was played: kept after a failure so the result screen can offer it.
   let lastCheckpoint: { id: string; origin: Origin; cp: Checkpoint } | null = null
   let resumeNext = false
@@ -207,6 +224,7 @@ async function launch() {
     horn: () => sound.horn(),
     cycleCamera,
     toggleDive,
+    togglePower,
   })
   // Quiz cards freeze the sea (not the sound) while they are open.
   const quiz = new QuizCard({
@@ -337,6 +355,38 @@ async function launch() {
     }
     hudUi.clearGoal()
   }
+  /** Advance the wind and the battery and say what drives the boat this frame (undefined: no wind, drive as before). */
+  function driveStep(dt: number): Drive | undefined {
+    const sail = session?.sail
+    if (!session || !sail || !flow.playing) return undefined
+    sail.field.update(dt)
+    sail.wind = sail.field.state
+    const push = sailPush(sail.wind, vessel.heading, session.rules.windAssist)
+    sail.view = push
+    if (dt > 0 && sail.power.update(dt, { load: vessel.engineLoad, calm: weather.value }) === 'empty') {
+      toast.push({ id: 'power', kind: 'warn', text: t('power.empty'), duration: 4500 })
+      sound.cue('warn')
+    }
+    // Pointing into the wind: say so now and then, so the player learns why the boat stalls.
+    if (sail.power.mode === 'sail' && push.zone === 'luff' && time - sail.lastLuffHint > 14) {
+      sail.lastLuffHint = time
+      toast.push({ id: 'luff', kind: 'info', text: t('wind.zone.luff'), duration: 2800 })
+    }
+    return { mode: sail.power.mode, push: push.push, luff: push.luff }
+  }
+  function togglePower() {
+    const sail = session?.sail
+    if (!sail || !flow.playing) return
+    const before = sail.power.mode
+    const next = sail.power.toggle()
+    toast.push({
+      id: 'power',
+      kind: next === before ? 'warn' : 'info',
+      text: t(next === before ? 'power.flat' : next === 'engine' ? 'power.on.engine' : 'power.on.sail'),
+      duration: 3500,
+    })
+    refreshHud()
+  }
   function beginSession() {
     endSession()
     stormOver = false
@@ -353,11 +403,26 @@ async function launch() {
       hull.restore(hullAfterRestart(resume.cp))
       vessel.placeAt(resume.cp.x, resume.cp.z, resume.cp.heading)
     } else quizSession.reset()
+    const origin = resume?.origin ?? { x: vessel.position.x, z: vessel.position.z, heading: vessel.heading }
     session = {
       def,
       rules,
       level,
-      runner: new MissionRunner(def, resume?.origin ?? { x: vessel.position.x, z: vessel.position.z, heading: vessel.heading }, {
+      // The same mission always has the same wind. The battery is not part of a checkpoint: a restart gets 60%.
+      sail: def.wind
+        ? {
+            field: new WindField(def.number * 7919 + 13, {
+              from: origin.heading + def.wind.from,
+              speed: def.wind.speed,
+              shifts: def.wind.shifts,
+            }),
+            power: new Power(resume ? 0.6 : 1),
+            view: null,
+            wind: { from: origin.heading + def.wind.from, speed: def.wind.speed, gust: 0 },
+            lastLuffHint: -99,
+          }
+        : null,
+      runner: new MissionRunner(def, origin, {
         resume: resume?.cp,
         maxCheckpoints: rules.checkpoints ? rules.maxCheckpoints : 0,
         difficulty: level,
@@ -606,6 +671,13 @@ async function launch() {
           if (heading !== undefined) vessel.heading = heading
         },
         goals: () => session?.runner.markers ?? [],
+        /** Wind, battery and mode of the running mission (null without wind). */
+        sail: () =>
+          session?.sail
+            ? { wind: session.sail.wind, battery: session.sail.power.battery, mode: session.sail.power.mode, zone: session.sail.view?.zone ?? null, fill: vessel.sailFill, luff: vessel.sailLuff }
+            : null,
+        togglePower,
+        setBattery: (value: number) => session?.sail && (session.sail.power.battery = value),
         demoMissions(list: MissionCard[]) {
           demoCards = list
           menu.render()
@@ -724,6 +796,17 @@ async function launch() {
       radar: store.value.radar,
       blind: session?.runner.blind ?? false,
       goalArrow: session?.rules.showGoalArrow ?? true,
+      sail:
+        session?.sail?.view
+          ? {
+              rel: wrapPi(session.sail.wind.from - vessel.heading),
+              zone: session.sail.view.zone,
+              assist: session.rules.windAssist,
+              mode: session.sail.power.mode,
+              battery: session.sail.power.battery,
+              charging: session.sail.power.charging,
+            }
+          : null,
       action: session?.runner.action ?? null,
       dive: {
         visible: flow.playing && diveAllowed(),
@@ -855,7 +938,7 @@ async function launch() {
         if (changed && (hadWave || ocean.sea.rogue.amplitude > 0)) spray.resetSurface()
         if (first || dt > 0) {
           ocean.sea.update(time, dt)
-          vessel.step(dt, ocean.sea, controls.sample())
+          vessel.step(dt, ocean.sea, controls.sample(), driveStep(dt))
           if (flow.playing) playStep(dt)
           lastX = vessel.position.x
           lastZ = vessel.position.z

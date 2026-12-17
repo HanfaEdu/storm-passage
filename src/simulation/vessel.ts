@@ -7,6 +7,21 @@ export interface Helm {
   turn: number
 }
 
+/**
+ * What drives the boat this frame when a mission has wind. Without it (no wind) the boat behaves as before:
+ * the throttle is the speed command. `push` is the throttle a fully open sail would give now (wind direction
+ * and strength already in it, see `sailPush`).
+ */
+export interface Drive {
+  mode: 'sail' | 'engine'
+  push: number
+  /** 0 full, 1 flapping: only for the sail picture. */
+  luff: number
+}
+
+/** How wide the sail is opened when the player has not touched the throttle yet (about the old cruise pace). */
+export const cruiseOpening = 0.8
+
 // Local frame in metres, bow towards -Z. Stations run from transom to stem.
 const probes: { x: number; z: number; weight: number }[] = []
 for (const [z, halfBeam, weight] of [
@@ -48,15 +63,32 @@ export class Vessel {
   private carrier = 0
   private initialized = false
   private autoCruise = true
+  /** Sail picture, 0..1; null when the boat is not under wind-driven sail (use the speed instead). */
+  sailFill: number | null = null
+  sailLuff = 0
+  /** Engine throttle this frame, for the battery (0 under sail). */
+  engineLoad = 0
   impact = 0
   slam = 0
   bowContact = 0
   readonly course = new Vector3()
 
   // Integrate steering separately from buoyancy, so an unpowered boat still drifts.
-  private advance(dt: number, control: Helm) {
+  private advance(dt: number, control: Helm, drive?: Drive) {
     if (control.thrust !== 0) this.autoCruise = false
-    const command = this.autoCruise ? 0.54 : control.thrust
+    let command = this.autoCruise ? 0.54 : control.thrust
+    this.sailFill = null
+    this.sailLuff = 0
+    this.engineLoad = 0
+    if (drive?.mode === 'engine') this.engineLoad = Math.max(0, command)
+    else if (drive) {
+      // Under sail the throttle opens the sail: the wind decides how much of that becomes speed.
+      // Pulling back (negative) still brakes, as before.
+      const opening = this.autoCruise ? cruiseOpening : Math.max(0, control.thrust)
+      if (command >= 0) command = opening * drive.push
+      this.sailLuff = drive.luff
+      this.sailFill = clamp(0.3 + 0.6 * opening, 0.3, 0.9) * (1 - 0.75 * drive.luff)
+    }
     this.throttle = damp(this.throttle, command, command < this.throttle ? 3.8 : 2.4, dt)
     this.rudder = damp(this.rudder, control.turn, 4.8, dt)
     const throttleForce = this.throttle * (this.throttle < 0 ? 3.7 : 6.9)
@@ -110,8 +142,8 @@ export class Vessel {
     this.bowWater += change
   }
 
-  step(dt: number, sea: Sea, control: Helm) {
-    this.advance(dt, control)
+  step(dt: number, sea: Sea, control: Helm, drive?: Drive) {
+    this.advance(dt, control, drive)
     this.followWave(sea)
     const sn = Math.sin(this.heading),
       cs = Math.cos(this.heading)

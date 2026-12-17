@@ -56,6 +56,12 @@ export interface MissionDef {
   stormier?: number
   /** The storm has cleared: thin cloud, no rain or lightning, and a sky full of stars. */
   calm?: boolean
+  /**
+   * Wind for the mission, from `from` radians relative to the starting heading (like `rogue.from`: 0 is dead ahead,
+   * positive to starboard). With wind the boat sails (see `simulation/wind.ts`), has a battery and the Sail/Engine
+   * button; without it the boat drives as before.
+   */
+  wind?: { from: number; speed: number; shifts?: boolean }
   objectives: ObjectiveDef[]
   script: ScriptStep[]
   /** A feature the mission needs; it cannot be started until `features` has it. */
@@ -90,11 +96,15 @@ export const missions: MissionDef[] = [
     par: 120,
     bonus: { kind: 'hull', min: 70 },
     encounters: false,
-    objectives: [buoy(120, 0), buoy(220, 80), buoy(320, -40)],
+    // The wind comes from ahead on the port side, 45° off the bow. The second buoy is almost straight
+    // into it: the way there is a zig-zag.
+    wind: { from: -0.78, speed: 8 },
+    objectives: [buoy(120, 0), buoy(220, -80), buoy(320, 40)],
     script: [
       { at: 1.5, action: { do: 'hint', key: 'hint.throttle' } },
       { at: 8, action: { do: 'hint', key: 'hint.turn' } },
       { at: 16, action: { do: 'hint', key: 'hint.look' } },
+      { at: 30, action: { do: 'hint', key: 'hint.tack' } },
     ],
     goals: 3,
   },
