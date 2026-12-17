@@ -92,7 +92,7 @@ async function measure(page) {
           id: selector + (i ? '#' + i : ''),
           modal: Boolean(el.closest('#help, #coach, #menu, #quiz')),
           // The goal marker floats over the sea; a toast may pass over it.
-          overlay: selector.startsWith('#marker'),
+          overlay: selector.startsWith('#marker') || selector === '#viewfinder #shutter', // the viewfinder frame is see-through; a toast may pass over it
           floating: selector === '#wave-warning',
           toast: selector === '.toast',
           scrolls: Boolean(el.closest('#menu')),
@@ -559,7 +559,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.evaluate(() => { window.__web = window.stormPassage.showWeb(['lamun', 'penyu-hijau', 'zooplankton', 'fitoplankton', 'ikan-kakatua', 'hiu-paus']) })
   await page.waitForSelector('#quiz:not([hidden]) .quiz-choice')
   await check(page, 'food web card', 'web-card')
-  await page.click('#quiz .quiz-next:first-of-type')
+  await page.click('#quiz .quiz-next:has-text("Tutup")')
   await page.waitForSelector('#quiz', { state: 'hidden' })
   await page.evaluate(() => { window.__census = window.stormPassage.showCensus({ sehat: { counted: 15, truth: 18 } }) })
   await page.waitForSelector('#quiz:not([hidden]) .quiz-next')
@@ -586,7 +586,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await check(page, 'real mission list of nine (English)', 'campaign')
   await page.close()
   } catch (error) {
-    fail(`script stopped early: ${String(error.message).split('\n')[0]}`)
+    fail(`script stopped early: ${String(error.message).split('\n').slice(0, 4).join(' ')}`)
   }
   if (errors.length) fail(`page errors: ${[...new Set(errors)].join(' | ')}`)
   console.log(`${size.name}: ${seen} states checked`)
