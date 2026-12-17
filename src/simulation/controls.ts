@@ -32,6 +32,10 @@ export interface ControlHooks {
   togglePower(): void
   /** N or the Sonar button. */
   sonar(): void
+  /** G or the Photo button: biota camera mode (12C4). */
+  photo(): void
+  /** V: take the picture. */
+  shutter(): void
 }
 
 type Pointer = { x: number; y: number }
@@ -149,6 +153,8 @@ export class Controls {
           'KeyQ',
           'KeyX',
           'KeyN',
+          'KeyG',
+          'KeyV',
           'KeyP',
           'Space',
           'ArrowUp',
@@ -197,6 +203,12 @@ export class Controls {
           break
         case 'KeyN':
           hooks.sonar()
+          break
+        case 'KeyG':
+          hooks.photo()
+          break
+        case 'KeyV':
+          hooks.shutter()
           break
         case 'KeyM':
           notify(t(sound.toggle() ? 'sound.on' : 'sound.off'))

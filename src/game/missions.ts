@@ -4,6 +4,7 @@
 import type { BonusDef } from './scoring.ts'
 import type { PhenomenonDef } from '../world/phenomena.ts'
 import type { HazardDef, HazardField } from '../world/hazards.ts'
+import type { Health } from '../world/reef.ts'
 
 export interface Point {
   fwd: number
@@ -35,6 +36,10 @@ export type ObjectiveDef =
    * from Rasi Pari (the Southern Cross). Navigation help turns the instruments back on.
    */
   | { type: 'star-south'; distance: number; radius: number }
+  /** 12C4: photograph and identify `count` kinds of sea life during this run. */
+  | { type: 'biota-photo'; count: number }
+  /** 12C4: finish the 60-second census in `plots` reef plots. */
+  | { type: 'census'; plots: number }
 
 export type ScriptAction =
   | { do: 'rogue'; from: number; eta: number } // `from` relative to the starting heading, radians
@@ -68,6 +73,8 @@ export interface MissionDef {
   hazards?: HazardDef[]
   /** A random scatter that always leaves a corridor of at least 30 m along every leg. */
   hazardField?: HazardField
+  /** Reef plots for the census (12C4): `fwd` ahead of the start and `right` to starboard, with the reef's health. */
+  reefs?: { at: Point; radius: number; health: Health }[]
   /** Floating repair kits (+25 hull). */
   repairKits?: Point[]
   /** Natural phenomena (12C2): placed like goals, started at a mission second, never more than two at once. */
@@ -268,6 +275,23 @@ export const missions: MissionDef[] = [
     calm: true,
     objectives: [{ type: 'star-south', distance: 450, radius: 60 }, quiz('bintang-1'), quiz('bintang-2'), quiz('bintang-3')],
     script: [{ at: 1.5, action: { do: 'hint', key: 'hint.stars' } }],
+    goals: 3,
+  },
+  {
+    // The marine-biology mission: dive over two reef plots, photograph and identify sea life, count fish.
+    id: 'sensus-terumbu',
+    number: 10,
+    par: 480,
+    bonus: { kind: 'no-scare' },
+    encounters: false,
+    calm: true,
+    needs: 'dive',
+    reefs: [
+      { at: { fwd: 140, right: -30 }, radius: 44, health: 'sehat' },
+      { at: { fwd: 330, right: 60 }, radius: 44, health: 'memutih' },
+    ],
+    objectives: [{ type: 'biota-photo', count: 5 }, { type: 'census', plots: 2 }],
+    script: [{ at: 1.5, action: { do: 'hint', key: 'hint.census' } }],
     goals: 3,
   },
 ]

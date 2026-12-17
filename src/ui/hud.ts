@@ -63,6 +63,10 @@ export interface HudState {
     extra?: { atm: number; temp: number; salt: number; river: boolean } | null
     /** Show the Sonar button. */
     sonar?: boolean
+    /** Photo button (12C4): shown while under water; `on` is photo mode. */
+    photo?: { on: boolean; hint: string } | null
+    /** The reef census counter (12C4), or null when none is running. */
+    census?: { mode: 'offer' | 'run'; title: string; start: string; count: number; left: number } | null
   }
 }
 
@@ -100,6 +104,11 @@ export class Hud {
   private readonly depthValue = document.getElementById('depth-value')!
   private readonly diveExtra = document.getElementById('dive-extra')!
   private readonly sonarButton = document.getElementById('sonar-button') as HTMLButtonElement
+  private readonly photoButton = document.getElementById('photo-button') as HTMLButtonElement
+  private readonly viewfinder = document.getElementById('viewfinder')!
+  private readonly shutter = document.getElementById('shutter') as HTMLButtonElement
+  private readonly viewfinderHint = document.getElementById('viewfinder-hint')!
+  private readonly censusBox = document.getElementById('census')!
   private readonly speedBox = document.getElementById('speed')!
   private readonly throttleBox = document.getElementById('throttle')!
   private readonly marker = document.getElementById('marker')!
@@ -143,6 +152,19 @@ export class Hud {
   /** What to do when the Sonar button is pressed. */
   onSonar(run: () => void) {
     this.sonarButton.addEventListener('click', run)
+  }
+
+  /** What to do when the Photo button is pressed, and when the viewfinder is tapped. */
+  onPhoto(toggle: () => void, shoot: () => void) {
+    this.photoButton.addEventListener('click', toggle)
+    this.shutter.addEventListener('click', shoot)
+  }
+
+  /** What to do when the census counter's + and - are pressed. */
+  onCensus(change: (delta: number) => void, start: () => void) {
+    document.getElementById('census-start')!.addEventListener('click', start)
+    document.getElementById('census-plus')!.addEventListener('click', () => change(1))
+    document.getElementById('census-minus')!.addEventListener('click', () => change(-1))
   }
 
   /** What to do when the Dive / Surface button is pressed. */
@@ -240,6 +262,23 @@ export class Hud {
     this.throttleBox.hidden = under
     this.depth.hidden = !under
     this.sonarButton.hidden = !d.sonar
+    this.photoButton.hidden = !under || !d.photo
+    this.viewfinder.hidden = !(under && d.photo?.on)
+    this.set('photo', `${d.photo?.on}|${d.photo?.hint}`, () => {
+      this.photoButton.setAttribute('aria-pressed', String(!!d.photo?.on))
+      this.viewfinderHint.textContent = d.photo?.hint ?? ''
+    })
+    this.censusBox.hidden = !(under && d.census)
+    if (under && d.census) {
+      const c = d.census
+      this.censusBox.dataset.mode = c.mode
+      this.set('census', `${c.mode}|${c.title}|${c.count}|${Math.ceil(c.left)}`, () => {
+        document.getElementById('census-title')!.textContent = c.title
+        document.getElementById('census-start')!.textContent = c.start
+        document.getElementById('census-count')!.textContent = String(c.count)
+        document.getElementById('census-time')!.textContent = `${Math.ceil(c.left)} s`
+      })
+    }
     this.diveExtra.hidden = !(under && d.extra)
     if (under && d.extra) {
       const e = d.extra

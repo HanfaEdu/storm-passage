@@ -132,7 +132,7 @@ export const diveLimits = { top: -2.2, bottom: -60 }
 export const floorClearance = 2.5
 export const whale = { radius: 20, depth: -17, ahead: 55, angularSpeed: 0.08, startAngle: -1.2 }
 /** Speeds in m/s: cruising, slowing near the whale, and stopped when too close to touch it. */
-export const diveSpeed = { cruise: 6, near: 1, nearRange: 14, stopRange: 9 }
+export const diveSpeed = { cruise: 6, near: 1, nearRange: 14, stopRange: 9, /** Photo mode (12C4): slow enough not to frighten anything. */ calm: 1.2 }
 
 export function startDive(heading: number, depth = -3): DiveWorld {
   return {
@@ -160,7 +160,7 @@ export function whaleDistance(d: DiveWorld) {
 }
 
 /** Advance the dive by `dt`. Returns true once a rising boat has reached the surface. */
-export function stepDive(d: DiveWorld, helm: DiveHelm, dt: number, rising = false, floorAt?: (x: number, z: number) => number) {
+export function stepDive(d: DiveWorld, helm: DiveHelm, dt: number, rising = false, floorAt?: (x: number, z: number) => number, calm = false) {
   d.whaleAngle += dt * whale.angularSpeed
   const w = whalePosition(d)
   const flat = Math.hypot(w.x - d.x, w.z - d.z)
@@ -168,7 +168,8 @@ export function stepDive(d: DiveWorld, helm: DiveHelm, dt: number, rising = fals
   const thrust = rising ? 1 : helm.thrust
   d.heading += turn * dt * 0.8
   // Keep clear of the whale: slow down, then stop, before touching it.
-  const speed = flat < diveSpeed.stopRange ? 0 : flat < diveSpeed.nearRange ? diveSpeed.near : diveSpeed.cruise
+  const cruise = calm && !rising ? diveSpeed.calm : diveSpeed.cruise
+  const speed = flat < diveSpeed.stopRange ? 0 : flat < diveSpeed.nearRange ? Math.min(diveSpeed.near, cruise) : cruise
   d.x += Math.sin(d.heading) * speed * dt
   d.z -= Math.cos(d.heading) * speed * dt
   const wanted = d.y + thrust * dt * 4.5

@@ -21,6 +21,8 @@ import {
 import { deckY, masts } from '../boat/pinisi-geometry.ts'
 import { whalePosition, type DiveWorld } from './dive.ts'
 import { colorsAt } from '../world/seafloor.ts'
+import { BiotaView } from './biota-view.ts'
+import { Seabed } from './seabed.ts'
 
 const fog = `
   uniform vec3 uColorLoss;
@@ -54,6 +56,8 @@ export class DeepSea {
   private time = 0
   private size = new Vector2()
   private owned: { dispose(): void }[] = []
+  readonly life: BiotaView
+  private seabed: Seabed | null = null
 
   constructor(parts: BoatParts) {
     const u = this.uniforms
@@ -181,6 +185,7 @@ export class DeepSea {
 
     // Drifting plankton so that motion reads. The count follows the quality preset.
     this.scene.add(sky, this.boat, this.whale, surface)
+    this.life = new BiotaView(this.scene, this.uniforms, fog)
     this.plankton = make(
       `uniform float uTime; void main(){ vec4 m=viewMatrix*modelMatrix*vec4(position,1.);
         gl_Position=projectionMatrix*m; gl_PointSize=clamp(60./-m.z,1.,5.); }`,
@@ -207,6 +212,17 @@ export class DeepSea {
     this.scene.add(this.points)
   }
 
+  /** Build the sea floor for a preset (`grid` vertices per side). The floor follows the boat after that. */
+  setSeabed(grid: number) {
+    this.seabed?.dispose()
+    this.seabed = new Seabed(this.scene, this.uniforms, fog, grid)
+  }
+
+  /** Keep the sea floor under the boat; call each frame with the world position of the boat. */
+  updateSeabed(x: number, z: number, depthAt: (x: number, z: number) => number, patches: import('../world/reef.ts').Patch[], force = false) {
+    this.seabed?.update(x, z, depthAt, patches, force)
+  }
+
   /** Place the boat and whale from the dive state. */
   place(d: DiveWorld, helm: { thrust: number; turn: number }, dt: number) {
     this.time += dt
@@ -226,7 +242,8 @@ export class DeepSea {
     if (this.points) this.points.position.set(d.x, 0, d.z)
   }
 
-  render(renderer: WebGLRenderer, d: DiveWorld) {
+  /** `photo`: the biota camera sits at the bow and looks ahead, so the boat does not hide the animals. */
+  render(renderer: WebGLRenderer, d: DiveWorld, photo = false) {
     renderer.getSize(this.size)
     const aspect = this.size.x / Math.max(1, this.size.y)
     if (Math.abs(this.camera.aspect - aspect) > 0.001) {
@@ -236,13 +253,20 @@ export class DeepSea {
     const dx = Math.sin(d.heading)
     const dz = -Math.cos(d.heading)
     // The boat sits low in the frame so the whale ahead stays visible.
-    this.camera.position.set(d.x - dx * 11, Math.min(-0.7, d.y + 5.4), d.z - dz * 11)
-    this.camera.lookAt(d.x + dx * 9, d.y + 1.8, d.z + dz * 9)
+    if (photo) {
+      this.camera.position.set(d.x + dx * 2.5, Math.min(-0.7, d.y + 1.2), d.z + dz * 2.5)
+      this.camera.lookAt(d.x + dx * 20, d.y - 2.2, d.z + dz * 20)
+    } else {
+      this.camera.position.set(d.x - dx * 11, Math.min(-0.7, d.y + 5.4), d.z - dz * 11)
+      this.camera.lookAt(d.x + dx * 9, d.y + 1.8, d.z + dz * 9)
+    }
     renderer.setRenderTarget(null)
     renderer.render(this.scene, this.camera)
   }
 
   dispose() {
+    this.life.dispose()
+    this.seabed?.dispose()
     for (const x of this.owned) x.dispose()
     this.points?.geometry.dispose()
   }

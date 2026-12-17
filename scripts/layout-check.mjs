@@ -46,6 +46,8 @@ const interactive = [
   '#zone-bl #horn-button',
   '#zone-bl #power-button',
   '#zone-bl #sonar-button',
+  '#zone-bl #photo-button',
+  '#viewfinder #shutter',
   '#zone-bl #focus-button',
   '#stick',
   '#zoom',
@@ -90,7 +92,7 @@ async function measure(page) {
           id: selector + (i ? '#' + i : ''),
           modal: Boolean(el.closest('#help, #coach, #menu, #quiz')),
           // The goal marker floats over the sea; a toast may pass over it.
-          overlay: selector.startsWith('#marker'),
+          overlay: selector.startsWith('#marker') || selector === '#viewfinder #shutter', // the viewfinder frame is see-through; a toast may pass over it
           floating: selector === '#wave-warning',
           toast: selector === '.toast',
           scrolls: Boolean(el.closest('#menu')),
@@ -538,6 +540,32 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
     for (const n of [1, 2, 3]) window.stormPassage.toast.push({ text: `${n}. ${text}` })
   }, longText)
   await check(page, 'under water with three long toasts', 'dive-toasts')
+  // 12C4: photo mode (viewfinder), identification key, Biota Card, food web.
+  await page.evaluate(() => window.stormPassage.photo())
+  await page.waitForSelector('#viewfinder:not([hidden])')
+  await check(page, 'photo mode: viewfinder with shutter and hint', 'photo-frame')
+  await page.evaluate(() => window.stormPassage.photo())
+  await page.waitForSelector('#viewfinder', { state: 'hidden' })
+  await page.evaluate(() => { window.__key = window.stormPassage.showKey('karang') })
+  await page.waitForSelector('#quiz:not([hidden]) .quiz-choice')
+  await check(page, 'identification key: first question', 'key-question')
+  await page.click('#quiz .quiz-next:last-of-type')
+  await page.waitForSelector('#quiz', { state: 'hidden' })
+  await page.evaluate(() => { window.__bio = window.stormPassage.showBiota('kuda-laut') })
+  await page.waitForSelector('#quiz:not([hidden]) .quiz-next')
+  await check(page, 'biota card', 'biota-card')
+  await page.click('#quiz .quiz-next:last-of-type')
+  await page.waitForSelector('#quiz', { state: 'hidden' })
+  await page.evaluate(() => { window.__web = window.stormPassage.showWeb(['lamun', 'penyu-hijau', 'zooplankton', 'fitoplankton', 'ikan-kakatua', 'hiu-paus']) })
+  await page.waitForSelector('#quiz:not([hidden]) .quiz-choice')
+  await check(page, 'food web card', 'web-card')
+  await page.click('#quiz .quiz-next:has-text("Tutup")')
+  await page.waitForSelector('#quiz', { state: 'hidden' })
+  await page.evaluate(() => { window.__census = window.stormPassage.showCensus({ sehat: { counted: 15, truth: 18 } }) })
+  await page.waitForSelector('#quiz:not([hidden]) .quiz-next')
+  await check(page, 'census result with one plot', 'census-one')
+  await page.click('#quiz .quiz-next:last-of-type')
+  await page.waitForSelector('#quiz', { state: 'hidden' })
   await page.evaluate(() => window.stormPassage.forceDive())
   await page.waitForFunction(() => window.stormPassage.diveState().phase === 'surface', null, { timeout: 90000 })
   await check(page, 'back at the surface', 'dive-surfaced')
@@ -548,6 +576,9 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.evaluate(() => window.stormPassage.forceDive())
   await page.waitForFunction(() => window.stormPassage.diveState().phase === 'under', null, { timeout: 90000 })
   await check(page, 'under water (English)', 'dive-under-en')
+  await page.evaluate(() => { window.__census = window.stormPassage.showCensus({ sehat: { counted: 17, truth: 18 }, memutih: { counted: 5, truth: 6 } }) })
+  await page.waitForSelector('#quiz:not([hidden]) .quiz-choice')
+  await check(page, 'census with two plots: conclusion question (English)', 'census-two-en')
   await page.close()
   // The real list: nine missions, one locked behind its own prerequisite, one coming soon.
   page = await tab('&onboarding=0&lang=en')
@@ -555,7 +586,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await check(page, 'real mission list of nine (English)', 'campaign')
   await page.close()
   } catch (error) {
-    fail(`script stopped early: ${String(error.message).split('\n')[0]}`)
+    fail(`script stopped early: ${String(error.message).split('\n').slice(0, 4).join(' ')}`)
   }
   if (errors.length) fail(`page errors: ${[...new Set(errors)].join(' | ')}`)
   console.log(`${size.name}: ${seen} states checked`)

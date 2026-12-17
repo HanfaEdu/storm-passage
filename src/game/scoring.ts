@@ -8,6 +8,8 @@ export type BonusDef =
   | { kind: 'no-engine' }
   | { kind: 'no-assist' }
   | { kind: 'collect'; n: number }
+  /** 12C4: not one animal was frightened by the boat. */
+  | { kind: 'no-scare' }
 
 /** What a finished run looked like. */
 export interface RunStats {
@@ -25,6 +27,8 @@ export interface RunStats {
   collected: number
   /** Extra points earned in the run, e.g. riding through a big wave (12C). */
   bonus?: number
+  /** 12C4: times the boat frightened sea life. */
+  scares?: number
 }
 
 export type Goals = [boolean, boolean, boolean]
@@ -43,6 +47,8 @@ export function bonusMet(bonus: BonusDef, s: RunStats): boolean {
       return !s.assistUsed
     case 'collect':
       return s.collected >= bonus.n
+    case 'no-scare':
+      return (s.scares ?? 0) === 0
   }
 }
 

@@ -1,0 +1,710 @@
+{
+ "versi": 1,
+ "catatan": "Fakta ditulis tanpa angka. Yang bertanda perluCekGuru (status dilindungi, golongan) wajib dicek guru sebelum dipakai di kelas.",
+ "kunci": {
+  "akar": "tulang",
+  "simpul": {
+   "tulang": {
+    "tanya": "Apakah makhluk ini punya tulang belakang?",
+    "pilihan": [
+     {
+      "id": "bukan-hewan",
+      "teks": "Bukan hewan: berwarna hijau dan membuat makanan dengan cahaya"
+     },
+     {
+      "id": "tak",
+      "teks": "Hewan tanpa tulang belakang"
+     },
+     {
+      "id": "ya",
+      "teks": "Hewan bertulang belakang"
+     }
+    ]
+   },
+   "tumbuhan": {
+    "tanya": "Bagaimana bentuknya?",
+    "pilihan": [
+     {
+      "id": "pita",
+      "teks": "Daun panjang seperti pita, berakar di pasir"
+     },
+     {
+      "id": "rumpun",
+      "teks": "Lembaran atau rumpun menempel di batu"
+     },
+     {
+      "id": "mikro",
+      "teks": "Terlalu kecil: hanya terlihat sebagai air kehijauan"
+     }
+    ]
+   },
+   "invertebrata": {
+    "tanya": "Bagaimana bentuk tubuhnya?",
+    "pilihan": [
+     {
+      "id": "menetap",
+      "teks": "Menempel di dasar, tidak berpindah"
+     },
+     {
+      "id": "berduri",
+      "teks": "Berduri atau berbentuk bintang, merayap di dasar"
+     },
+     {
+      "id": "berlengan",
+      "teks": "Lunak dengan lengan, berenang atau merayap"
+     },
+     {
+      "id": "bercapit",
+      "teks": "Bercangkang keras dan bercapit"
+     },
+     {
+      "id": "melayang",
+      "teks": "Lunak atau sangat kecil, melayang di air"
+     }
+    ]
+   },
+   "menetap": {
+    "tanya": "Seperti apa tubuhnya yang menempel?",
+    "pilihan": [
+     {
+      "id": "polip",
+      "teks": "Banyak polip kecil dengan kerangka kapur"
+     },
+     {
+      "id": "tentakel",
+      "teks": "Tentakel lembut tanpa kerangka"
+     },
+     {
+      "id": "cangkang",
+      "teks": "Dua cangkang besar yang bisa menutup"
+     }
+    ]
+   },
+   "berduri": {
+    "tanya": "Seperti apa durinya?",
+    "pilihan": [
+     {
+      "id": "lengan-lima",
+      "teks": "Lima lengan membentuk bintang"
+     },
+     {
+      "id": "duri-bulat",
+      "teks": "Bulat dengan banyak duri panjang"
+     }
+    ]
+   },
+   "berlengan": {
+    "tanya": "Berapa lengannya?",
+    "pilihan": [
+     {
+      "id": "delapan",
+      "teks": "Delapan lengan"
+     },
+     {
+      "id": "sepuluh",
+      "teks": "Sepuluh lengan, dua lebih panjang"
+     }
+    ]
+   },
+   "melayang": {
+    "tanya": "Seperti apa ia melayang?",
+    "pilihan": [
+     {
+      "id": "payung",
+      "teks": "Berbentuk payung dengan tentakel"
+     },
+     {
+      "id": "mikro",
+      "teks": "Titik-titik kecil di air"
+     }
+    ]
+   },
+   "kelompok": {
+    "tanya": "Ia berenang dan bernapas dengan apa?",
+    "pilihan": [
+     {
+      "id": "ikan",
+      "teks": "Bersirip dan bernapas dengan insang"
+     },
+     {
+      "id": "reptil",
+      "teks": "Berkaki dayung dan bersisik atau bertempurung"
+     },
+     {
+      "id": "mamalia",
+      "teks": "Berdarah panas, menyusui, bernapas dengan paru-paru"
+     }
+    ]
+   },
+   "ikan": {
+    "tanya": "Bagaimana bentuk ikan ini?",
+    "pilihan": [
+     {
+      "id": "kuda",
+      "teks": "Berdiri tegak, ekor melilit"
+     },
+     {
+      "id": "pipih",
+      "teks": "Sangat lebar dan pipih seperti sayap"
+     },
+     {
+      "id": "raksasa",
+      "teks": "Raksasa dengan bintik-bintik"
+     },
+     {
+      "id": "kecil",
+      "teks": "Berbentuk ikan biasa, kecil sampai sedang"
+     }
+    ]
+   },
+   "kecil": {
+    "tanya": "Ciri apa yang paling menonjol?",
+    "pilihan": [
+     {
+      "id": "anemon",
+      "teks": "Oranye bergaris putih, tinggal di anemon"
+     },
+     {
+      "id": "paruh",
+      "teks": "Mulut seperti paruh, mengerik alga"
+     },
+     {
+      "id": "dahi",
+      "teks": "Besar dengan benjolan di dahi dan bibir tebal"
+     },
+     {
+      "id": "berpendar",
+      "teks": "Kecil dengan titik cahaya, dari laut gelap"
+     }
+    ]
+   },
+   "reptil": {
+    "tanya": "Seperti apa penyu ini?",
+    "pilihan": [
+     {
+      "id": "hijau",
+      "teks": "Tempurung halus, kepala bulat"
+     },
+     {
+      "id": "sisik",
+      "teks": "Tempurung bersisik tumpang tindih, mulut runcing"
+     }
+    ]
+   },
+   "mamalia": {
+    "tanya": "Seperti apa mamalia ini?",
+    "pilihan": [
+     {
+      "id": "besar",
+      "teks": "Sangat besar, menyemburkan uap dari lubang hidung"
+     },
+     {
+      "id": "moncong",
+      "teks": "Moncong panjang, berenang berkelompok"
+     },
+     {
+      "id": "lamun",
+      "teks": "Moncong ke bawah, merumput di padang lamun"
+     }
+    ]
+   }
+  },
+  "lanjut": {
+   "bukan-hewan": "tumbuhan",
+   "tak": "invertebrata",
+   "ya": "kelompok",
+   "tak/menetap": "menetap",
+   "tak/berduri": "berduri",
+   "tak/berlengan": "berlengan",
+   "tak/melayang": "melayang",
+   "ya/ikan": "ikan",
+   "ya/ikan/kecil": "kecil",
+   "ya/reptil": "reptil",
+   "ya/mamalia": "mamalia"
+  }
+ },
+ "biota": [
+  {
+   "id": "lamun",
+   "nama": "Lamun",
+   "golongan": "tumbuhan",
+   "zona": "dangkal",
+   "makan": "Membuat makanan sendiri dengan cahaya (fotosintesis).",
+   "adaptasi": "Berakar di pasir dan berdaun pita, sehingga tidak hanyut oleh gelombang.",
+   "tahukahKamu": "Padang lamun menjadi tempat makan dugong dan tempat bersembunyi ikan kecil.",
+   "kunci": [
+    "bukan-hewan",
+    "pita"
+   ],
+   "langka": "umum",
+   "perluCekGuru": false,
+   "memakan": []
+  },
+  {
+   "id": "alga",
+   "nama": "Alga (rumput laut)",
+   "golongan": "tumbuhan",
+   "zona": "dangkal",
+   "makan": "Membuat makanan sendiri dengan cahaya (fotosintesis).",
+   "adaptasi": "Tubuhnya berbentuk lembaran atau rumpun dan menempel di batu, tanpa akar dan batang sejati.",
+   "tahukahKamu": "Alga menjadi makanan ikan kakatua dan banyak hewan laut lain.",
+   "kunci": [
+    "bukan-hewan",
+    "rumpun"
+   ],
+   "langka": "umum",
+   "perluCekGuru": false,
+   "memakan": []
+  },
+  {
+   "id": "fitoplankton",
+   "nama": "Fitoplankton",
+   "golongan": "tumbuhan",
+   "zona": "permukaan",
+   "makan": "Membuat makanan sendiri dengan cahaya (fotosintesis).",
+   "adaptasi": "Sangat kecil dan melayang di lapisan atas laut yang terkena cahaya.",
+   "tahukahKamu": "Fitoplankton adalah produsen utama di laut: hampir semua rantai makanan laut berawal darinya.",
+   "kunci": [
+    "bukan-hewan",
+    "mikro"
+   ],
+   "langka": "umum",
+   "perluCekGuru": false,
+   "memakan": []
+  },
+  {
+   "id": "karang",
+   "nama": "Karang (polip)",
+   "golongan": "hewan karang",
+   "zona": "terumbu",
+   "makan": "Polip menangkap plankton kecil dengan tentakelnya.",
+   "adaptasi": "Polip membuat kerangka kapur; bersama alga kecil di dalam tubuhnya, karang membentuk terumbu.",
+   "tahukahKamu": "Karang adalah hewan, bukan tumbuhan atau batu. Karang memutih ketika laut terlalu panas dan alga di tubuhnya lepas.",
+   "kunci": [
+    "tak",
+    "menetap",
+    "polip"
+   ],
+   "langka": "umum",
+   "perluCekGuru": false,
+   "memakan": [
+    "zooplankton"
+   ]
+  },
+  {
+   "id": "anemon",
+   "nama": "Anemon laut",
+   "golongan": "hewan karang",
+   "zona": "terumbu",
+   "makan": "Menangkap plankton dan hewan kecil dengan tentakel yang menyengat.",
+   "adaptasi": "Tentakelnya menyengat, tetapi ikan badut kebal terhadapnya dan berlindung di sana.",
+   "tahukahKamu": "Anemon dan ikan badut saling menguntungkan: ikan terlindung, anemon dibersihkan dan dijaga.",
+   "kunci": [
+    "tak",
+    "menetap",
+    "tentakel"
+   ],
+   "langka": "umum",
+   "perluCekGuru": false,
+   "memakan": [
+    "zooplankton"
+   ]
+  },
+  {
+   "id": "kima",
+   "nama": "Kima",
+   "golongan": "invertebrata",
+   "zona": "terumbu",
+   "makan": "Menyaring plankton dari air dan mendapat makanan dari alga di dalam jaringannya.",
+   "adaptasi": "Dua cangkang besar melindungi tubuhnya yang lunak; ia menempel di dasar terumbu.",
+   "tahukahKamu": "Kima termasuk moluska, sekerabat dengan siput dan kerang.",
+   "kunci": [
+    "tak",
+    "menetap",
+    "cangkang"
+   ],
+   "langka": "jarang",
+   "dilindungi": true,
+   "perluCekGuru": true,
+   "memakan": [
+    "fitoplankton"
+   ]
+  },
+  {
+   "id": "bintang-laut",
+   "nama": "Bintang laut",
+   "golongan": "invertebrata",
+   "zona": "terumbu",
+   "makan": "Memakan kerang dan hewan kecil di dasar.",
+   "adaptasi": "Berjalan dengan kaki tabung kecil di sisi bawah lengannya.",
+   "tahukahKamu": "Bintang laut tidak punya tulang belakang dan tidak punya otak seperti kita.",
+   "kunci": [
+    "tak",
+    "berduri",
+    "lengan-lima"
+   ],
+   "langka": "umum",
+   "perluCekGuru": false,
+   "memakan": []
+  },
+  {
+   "id": "bulu-babi",
+   "nama": "Bulu babi",
+   "golongan": "invertebrata",
+   "zona": "terumbu",
+   "makan": "Memakan alga di batu dan karang.",
+   "adaptasi": "Duri-durinya melindungi dari pemangsa.",
+   "tahukahKamu": "Jika bulu babi terlalu banyak, alga habis dimakan dan terumbu bisa rusak.",
+   "kunci": [
+    "tak",
+    "berduri",
+    "duri-bulat"
+   ],
+   "langka": "umum",
+   "perluCekGuru": false,
+   "memakan": [
+    "alga"
+   ]
+  },
+  {
+   "id": "gurita",
+   "nama": "Gurita",
+   "golongan": "invertebrata",
+   "zona": "terumbu",
+   "makan": "Memakan kepiting, udang, dan hewan kecil lain.",
+   "adaptasi": "Dapat mengubah warna dan bentuk kulit untuk menyamar.",
+   "tahukahKamu": "Gurita punya delapan lengan dan tidak bertulang belakang.",
+   "kunci": [
+    "tak",
+    "berlengan",
+    "delapan"
+   ],
+   "langka": "umum",
+   "perluCekGuru": false,
+   "memakan": [
+    "kepiting"
+   ]
+  },
+  {
+   "id": "cumi-cumi",
+   "nama": "Cumi-cumi",
+   "golongan": "invertebrata",
+   "zona": "terbuka",
+   "makan": "Memakan ikan kecil dan udang.",
+   "adaptasi": "Berenang cepat dengan menyemprotkan air, dan mengeluarkan tinta untuk melarikan diri.",
+   "tahukahKamu": "Cumi-cumi punya sepuluh lengan, dua di antaranya lebih panjang.",
+   "kunci": [
+    "tak",
+    "berlengan",
+    "sepuluh"
+   ],
+   "langka": "umum",
+   "perluCekGuru": false,
+   "memakan": [
+    "ikan-lentera",
+    "ikan-badut"
+   ]
+  },
+  {
+   "id": "kepiting",
+   "nama": "Kepiting",
+   "golongan": "invertebrata",
+   "zona": "terumbu",
+   "makan": "Memakan sisa makanan dan hewan kecil di dasar.",
+   "adaptasi": "Cangkang keras melindungi tubuh, dan capit dipakai untuk makan dan bertahan.",
+   "tahukahKamu": "Kepiting berjalan menyamping.",
+   "kunci": [
+    "tak",
+    "bercapit"
+   ],
+   "langka": "umum",
+   "perluCekGuru": false,
+   "memakan": [
+    "alga"
+   ]
+  },
+  {
+   "id": "ubur-ubur",
+   "nama": "Ubur-ubur",
+   "golongan": "invertebrata",
+   "zona": "terbuka",
+   "makan": "Menangkap plankton dan hewan kecil dengan tentakel yang menyengat.",
+   "adaptasi": "Tubuhnya lunak seperti payung dan melayang terbawa arus.",
+   "tahukahKamu": "Jangan disentuh: tentakel ubur-ubur bisa menyengat.",
+   "kunci": [
+    "tak",
+    "melayang",
+    "payung"
+   ],
+   "langka": "umum",
+   "perluCekGuru": false,
+   "memakan": [
+    "zooplankton"
+   ]
+  },
+  {
+   "id": "zooplankton",
+   "nama": "Zooplankton",
+   "golongan": "invertebrata",
+   "zona": "permukaan",
+   "makan": "Memakan fitoplankton.",
+   "adaptasi": "Kecil dan melayang mengikuti arus.",
+   "tahukahKamu": "Zooplankton menghubungkan fitoplankton dengan hewan yang lebih besar dalam rantai makanan.",
+   "kunci": [
+    "tak",
+    "melayang",
+    "mikro"
+   ],
+   "langka": "umum",
+   "perluCekGuru": false,
+   "memakan": [
+    "fitoplankton"
+   ]
+  },
+  {
+   "id": "ikan-badut",
+   "nama": "Ikan badut",
+   "golongan": "ikan",
+   "zona": "terumbu",
+   "makan": "Memakan plankton dan sisa makanan di sekitar anemon.",
+   "adaptasi": "Lendir di kulitnya membuatnya tidak disengat anemon.",
+   "tahukahKamu": "Ikan badut hidup berkelompok kecil di satu anemon.",
+   "kunci": [
+    "ya",
+    "ikan",
+    "kecil",
+    "anemon"
+   ],
+   "langka": "umum",
+   "perluCekGuru": false,
+   "memakan": [
+    "zooplankton"
+   ]
+  },
+  {
+   "id": "ikan-kakatua",
+   "nama": "Ikan kakatua",
+   "golongan": "ikan",
+   "zona": "terumbu",
+   "makan": "Memakan alga yang tumbuh di karang.",
+   "adaptasi": "Giginya menyatu seperti paruh kakatua untuk mengerik alga.",
+   "tahukahKamu": "Ikan kakatua ikut menjaga karang tetap bersih dari alga yang berlebihan.",
+   "kunci": [
+    "ya",
+    "ikan",
+    "kecil",
+    "paruh"
+   ],
+   "langka": "umum",
+   "perluCekGuru": false,
+   "memakan": [
+    "alga"
+   ]
+  },
+  {
+   "id": "kuda-laut",
+   "nama": "Kuda laut",
+   "golongan": "ikan",
+   "zona": "dangkal",
+   "makan": "Menyedot plankton dan udang kecil dengan mulut moncongnya.",
+   "adaptasi": "Ekornya melilit lamun atau karang agar tidak hanyut.",
+   "tahukahKamu": "Kuda laut adalah ikan, walau bentuknya tidak mirip ikan biasa.",
+   "kunci": [
+    "ya",
+    "ikan",
+    "kuda"
+   ],
+   "langka": "jarang",
+   "perluCekGuru": true,
+   "memakan": [
+    "zooplankton"
+   ]
+  },
+  {
+   "id": "ikan-napoleon",
+   "nama": "Ikan napoleon",
+   "golongan": "ikan",
+   "zona": "terumbu",
+   "makan": "Memakan ikan kecil, kerang, dan hewan tanpa tulang belakang.",
+   "adaptasi": "Bibirnya tebal dan badannya besar, dan ia mudah dikenali dari benjolan di dahinya.",
+   "tahukahKamu": "Ikan napoleon bisa tumbuh sangat besar dan lambat berkembang biak.",
+   "kunci": [
+    "ya",
+    "ikan",
+    "kecil",
+    "dahi"
+   ],
+   "langka": "jarang",
+   "dilindungi": true,
+   "perluCekGuru": true,
+   "memakan": [
+    "kepiting",
+    "bulu-babi",
+    "bintang-laut"
+   ]
+  },
+  {
+   "id": "hiu-paus",
+   "nama": "Hiu paus",
+   "golongan": "ikan",
+   "zona": "terbuka",
+   "makan": "Menyaring plankton dan ikan kecil dari air.",
+   "adaptasi": "Mulutnya lebar untuk menyaring makanan; ia tidak menggigit mangsa.",
+   "tahukahKamu": "Hiu paus adalah ikan, bukan paus, dan merupakan ikan terbesar di dunia.",
+   "kunci": [
+    "ya",
+    "ikan",
+    "raksasa"
+   ],
+   "langka": "langka",
+   "dilindungi": true,
+   "perluCekGuru": true,
+   "memakan": [
+    "zooplankton",
+    "fitoplankton"
+   ]
+  },
+  {
+   "id": "pari-manta",
+   "nama": "Pari manta",
+   "golongan": "ikan",
+   "zona": "terbuka",
+   "makan": "Menyaring plankton dengan mulutnya yang lebar.",
+   "adaptasi": "Sirip dadanya lebar seperti sayap untuk \"terbang\" di dalam air.",
+   "tahukahKamu": "Pari manta bernapas dengan insang dan tulangnya lunak (tulang rawan).",
+   "kunci": [
+    "ya",
+    "ikan",
+    "pipih"
+   ],
+   "langka": "langka",
+   "dilindungi": true,
+   "perluCekGuru": true,
+   "memakan": [
+    "zooplankton"
+   ]
+  },
+  {
+   "id": "ikan-lentera",
+   "nama": "Ikan lentera",
+   "golongan": "ikan",
+   "zona": "gelap",
+   "makan": "Memakan plankton hewani.",
+   "adaptasi": "Organ kecil di tubuhnya menyala untuk menyamar dan berkomunikasi di laut gelap.",
+   "tahukahKamu": "Banyak ikan lentera naik ke dekat permukaan pada malam hari dan turun lagi pada siang hari.",
+   "kunci": [
+    "ya",
+    "ikan",
+    "kecil",
+    "berpendar"
+   ],
+   "langka": "jarang",
+   "perluCekGuru": true,
+   "memakan": [
+    "zooplankton"
+   ]
+  },
+  {
+   "id": "penyu-hijau",
+   "nama": "Penyu hijau",
+   "golongan": "reptil",
+   "zona": "terumbu",
+   "makan": "Memakan lamun dan alga.",
+   "adaptasi": "Kaki depannya berbentuk dayung, dan ia naik ke permukaan untuk bernapas dengan paru-paru.",
+   "tahukahKamu": "Penyu bertelur di pantai berpasir; sampah plastik dapat mengancamnya.",
+   "kunci": [
+    "ya",
+    "reptil",
+    "hijau"
+   ],
+   "langka": "jarang",
+   "dilindungi": true,
+   "perluCekGuru": true,
+   "memakan": [
+    "lamun",
+    "alga"
+   ]
+  },
+  {
+   "id": "penyu-sisik",
+   "nama": "Penyu sisik",
+   "golongan": "reptil",
+   "zona": "terumbu",
+   "makan": "Memakan bunga karang (spons), ubur-ubur, dan hewan kecil.",
+   "adaptasi": "Mulutnya runcing seperti paruh untuk mencapai celah karang.",
+   "tahukahKamu": "Penyu sisik hidup di sekitar terumbu karang.",
+   "kunci": [
+    "ya",
+    "reptil",
+    "sisik"
+   ],
+   "langka": "langka",
+   "dilindungi": true,
+   "perluCekGuru": true,
+   "memakan": [
+    "ubur-ubur"
+   ]
+  },
+  {
+   "id": "paus",
+   "nama": "Paus",
+   "golongan": "mamalia",
+   "zona": "terbuka",
+   "makan": "Menyaring plankton atau memakan ikan dan cumi, tergantung jenisnya.",
+   "adaptasi": "Bernapas dengan paru-paru melalui lubang hidung di kepala dan menyusui anaknya.",
+   "tahukahKamu": "Paus adalah mamalia, bukan ikan.",
+   "kunci": [
+    "ya",
+    "mamalia",
+    "besar"
+   ],
+   "langka": "langka",
+   "dilindungi": true,
+   "perluCekGuru": true,
+   "memakan": [
+    "zooplankton"
+   ]
+  },
+  {
+   "id": "lumba-lumba",
+   "nama": "Lumba-lumba",
+   "golongan": "mamalia",
+   "zona": "permukaan",
+   "makan": "Memakan ikan kecil dan cumi.",
+   "adaptasi": "Berenang dalam kelompok dan naik ke permukaan untuk bernapas dengan paru-paru.",
+   "tahukahKamu": "Lumba-lumba memakai bunyi untuk menemukan mangsa dan berkomunikasi.",
+   "kunci": [
+    "ya",
+    "mamalia",
+    "moncong"
+   ],
+   "langka": "jarang",
+   "dilindungi": true,
+   "perluCekGuru": true,
+   "memakan": [
+    "ikan-lentera",
+    "cumi-cumi"
+   ]
+  },
+  {
+   "id": "dugong",
+   "nama": "Dugong",
+   "golongan": "mamalia",
+   "zona": "dangkal",
+   "makan": "Memakan lamun.",
+   "adaptasi": "Moncongnya menghadap ke bawah untuk merumput di padang lamun.",
+   "tahukahKamu": "Dugong adalah mamalia laut yang menyusui anaknya; ia hidup bergantung pada padang lamun.",
+   "kunci": [
+    "ya",
+    "mamalia",
+    "lamun"
+   ],
+   "langka": "langka",
+   "dilindungi": true,
+   "perluCekGuru": true,
+   "memakan": [
+    "lamun"
+   ]
+  }
+ ]
+}

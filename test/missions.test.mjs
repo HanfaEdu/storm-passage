@@ -10,8 +10,8 @@ import { initLang, t } from '../src/ui/strings.ts'
 const origin = { x: 0, z: 0, heading: 0 }
 const boat = (over = {}) => ({ x: 0, z: 0, speed: 10, heading: 0, hull: 100, ...over })
 
-test('Mission data: numbered 1..9, unique ids, text in both languages', () => {
-  assert.deepEqual(missions.map((m) => m.number), [1, 2, 3, 4, 5, 6, 7, 8, 9])
+test('Mission data: numbered 1..10, unique ids, text in both languages', () => {
+  assert.deepEqual(missions.map((m) => m.number), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
   assert.equal(new Set(missions.map((m) => m.id)).size, missions.length)
   for (const lang of ['id', 'en']) {
     initLang(new URLSearchParams(`lang=${lang}`), null)
@@ -31,7 +31,8 @@ test('Mission data: numbered 1..9, unique ids, text in both languages', () => {
   initLang(new URLSearchParams(), null)
   assert.equal(nextMission('lepas-tambat').id, 'cari-pelampung')
   assert.equal(nextMission('pulang-sebelum-badai').id, 'bintang-penunjuk')
-  assert.equal(nextMission('bintang-penunjuk'), undefined)
+  assert.equal(nextMission('bintang-penunjuk').id, 'sensus-terumbu')
+  assert.equal(nextMission('sensus-terumbu'), undefined)
   assert.equal(missionById('nope'), undefined)
 })
 
@@ -521,7 +522,7 @@ test('Progress migration keeps finished missions open by id, in the new order', 
   assert.deepEqual(Object.keys(migrated.best), ['lepas-tambat', 'jalur-suar'])
   // Cahaya Pulang opened the end of the campaign; its stars are not carried to the merged mission.
   const finished = migrateProgress({ ...emptyProgress(), unlocked: 6, best: { 'cahaya-pulang': stars, 'lepas-tambat': stars } }, campaign)
-  assert.equal(finished.unlocked, 9, 'the whole campaign was open, the starry mission included')
+  assert.equal(finished.unlocked, missions.length, 'the whole campaign was open, the bonus missions included')
   assert.equal(finished.best['pulang-sebelum-badai'], undefined)
   assert.deepEqual(Object.keys(finished.best), ['lepas-tambat'])
   // Nothing finished: nothing opens. Migrating twice changes nothing.

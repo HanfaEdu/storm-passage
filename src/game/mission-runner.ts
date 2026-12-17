@@ -29,6 +29,9 @@ export interface BoatState {
   rogue?: RogueInfo
   /** While diving: metres to the whale, or null when none is near. Undefined at the surface. */
   whaleDistance?: number | null
+  /** 12C4: kinds of sea life photographed and identified in this run, and reef plots counted. */
+  lifeFound?: number
+  plotsDone?: number
 }
 
 /**
@@ -165,6 +168,7 @@ export class MissionRunner {
   private planDone = false
   private assistEver = false
   private collected = 0
+  private scares = 0
   private bonus = 0
   private saved: Checkpoint | null = null
   private readonly goals: Resolved[]
@@ -417,7 +421,9 @@ export class MissionRunner {
           events.push({ type: 'timer', seconds })
           met = true
         }
-      } else if (o.type === 'dive-find') {
+      } else if (o.type === 'biota-photo') met = (s.lifeFound ?? 0) >= o.count
+      else if (o.type === 'census') met = (s.plotsDone ?? 0) >= o.plots
+      else if (o.type === 'dive-find') {
         const near = s.whaleDistance !== undefined && s.whaleDistance !== null && s.whaleDistance < (o.range ?? 14)
         this.diveHold = near ? this.diveHold + dt : 0
         met = this.diveHold >= (o.hold ?? 1)
@@ -466,6 +472,7 @@ export class MissionRunner {
         assistUsed: this.assistEver,
         collected: this.collected,
         bonus: this.bonus,
+        scares: this.scares,
       }
       const goals = evaluateGoals(this.def, stats)
       const score = scoreFor(this.def, stats, this.options.difficulty ?? defaultDifficulty, { fromCheckpoint: !!this.options.resume })
@@ -482,6 +489,11 @@ export class MissionRunner {
   /** Extra points for the result (e.g. riding through a big wave). */
   addBonus(points: number) {
     this.bonus += points
+  }
+
+  /** The boat frightened an animal (12C4): the "no-scare" star is lost. */
+  addScare() {
+    this.scares++
   }
 
   get collectedCount() {

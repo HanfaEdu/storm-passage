@@ -8,12 +8,17 @@ import { Weather, wantedCalm } from './atmosphere/weather.ts'
 import { Spray } from './atmosphere/spray.ts'
 import { makeBoat } from './boat/boat.ts'
 import { masts, pinisiHull, pinisiMast } from './boat/pinisi-geometry.ts'
-import { autopilot, depthMeters, DiveController, floorClearance, startDive, stepDive, whaleDistance, type DiveWorld } from './dive/dive.ts'
-import { depthAt, echoTime, makeFloor, pressureAtm, riverFeel, riverOf, SonarLog, SALINITY, type Floor, type River } from './world/seafloor.ts'
+import { autopilot, depthMeters, DiveController, diveSpeed, floorClearance, startDive, stepDive, whaleDistance, whalePosition, type DiveWorld } from './dive/dive.ts'
+import { depthAt, echoTime, lightZone, makeFloor, pressureAtm, riverFeel, riverOf, SonarLog, SALINITY, type Floor, type River } from './world/seafloor.ts'
 import { DeepSea } from './dive/deep-sea.ts'
 import { Depth } from './depth/depth.ts'
 import { allQuestions, topics } from './edu/bank.ts'
 import { QuizSession } from './edu/quiz.ts'
+import { biota as biotaList, biotaById, photoRange, photoResult, scares, type PhotoResult } from './edu/biota.ts'
+import { iconOf } from './edu/biota-icons.ts'
+import { Census, plotsDone, type CensusTable } from './edu/census.ts'
+import { activeKinds, shapeOf, spawnsAround, type Patch } from './world/reef.ts'
+import { lookOf } from './dive/biota-view.ts'
 import { Ocean } from './ocean/grid.ts'
 import { Lens } from './render/post.ts'
 import { loadMaps, placeLights, worldUniforms } from './render/world.ts'
@@ -28,7 +33,7 @@ import { Flow } from './game/flow.ts'
 import { detectDevice, isSetting, lighterLevel, resolveQuality, skipFrame } from './game/quality.ts'
 import { Hull, damageLevel } from './game/hull.ts'
 import { MissionWorld } from './world/objects.ts'
-import { HazardTracker, hazardsOf, kitsOf, pickKits, repairKitAmount, type Hazard, type Kit } from './world/hazards.ts'
+import { HazardTracker, hazardsOf, kitsOf, pickKits, relative, repairKitAmount, type Hazard, type Kit } from './world/hazards.ts'
 import { fogAmount, PhenomenaField, type Kind as NatureKind } from './world/phenomena.ts'
 import { alamCards } from './edu/alam.ts'
 import { throughBonus, WaveWatcher, waveEta, warningSeconds } from './game/wave-warning.ts'
@@ -46,8 +51,7 @@ import {
   recordResult,
   isNewRecord,
   bestScore,
-  saveProgress,
-} from './game/progress.ts'
+  saveProgress, recordIdentified, recordPhoto } from './game/progress.ts'
 import { browserStore } from './game/settings.ts'
 import { mountFps } from './ui/fps.ts'
 import { Hud } from './ui/hud.ts'
@@ -151,6 +155,16 @@ async function launch() {
   hudUi.onDive(() => toggleDive())
   hudUi.onPower(() => togglePower())
   hudUi.onSonar(() => doSonar())
+  hudUi.onPhoto(() => togglePhoto(), () => shoot())
+  hudUi.onCensus(
+    (delta) => {
+      if (!census) return
+      if (delta > 0) census.tap()
+      else census.untap()
+      refreshHud()
+    },
+    () => startCensus(),
+  )
   const focusButton = document.getElementById('focus-button')!
   let focusHeld = false
   // The running mission, or null in free roam and at the menu.
@@ -197,6 +211,8 @@ async function launch() {
         return t('bonus.hull', { min: b.min })
       case 'quiz-first-try':
         return t('bonus.quiz-first-try', { min: b.min })
+      case 'no-scare':
+        return t('bonus.no-scare')
       case 'collect':
         return t('bonus.collect', { n: b.n })
       case 'no-engine':
@@ -241,6 +257,8 @@ async function launch() {
     toggleDive,
     togglePower,
     sonar: () => doSonar(),
+    photo: () => togglePhoto(),
+    shutter: () => shoot(),
   })
   // Quiz cards freeze the sea (not the sound) while they are open.
   const quiz = new QuizCard({
@@ -325,6 +343,177 @@ async function launch() {
     sound.cue('ui')
     void quiz.showSonar({ ...send(), again: send })
   }
+  // Sea life (12C4): reef plots, the camera, the identification key and the census.
+  let reefs: Patch[] = []
+  let lifeCenter: { x: number; z: number } | null = null
+  let lifePatches: Patch[] = []
+  let photoMode = false
+  let photoPending: { id: string; quality: 'biasa' | 'bagus'; depth: number } | null = null
+  let census: Census | null = null
+  let censusPatch: Patch | null = null
+  let censusTable: CensusTable = {}
+  const runIdentified = new Set<string>()
+  let lastScareAt = -99
+  const lifeSeed = () => floor.seed * 131 + 17
+  const worldDepth = (lx: number, lz: number) => depthAt(floor, diveOrigin.x + lx, diveOrigin.z + lz)
+  const shiftPatch = (p: Patch): Patch => ({ ...p, x: p.x - diveOrigin.x, z: p.z - diveOrigin.z })
+  /** Reload the animals around the boat (every 100 m of travel). Positions go into dive-local metres. */
+  function refreshLife() {
+    if (!deep || !diveWorld) return
+    const wx = diveOrigin.x + diveWorld.x
+    const wz = diveOrigin.z + diveWorld.z
+    const all = activeKinds(spawnsAround(lifeSeed(), wx, wz, (x, z) => depthAt(floor, x, z), reefs), quality.kinds)
+    let schools = 0
+    const picked = all.filter((sp) => (sp.n > 1 && shapeOf[sp.id] === 'ikan' ? ++schools <= quality.schools : true))
+    lifePatches = []
+    for (const sp of picked) if (sp.patch && !lifePatches.includes(sp.patch)) lifePatches.push(sp.patch)
+    deep.life.set(
+      picked.map((sp) => ({ ...sp, x: sp.x - diveOrigin.x, z: sp.z - diveOrigin.z, patch: sp.patch ? shiftPatch(sp.patch) : undefined })),
+      lifeSeed(),
+      quality.fish,
+      worldDepth,
+    )
+    lifeCenter = { x: diveWorld.x, z: diveWorld.z }
+  }
+  /** The reef plot the boat is over, if any (world coordinates). */
+  const patchHere = () => {
+    if (!diveWorld) return null
+    const wx = diveOrigin.x + diveWorld.x
+    const wz = diveOrigin.z + diveWorld.z
+    return lifePatches.find((p) => Math.hypot(p.x - wx, p.z - wz) <= p.radius) ?? null
+  }
+  function togglePhoto() {
+    if (!flow.playing || controls.quizOpen || !dive.submerged) return
+    photoMode = !photoMode
+    toast.push({ id: 'photo', kind: 'info', text: t(photoMode ? 'photo.on' : 'photo.off'), duration: 3200 })
+    controls.poke()
+    refreshHud()
+  }
+  /** The camera's half field of view, radians: it follows the size of the frame on the screen. */
+  function frameHalf() {
+    const w = innerWidth
+    const h = Math.max(1, innerHeight)
+    const frame = Math.min(260, Math.max(150, 0.42 * Math.min(w, h)))
+    // A little generous for young players: the frame is small on a phone.
+    return Math.max(0.16, 1.5 * Math.atan(Math.tan(0.5416) * (frame / h)))
+  }
+  function shoot() {
+    if (!flow.playing || controls.quizOpen || !dive.submerged || !diveWorld || !deep || !photoMode || photoPending) return
+    const d = diveWorld
+    const fx = Math.sin(d.heading)
+    const fz = -Math.cos(d.heading)
+    const speed = photoMode || census ? diveSpeed.calm : diveSpeed.cruise
+    const half = frameHalf()
+    type Target = { id: string; x: number; y: number; z: number }
+    const targets: Target[] = deep.life.nearby(d.x, d.y, d.z, photoRange.max + 4)
+    const w = whalePosition(d)
+    targets.push({ id: 'paus', x: w.x, y: w.y, z: w.z })
+    // The viewfinder is the bow camera: 2.5 m ahead and 1.2 m above the boat, looking at a point 20 m ahead and 2.2 m below it.
+    const camY = Math.min(-0.7, d.y + 1.2)
+    const axisElev = Math.atan2(d.y - 2.2 - camY, 17.5)
+    let best: { id: string; result: PhotoResult; off: number } | null = null
+    for (const tg of targets) {
+      const dx = tg.x - d.x, dy = tg.y - d.y, dz = tg.z - d.z
+      const dist = Math.hypot(dx, dy, dz)
+      if (dist < 1e-3) continue
+      const cx = tg.x - (d.x + fx * 2.5), cy = tg.y - camY, cz = tg.z - (d.z + fz * 2.5)
+      // Sideways error counts in full; up and down count half, since the boat cannot tilt the view and the floor sits below it.
+      const yaw = Math.atan2(Math.sin(Math.atan2(cx, -cz) - d.heading), Math.cos(Math.atan2(cx, -cz) - d.heading))
+      const pitch = Math.atan2(cy, Math.hypot(cx, cz)) - axisElev
+      const off = Math.hypot(yaw, pitch / 2)
+      const result = photoResult({ distance: dist, closing: speed * Math.max(0, (dx * fx + dz * fz) / dist), speed, off, half })
+      const rank = (r: PhotoResult) => (r === 'bagus' ? 2 : r === 'biasa' ? 1 : 0)
+      if (!best || rank(result) > rank(best.result) || (rank(result) === rank(best.result) && off < best.off)) best = { id: tg.id, result, off }
+    }
+    sound.cue('ui')
+    if (!best || best.result === 'gagal') {
+      toast.push({ id: 'photo', kind: 'warn', text: t(!best || best.off > half * 1.6 ? 'photo.none' : 'photo.far'), duration: 2600 })
+      return
+    }
+    photoPending = { id: best.id, quality: best.result, depth: -d.y }
+  }
+  /** Called after the frame is drawn: keep a small picture of what was in the viewfinder, then identify. */
+  function developPhoto() {
+    const pending = photoPending
+    photoPending = null
+    if (!pending) return
+    let picture: string | null = null
+    try {
+      const small = document.createElement('canvas')
+      small.width = 220
+      small.height = 165
+      const g = small.getContext('2d')
+      if (g) {
+        const w = canvas.width
+        const h = canvas.height
+        const fw = Math.min(w, Math.max(150, Math.min(260, 0.42 * Math.min(innerWidth, innerHeight))) * (w / innerWidth))
+        const fh = fw * 0.75
+        g.drawImage(canvas, (w - fw) / 2, (h - fh) / 2, fw, fh, 0, 0, small.width, small.height)
+        picture = small.toDataURL('image/jpeg', 0.7)
+      }
+    } catch {
+      picture = null
+    }
+    void afterPhoto(pending, picture)
+  }
+  async function afterPhoto(p: { id: string; quality: 'biasa' | 'bagus'; depth: number }, picture: string | null) {
+    const b = biotaById(p.id)
+    if (!b) return
+    save(recordPhoto(progress, p.id, p.quality, p.depth, lightZone(p.depth)))
+    toast.push({ id: 'photo', kind: 'ok', text: t(p.quality === 'bagus' ? 'photo.saved.good' : 'photo.saved', { name: b.nama }), duration: 2600 })
+    if (progress.biota[p.id]?.identified) {
+      runIdentified.add(p.id)
+      return
+    }
+    toast.push({ id: 'photo2', kind: 'info', text: t('photo.unknown'), duration: 2600 })
+    const found = await quiz.showKey({ expected: b, photo: picture })
+    if (!found) return
+    save(recordIdentified(progress, p.id))
+    runIdentified.add(p.id)
+    const rec = progress.biota[p.id]
+    await quiz.showBiota({ id: p.id, photos: rec?.photos ?? 0, depth: rec?.depth, icon: iconOf(p.id) })
+  }
+  /** Offer, start and finish the 60-second reef census. */
+  function startCensus() {
+    if (!diveWorld || !deep || census || controls.quizOpen) return
+    const patch = patchHere()
+    if (!patch) return
+    const wx = diveOrigin.x + diveWorld.x
+    const wz = diveOrigin.z + diveWorld.z
+    const school = deep.life.nearby(diveWorld.x, diveWorld.y, diveWorld.z, 400).find((n) => n.id === 'ikan-kakatua' && n.patch && Math.hypot(n.patch.x + diveOrigin.x - patch.x, n.patch.z + diveOrigin.z - patch.z) < 1)
+    census = new Census(patch.health, school?.n ?? 0)
+    censusPatch = patch
+    void wx, wz
+    photoMode = false
+    toast.push({ id: 'census', kind: 'info', text: t('census.hint'), duration: 5200 })
+    sound.cue('ui')
+  }
+  function stepCensus(dt: number) {
+    if (!census || !diveWorld) return
+    const patch = patchHere()
+    // Leaving the plot or surfacing ends the census without a result.
+    if (!patch || patch !== censusPatch) {
+      census = null
+      censusPatch = null
+      return
+    }
+    if (census.update(dt)) {
+      const done = census
+      census = null
+      censusPatch = null
+      censusTable = { ...censusTable, [done.health]: done.result() }
+      toast.push({ id: 'census', kind: 'ok', text: t('census.done', { plot: t(`census.plot.${done.health}` as StringKey) }), duration: 3000 })
+      sound.cue('checkpoint')
+      void quiz.showCensus({ table: censusTable })
+    }
+  }
+  const censusView = () => {
+    if (!diveWorld || !dive.submerged || controls.quizOpen) return null
+    if (census) return { mode: 'run' as const, title: t(`census.title.${census.health}` as StringKey), start: '', count: census.counted, left: census.left }
+    const patch = patchHere()
+    if (!patch || (session && !session.def.reefs)) return null
+    return { mode: 'offer' as const, title: t('census.offer'), start: t('census.begin'), count: 0, left: 60 }
+  }
   function toggleDive() {
     if (!flow.playing || controls.quizOpen) return
     const result = dive.toggle({ speed: vessel.speed, allowed: diveAllowed() })
@@ -339,17 +528,30 @@ async function launch() {
     sound.submerge(false)
     wasUnder = false
     diveWorld = null
+    photoMode = false
+    photoPending = null
+    census = null
+    censusPatch = null
+    lifeCenter = null
   }
   function enterDeep() {
     if (!deep) {
       deep = new DeepSea({ hull: pinisiHull(), masts: masts.map(pinisiMast) })
       deep.setPlankton(quality.plankton)
+      deep.setSeabed(quality.seabed)
     }
     diveWorld = startDive(vessel.heading)
     diveOrigin = { x: vessel.position.x, z: vessel.position.z }
     whaleSeen = false
     pressureCardShown = false
     riverWas = false
+    lifeCenter = null
+    photoMode = false
+    census = null
+    if (deep) {
+      refreshLife()
+      deep.updateSeabed(0, 0, worldDepth, reefs.map(shiftPatch), true)
+    }
     vessel.speed = 0
     vessel.throttle = 0
     vessel.yawRate = 0
@@ -359,6 +561,9 @@ async function launch() {
   function leaveDeep() {
     sound.submerge(false)
     diveWorld = null
+    photoMode = false
+    census = null
+    censusPatch = null
     vessel.followWave(ocean.sea)
     spray.resetSurface()
     toast.push({ id: 'dive', kind: 'ok', text: t('dive.surfaced'), duration: 2200 })
@@ -369,7 +574,7 @@ async function launch() {
     const helm = diveAuto ? autopilot(d) : controls.sample()
     const wx = () => diveOrigin.x + d.x
     const wz = () => diveOrigin.z + d.z
-    if (stepDive(d, helm, dt, dive.phase === 'rising', (lx, lz) => depthAt(floor, diveOrigin.x + lx, diveOrigin.z + lz))) dive.surfaced()
+    if (stepDive(d, helm, dt, dive.phase === 'rising', (lx, lz) => depthAt(floor, diveOrigin.x + lx, diveOrigin.z + lz), photoMode || census !== null)) dive.surfaced()
     // The bottom current: cold, salty, dense water running down the slope. It carries the boat with it.
     const feel = riverFeel(floor, river, wx(), wz(), -d.y)
     if (feel.inside && dt > 0) {
@@ -377,6 +582,31 @@ async function launch() {
       d.z += feel.push.z * dt
     }
     diveSensors = { atm: pressureAtm(-d.y), temp: feel.temperature, salt: feel.salinity, river: feel.inside }
+    // Sea floor and sea life follow the boat; a fast boat close to an animal frightens it (12C4).
+    if (deep && dt > 0) {
+      if (!lifeCenter || Math.hypot(d.x - lifeCenter.x, d.z - lifeCenter.z) > 100) refreshLife()
+      deep.updateSeabed(d.x, d.z, worldDepth, reefs.map(shiftPatch))
+      deep.life.update(dt, time, { x: d.x, y: d.y, z: d.z }, worldDepth)
+      const calm = photoMode || census !== null
+      const speed = calm ? diveSpeed.calm : diveSpeed.cruise
+      const fx = Math.sin(d.heading)
+      const fz = -Math.cos(d.heading)
+      for (const n of deep.life.nearby(d.x, d.y, d.z, 6)) {
+        if (n.scared || lookOf(n.id).speed <= 0) continue
+        const dx = n.x - d.x, dz = n.z - d.z
+        const closing = speed * Math.max(0, (dx * fx + dz * fz) / Math.max(1e-3, Math.hypot(dx, dz)))
+        if (!scares(n.distance, closing)) continue
+        deep.life.scare(d.x, d.y, d.z)
+        if (time - lastScareAt > 5) {
+          lastScareAt = time
+          session?.runner.addScare()
+          sound.cue('warn')
+          toast.push({ id: 'photo', kind: 'warn', text: t('photo.scared'), duration: 3600 })
+        }
+        break
+      }
+      stepCensus(dt)
+    }
     const nearRiver = feel.salinity > SALINITY + 0.15
     if (feel.inside && !riverWas) toast.push({ id: 'river', kind: 'info', text: t('river.in'), duration: 6000 })
     else if (nearRiver && !feel.inside && !riverNear && !riverWas) toast.push({ id: 'river', kind: 'info', text: t('river.near'), duration: 4000 })
@@ -434,6 +664,9 @@ async function launch() {
       vessel.slowdown = 0
       fogVeil.style.opacity = '0'
       resetFloor(0)
+      reefs = []
+      censusTable = {}
+      runIdentified.clear()
       missionWorld.clear()
     }
     if (freeMeters > 0) {
@@ -544,6 +777,10 @@ async function launch() {
     }
     storm.tempo = 1 + (def.stormier ?? 0)
     resetFloor(def.number)
+    reefs = (def.reefs ?? []).map((r) => ({ ...relative(origin, r.at.fwd, r.at.right), radius: r.radius, health: r.health }))
+    runIdentified.clear()
+    censusTable = {}
+    lastScareAt = -99
     missionWorld.setup(session.runner.markers, session.runner.start)
     // Potato quality keeps the reef rocks and rings but skips the water tint in the sea shader.
     if (hazardList.length || session.kits.length) missionWorld.setHazards(hazardList, session.kits, quality.level !== 'potato')
@@ -611,7 +848,7 @@ async function launch() {
       })
       sound.cue('checkpoint')
       // Questions and counts give their own feedback.
-      if (!['quiz', 'plan', 'count-thunder', 'dive-find'].includes(kind))
+      if (!['quiz', 'plan', 'count-thunder', 'dive-find', 'biota-photo', 'census'].includes(kind))
         toast.push({ id: 'objective', kind: 'ok', text: t('obj.done', { label: labelFor(kind, n, total) }), duration: 2400 })
     } else if (event.type === 'checkpoint') {
       const cp = session.runner.checkpoint
@@ -678,6 +915,11 @@ async function launch() {
       },
       openSettings: () => settings.open(),
       openHelp: () => controls.help.toggle(true),
+      showBiota: (id) => {
+        const rec = progress.biota[id]
+        void quiz.showBiota({ id, photos: rec?.photos ?? 0, depth: rec?.depth, icon: iconOf(id) })
+      },
+      showWeb: () => void quiz.showWeb({ pool: biotaList.filter((b) => progress.biota[b.id]?.identified).map((b) => b.id) }),
     },
     () => ({
       hasProgress: hasProgress(progress),
@@ -685,6 +927,7 @@ async function launch() {
       journal: progress.journal.map((key) => t(`journal.${key}` as StringKey)),
       distance: progress.distance,
       difficulty: store.value.difficulty,
+      biota: biotaList.map((b) => ({ id: b.id, name: b.nama, state: progress.biota[b.id]?.identified ? ('known' as const) : progress.biota[b.id]?.seen ? ('seen' as const) : ('unknown' as const) })),
       teacher: teacherList(),
     }),
   )
@@ -765,6 +1008,32 @@ async function launch() {
         sonar: doSonar,
         diveY: (y: number) => { if (diveWorld) diveWorld.y = y },
         seaFloor: () => ({ floor, river, log: sonarLog.points, sensors: diveSensors }),
+        /** Sea life near the boat (dive-local metres) and the reef plot the boat is over. */
+        life: () => ({
+          near: deep && diveWorld ? deep.life.nearby(diveWorld.x, diveWorld.y, diveWorld.z, 120).map((n) => ({ id: n.id, d: Math.round(n.distance), x: Math.round(n.x * 10) / 10, y: Math.round(n.y * 10) / 10, z: Math.round(n.z * 10) / 10, n: n.n, scared: n.scared, health: n.patch?.health })) : [],
+          patch: patchHere(),
+          patches: lifePatches.map((p) => ({ x: Math.round(p.x - diveOrigin.x), z: Math.round(p.z - diveOrigin.z), r: p.radius, health: p.health })),
+          photoMode,
+          census: census ? { count: census.counted, left: census.left, truth: census.truth } : null,
+          table: censusTable,
+          found: [...runIdentified],
+        }),
+        /** Move the dive-local boat (x, z metres; optional heading) so a test can reach a reef. */
+        diveTo: (x: number, z: number, heading?: number) => {
+          if (!diveWorld) return
+          diveWorld.x = x
+          diveWorld.z = z
+          if (heading !== undefined) diveWorld.heading = heading
+        },
+        /** Show the identification key / biota card / food web / census result for the layout check. */
+        showKey: (id: string) => quiz.showKey({ expected: biotaById(id)!, photo: null }),
+        showBiota: (id: string) => quiz.showBiota({ id, photos: 2, depth: 12, icon: iconOf(id) }),
+        showWeb: (ids: string[]) => quiz.showWeb({ pool: ids }),
+        showCensus: (table: CensusTable) => quiz.showCensus({ table }),
+        startCensus: () => startCensus(),
+        censusAdvance: (seconds: number) => census?.update(seconds),
+        photo: () => togglePhoto(),
+        shoot: () => shoot(),
         showSonar: () => {
           for (const u of [0, 60, 120, 180, 240]) sonarLog.ping(floor, vessel.position.x + u * floor.dx, vessel.position.z + u * floor.dz)
           return quiz.showSonar({ echo: echoTime(40), depth: 40, points: sonarLog.points.map((q) => ({ s: q.s, depth: q.depth })), again: () => null })
@@ -982,6 +1251,8 @@ async function launch() {
         depth: dive.submerged && diveWorld ? depthMeters(diveWorld.y) : null,
         extra: dive.submerged && diveWorld ? diveSensors : null,
         sonar: sonarAllowed(),
+        photo: dive.submerged ? { on: photoMode, hint: t('photo.hint') } : null,
+        census: censusView(),
       },
     })
   }
@@ -1133,6 +1404,8 @@ async function launch() {
         hull: hull.value,
         rogue: { bearing: 0, d: 1e9, active: false },
         whaleDistance: diveWorld ? whaleDistance(diveWorld) : null,
+        lifeFound: runIdentified.size,
+        plotsDone: plotsDone(censusTable),
       })
       for (const event of found) handle(event)
       return
@@ -1225,7 +1498,8 @@ async function launch() {
         }
         if (diveWorld) {
           deep.place(diveWorld, controls.helm, dt)
-          deep.render(renderer, diveWorld)
+          deep.render(renderer, diveWorld, photoMode)
+          developPhoto()
         }
         requestAnimationFrame(tick)
         return
