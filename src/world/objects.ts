@@ -8,16 +8,22 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Group,
+  IcosahedronGeometry,
+  InstancedMesh,
+  Matrix4,
   Mesh,
   Points,
+  Quaternion,
   RingGeometry,
   ShaderMaterial,
   SphereGeometry,
+  Vector3,
   type Object3D,
 } from 'three'
 import type { World } from '../render/world.ts'
 import type { Sea } from '../ocean/spectrum.ts'
 import type { Marker } from '../game/mission-runner.ts'
+import type { Hazard, Kit } from './hazards.ts'
 import common from '../render/common.glsl?raw'
 
 // Everything a mission puts on the sea: buoys, checkpoint rings, rafts with
@@ -104,6 +110,9 @@ export class MissionWorld {
   private beam?: Mesh
   private flares: { x: number; z: number; points: Points; offset: number }[] = []
   private beacons: { mesh: Mesh }[] = []
+  private hazardRings: { mesh: InstancedMesh; list: Hazard[] } | null = null
+  private kitObjects: { object: Object3D; kit: Kit; floater: Floater }[] = []
+  private ringClock = 0
   private readonly world: World
   private readonly shared: Record<string, ShaderMaterial>
 
@@ -116,6 +125,8 @@ export class MissionWorld {
       lampSteady: material(world, { tint: [1, 0.9, 0.6], glow: 6 }),
       wood: material(world, { tint: [0.34, 0.22, 0.12] }),
       stone: material(world, { tint: [0.22, 0.23, 0.25] }),
+      surf: material(world, { tint: [0.85, 0.95, 1], glow: 0.5, additive: true }),
+      kit: material(world, { tint: [0.95, 0.45, 0.1], glow: 0.7 }),
       ring: material(world, { tint: [1, 0.62, 0.22], glow: 2.2, blink: 1.2, additive: true, alwaysVisible: true }),
       beacon: material(world, { tint: [1, 0.12, 0.06], glow: 2.8, blink: 0.6, additive: true }),
       beam: material(world, { tint: [1, 0.92, 0.7], glow: 0.45, additive: true }),
@@ -241,6 +252,69 @@ export class MissionWorld {
     }
   }
 
+  /**
+   * Reefs, rocks, shoals and repair kits (12C). Rocks and the surf rings are cheap meshes (one InstancedMesh each);
+   * the water colour of reefs and shoals is done in the sea shader and can be left off (`tint: false`) on weak devices.
+   */
+  setHazards(list: Hazard[], kits: Kit[], tint: boolean) {
+    this.group.visible = true
+    const rocks = list.filter((h) => h.kind === 'rock')
+    if (rocks.length) {
+      const geometry = new IcosahedronGeometry(1, 1)
+      const p = geometry.getAttribute('position')
+      for (let i = 0; i < p.count; i++) {
+        const k = 0.78 + 0.34 * Math.abs(Math.sin(i * 12.9898 + p.getX(i) * 78.233 + p.getZ(i) * 3.7))
+        p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k)
+      }
+      geometry.computeVertexNormals()
+      const mesh = new InstancedMesh(geometry, this.shared.stone, rocks.length)
+      const m = new Matrix4()
+      const q = new Quaternion()
+      rocks.forEach((h, i) => {
+        q.setFromAxisAngle(new Vector3(0, 1, 0), i * 2.4)
+        m.compose(new Vector3(h.x, h.radius * 0.35, h.z), q, new Vector3(h.radius, h.radius * 0.9, h.radius))
+        mesh.setMatrixAt(i, m)
+      })
+      mesh.frustumCulled = false
+      this.group.add(mesh)
+      // A striped hazard buoy with a blinking lamp beside the larger rocks.
+      for (const h of rocks.filter((r) => r.radius >= 4.5)) {
+        const buoy = this.buoy('lamp')
+        buoy.scale.setScalar(1.6)
+        this.floaters.push({ object: buoy, x: h.x + h.radius + 2.5, z: h.z, lift: 0.1 })
+        this.group.add(buoy)
+      }
+    }
+    const rings = list.filter((h) => h.kind !== 'rock')
+    if (rings.length) {
+      const geometry = new RingGeometry(0.9, 1, 56)
+      geometry.rotateX(-Math.PI / 2)
+      const mesh = new InstancedMesh(geometry, this.shared.surf, rings.length)
+      mesh.frustumCulled = false
+      mesh.renderOrder = 3
+      this.group.add(mesh)
+      this.hazardRings = { mesh, list: rings }
+      this.ringClock = 1
+    }
+    const colored = rings.slice(0, 24)
+    colored.forEach((h, i) => this.world.uReefs.value[i].set(h.x, h.z, h.radius, h.kind === 'reef' ? 1 : 2))
+    this.world.uReefCount.value = tint ? colored.length : 0
+    for (const kit of kits) {
+      const object = new Group()
+      const box = this.mesh(new BoxGeometry(1.8, 1.1, 1.8), 'kit')
+      const bar = this.mesh(new BoxGeometry(1.2, 0.2, 0.4), 'white')
+      bar.position.y = 0.66
+      const bar2 = this.mesh(new BoxGeometry(0.4, 0.2, 1.2), 'white')
+      bar2.position.y = 0.66
+      object.add(box, bar, bar2)
+      object.scale.setScalar(1.6)
+      const floater = { object, x: kit.x, z: kit.z, lift: 0.3 }
+      this.floaters.push(floater)
+      this.kitObjects.push({ object, kit, floater })
+      this.group.add(object)
+    }
+  }
+
   private harbor(x: number, z: number, f: { x: number; z: number }, s: { x: number; z: number }) {
     const yaw = Math.atan2(f.x, f.z)
     // Two breakwaters either side of the mouth, running away from the sea.
@@ -289,6 +363,9 @@ export class MissionWorld {
       o.traverse((n) => (n as Mesh).geometry?.dispose())
     }
     this.floaters = []
+    this.hazardRings = null
+    this.kitObjects = []
+    this.world.uReefCount.value = 0
     this.statics = []
     this.flares = []
     this.beacons = []
@@ -305,6 +382,19 @@ export class MissionWorld {
   update(time: number, dt: number, sea: Sea, goal: { x: number; z: number; radius: number } | null) {
     if (!this.group.visible) return
     for (const f of this.floaters) settle(f, sea)
+    for (const k of this.kitObjects) k.object.visible = !k.kit.taken
+    // The surf rings follow the swell at the middle of each reef, a few times a second.
+    this.ringClock += dt
+    if (this.hazardRings && this.ringClock >= 0.3) {
+      this.ringClock = 0
+      const m = new Matrix4()
+      this.hazardRings.list.forEach((h, i) => {
+        m.makeScale(h.radius, 1, h.radius)
+        m.setPosition(h.x, sea.height(h.x, h.z) + 0.35, h.z)
+        this.hazardRings!.mesh.setMatrixAt(i, m)
+      })
+      this.hazardRings.mesh.instanceMatrix.needsUpdate = true
+    }
     // Checkpoint ring over the current goal.
     const moved = this.lastGoal && (!goal || goal.x !== this.lastGoal.x || goal.z !== this.lastGoal.z)
     if (moved && this.lastGoal) {

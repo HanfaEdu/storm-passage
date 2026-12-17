@@ -3,6 +3,7 @@
 // Usage: node scripts/quality-bench.mjs [seconds] [levels] [scenario]   (needs `npm run build` first)
 //   levels    comma list of potato,low,medium,high (default: all four)
 //   scenario  "free" (free roam, default) or "mission" (campaign Mission 1 under way: wind, sail, HUD)
+//   BENCH_MISSION=<mission id> picks another mission for the "mission" scenario (started through the debug hook; default lepas-tambat via the menu; jalur-suar has the reef field).
 //   BENCH_DIST=<path to an index.html> measures another build, e.g. the one before a change.
 import { existsSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -28,9 +29,12 @@ for (const level of levels) {
   await page.waitForSelector('#loading', { state: 'detached', timeout: 120000 })
   if (scenario === 'mission') {
     // Start Mission 1 the way a player does, then let the boat sail on its own (no input: autopilot cruise).
-    await page.click('#menu-missions')
-    await page.click('[data-mission="lepas-tambat"]')
-    await page.click('#briefing-sail')
+    if (process.env.BENCH_MISSION) await page.evaluate((id) => window.stormPassage.flow.launch(id), process.env.BENCH_MISSION)
+    else {
+      await page.click('#menu-missions')
+      await page.click('[data-mission="lepas-tambat"]')
+      await page.click('#briefing-sail')
+    }
     await page.waitForSelector('#objective:not([hidden])')
   }
   await page.waitForTimeout(3000) // let startup work and shader compilation settle

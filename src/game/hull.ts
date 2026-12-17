@@ -15,7 +15,7 @@ export const hullRules = {
   spikeDamage: 0.35,
   spikeGap: 0.6, // seconds between single hits
   beamRoll: 0.6,
-  beamDamage: 10,
+  beamDamage: 25,
   beamGap: 2,
   repairRate: 0.4,
   repairSpeed: 3,
@@ -47,6 +47,19 @@ export class Hull {
     this.value = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 100
     this.quiet = Infinity
     this.spikeWait = this.beamWait = 0
+  }
+
+  /** Damage from outside the sea model (reefs, rocks); already scaled by the difficulty. */
+  hit(amount: number) {
+    if (amount > 0) {
+      this.value = Math.max(0, this.value - amount)
+      this.quiet = 0
+    }
+  }
+
+  /** Repair kit: adds up to 100 and never past it. */
+  heal(amount: number) {
+    this.value = Math.min(100, this.value + Math.max(0, amount))
   }
 
   get broken() {

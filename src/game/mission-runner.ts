@@ -164,6 +164,8 @@ export class MissionRunner {
   private quizAnswered = false
   private planDone = false
   private assistEver = false
+  private collected = 0
+  private bonus = 0
   private saved: Checkpoint | null = null
   private readonly goals: Resolved[]
   private readonly origin: Origin
@@ -462,13 +464,28 @@ export class MissionRunner {
         combo: quiz.combo,
         engineUsed: false, // 12B
         assistUsed: this.assistEver,
-        collected: 0, // 12C
+        collected: this.collected,
+        bonus: this.bonus,
       }
       const goals = evaluateGoals(this.def, stats)
       const score = scoreFor(this.def, stats, this.options.difficulty ?? defaultDifficulty, { fromCheckpoint: !!this.options.resume })
       events.push({ type: 'mission-complete', stars: starsFrom(goals), goals, score, time, hull: s.hull })
     }
     return events
+  }
+
+  /** A repair kit or other pickup counts towards the "collect" goal and the score (12C). */
+  addCollected(n = 1) {
+    this.collected += n
+  }
+
+  /** Extra points for the result (e.g. riding through a big wave). */
+  addBonus(points: number) {
+    this.bonus += points
+  }
+
+  get collectedCount() {
+    return this.collected
   }
 
   /** Save a restart point after a goal of a kind that has a place; nothing after the last goal. */

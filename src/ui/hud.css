@@ -1356,7 +1356,8 @@ canvas.idle {
 }
 #throttle,
 #hull,
-#battery {
+#battery,
+#cargo {
   position: relative;
   width: 100%;
   height: 5px;
@@ -1366,6 +1367,7 @@ canvas.idle {
 }
 #bars[hidden],
 #hull[hidden],
+#cargo[hidden],
 #battery[hidden],
 #wind[hidden],
 #power-button[hidden] {
@@ -1771,4 +1773,54 @@ canvas.idle {
 }
 #menu .teacher[open] > summary::before {
   content: '▾';
+}
+
+/* Cargo bar (12C): amber, beside the hull bar, only in missions that carry cargo. */
+#cargo i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: #e8b04a;
+  transition: width 0.2s linear;
+}
+/* Big-wave warning (12C): a sign on the screen edge facing the wave, with the seconds left. It floats over the sea like the goal marker. */
+#wave-warning {
+  position: fixed;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 14px;
+  background: #b3261ecc;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  animation: wave-pulse 0.7s ease-in-out infinite alternate;
+}
+#wave-warning[hidden] {
+  display: none;
+}
+#wave-warning .sign {
+  font-style: normal;
+  font-size: 16px;
+}
+#hud.modal-open #wave-warning {
+  visibility: hidden;
+}
+@keyframes wave-pulse {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #wave-warning {
+    animation: none;
+  }
 }

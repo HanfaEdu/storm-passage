@@ -19,7 +19,7 @@ import { loadMaps, placeLights, worldUniforms } from './render/world.ts'
 import { CameraRig } from './simulation/cameras.ts'
 import { Controls, initialEncounters } from './simulation/controls.ts'
 import { Encounters } from './simulation/encounters.ts'
-import { Vessel, type Drive } from './simulation/vessel.ts'
+import { speedScale, Vessel, type Drive } from './simulation/vessel.ts'
 import { Power } from './simulation/power.ts'
 import { sailPush, WindField, wrapPi, type SailPush } from './simulation/wind.ts'
 import { FpsGuard } from './game/fps-guard.ts'
@@ -27,6 +27,8 @@ import { Flow } from './game/flow.ts'
 import { detectDevice, isSetting, lighterLevel, resolveQuality, skipFrame } from './game/quality.ts'
 import { Hull, damageLevel } from './game/hull.ts'
 import { MissionWorld } from './world/objects.ts'
+import { HazardTracker, hazardsOf, kitsOf, pickKits, repairKitAmount, type Hazard, type Kit } from './world/hazards.ts'
+import { throughBonus, WaveWatcher, waveEta, warningSeconds } from './game/wave-warning.ts'
 import { hullAfterRestart, MissionRunner, type Checkpoint, type Origin, type RunnerEvent } from './game/mission-runner.ts'
 import { rulesFor, type Difficulty, type DifficultyRules } from './game/difficulty.ts'
 import { longestStreak, type BonusDef } from './game/scoring.ts'
@@ -162,6 +164,13 @@ async function launch() {
     rules: DifficultyRules
     level: Difficulty
     sail: SailRun | null
+    /** Reefs, rocks and shoals of the mission (12C) and what they do to the boat; null when it has none. */
+    hazards: { list: Hazard[]; tracker: HazardTracker } | null
+    kits: Kit[]
+    waveWatch: WaveWatcher
+    /** Last hazard kind announced, so a toast is not repeated every step. */
+    lastHazard: string | null
+    lastHazardAt: number
   } | null = null
   // The last restart point of the mission that was played: kept after a failure so the result screen can offer it.
   let lastCheckpoint: { id: string; origin: Origin; cp: Checkpoint } | null = null
@@ -347,6 +356,8 @@ async function launch() {
       storm.tempo = 1
       storm.auto = true
       session = null
+      vessel.speedLimit = null
+      vessel.slowdown = 0
       missionWorld.clear()
     }
     if (freeMeters > 0) {
@@ -404,6 +415,7 @@ async function launch() {
       vessel.placeAt(resume.cp.x, resume.cp.z, resume.cp.heading)
     } else quizSession.reset()
     const origin = resume?.origin ?? { x: vessel.position.x, z: vessel.position.z, heading: vessel.heading }
+    const hazardList = hazardsOf(def, origin)
     session = {
       def,
       rules,
@@ -422,6 +434,11 @@ async function launch() {
             lastLuffHint: -99,
           }
         : null,
+      hazards: hazardList.length ? { list: hazardList, tracker: new HazardTracker(hazardList) } : null,
+      kits: kitsOf(def, origin),
+      waveWatch: new WaveWatcher(),
+      lastHazard: null,
+      lastHazardAt: -99,
       runner: new MissionRunner(def, origin, {
         resume: resume?.cp,
         maxCheckpoints: rules.checkpoints ? rules.maxCheckpoints : 0,
@@ -434,6 +451,8 @@ async function launch() {
     }
     storm.tempo = 1 + (def.stormier ?? 0)
     missionWorld.setup(session.runner.markers, session.runner.start)
+    // Potato quality keeps the reef rocks and rings but skips the water tint in the sea shader.
+    if (hazardList.length || session.kits.length) missionWorld.setHazards(hazardList, session.kits, quality.level !== 'potato')
     if (def.needs === 'dive') toast.push({ id: 'dive-hint', kind: 'info', text: t('dive.hint'), duration: 6000 })
     sinceHud = 1
   }
@@ -647,6 +666,7 @@ async function launch() {
         },
         hull,
         refreshHud,
+        forceHud: (state: typeof hudForce) => (hudForce = state),
         view: (yaw: number, tilt: number, range: number) => camera.chase.view(yaw, tilt, range),
         flash: (value: number | null) => (storm.hold = value),
         /** Hold the boat in a pose between surface (0) and closed (1); null hands it back to the dive. */
@@ -671,6 +691,7 @@ async function launch() {
           if (heading !== undefined) vessel.heading = heading
         },
         goals: () => session?.runner.markers ?? [],
+        hazards: () => ({ list: session?.hazards?.list ?? [], kits: session?.kits ?? [], hull: hull.value, collected: session?.runner.collectedCount ?? 0 }),
         /** Wind, battery and mode of the running mission (null without wind). */
         sail: () =>
           session?.sail
@@ -769,6 +790,29 @@ async function launch() {
   })
   let lastX = vessel.position.x
   let lastZ = vessel.position.z
+  // Test hook: HUD fields held by the layout check (the cargo bar and the big-wave sign have no mission yet).
+  let hudForce: { wave?: { rel: number; eta: number } | null; cargo?: number | null } = {}
+  /** Hazards within radar range, so the radar does not get crowded. */
+  function nearHazards(list: Hazard[]) {
+    const out: { x: number; z: number }[] = []
+    for (const h of list)
+      if (Math.hypot(h.x - vessel.position.x, h.z - vessel.position.z) < 600) out.push(h)
+    return out
+  }
+  /** The big wave coming for the boat, for the screen sign (only while a mission runs and under 6 s away). */
+  function waveSample() {
+    const wave = events.rogue
+    const active = events.enabled && wave.amplitude > 40
+    return { d: wave.offsetAt(vessel.position.x, vessel.position.z), active, bearing: Math.atan2(wave.nx, -wave.nz) }
+  }
+  function currentWave() {
+    if (!session) return null
+    const sample = waveSample()
+    const eta = waveEta(sample, { heading: vessel.heading, speed: vessel.speed / speedScale })
+    return eta !== null && eta <= warningSeconds
+      ? { rel: wrapPi(sample.bearing - vessel.heading), eta }
+      : null
+  }
   // The navigation HUD, about ten times a second.
   function refreshHud() {
     const goal = session?.runner.viewFrom(vessel.position) ?? null
@@ -807,6 +851,11 @@ async function launch() {
               charging: session.sail.power.charging,
             }
           : null,
+      hazards: session?.hazards ? nearHazards(session.hazards.list) : undefined,
+      kits: session ? session.kits.filter((k) => !k.taken) : undefined,
+      cargo: null,
+      wave: currentWave(),
+      ...hudForce,
       action: session?.runner.action ?? null,
       dive: {
         visible: flow.playing && diveAllowed(),
@@ -814,6 +863,44 @@ async function launch() {
         depth: dive.submerged && diveWorld ? depthMeters(diveWorld.y) : null,
       },
     })
+  }
+  /** Reefs, rocks, shoals and repair kits (12C): what the boat feels each step. */
+  function hazardStep(dt: number) {
+    if (!session) return
+    vessel.speedLimit = null
+    vessel.slowdown = 0
+    if (session.hazards) {
+      const c = session.hazards.tracker.step(
+        dt,
+        { x: vessel.position.x, z: vessel.position.z, heading: vessel.heading },
+        vessel.speed,
+        session.rules,
+      )
+      if (c.speedCap !== null) vessel.speedLimit = c.speedCap
+      vessel.slowdown = c.slow
+      if (c.stop && c.push) vessel.bump(c.push.x, c.push.z)
+      if (c.damage > 0) hull.hit(c.damage)
+      const kind = c.hazard?.kind ?? null
+      if (kind && (kind !== session.lastHazard || time - session.lastHazardAt > 6)) {
+        if (kind === 'rock') {
+          sound.cue('bump')
+          navigator.vibrate?.(60)
+        }
+        toast.push({ id: 'hazard', kind: kind === 'shoal' ? 'info' : 'warn', text: t(`hazard.${kind}` as StringKey), duration: 3000 })
+        session.lastHazardAt = time
+      }
+      session.lastHazard = kind
+    }
+    if (session.kits.length) {
+      const gained = pickKits(session.kits, vessel.position)
+      if (gained > 0) {
+        const room = 100 - hull.value
+        hull.heal(gained)
+        session.runner.addCollected(gained / repairKitAmount)
+        sound.cue('checkpoint')
+        toast.push({ id: 'kit', kind: 'ok', text: room > 0 ? t('kit.pick', { n: Math.round(Math.min(room, gained)) }) : t('kit.full'), duration: 2800 })
+      }
+    }
   }
   // Everything the mission and the journal need once per simulated step.
   function playStep(dt: number, underwater = false) {
@@ -855,6 +942,19 @@ async function launch() {
         },
         session.rules,
       )
+      hazardStep(dt)
+      const sample = waveSample()
+      for (const w of session.waveWatch.update(dt, sample, { heading: vessel.heading, speed: vessel.speed / speedScale })) {
+        if (w.type === 'warning') {
+          sound.cue('rumble')
+          const side = Math.abs(w.rel) < Math.PI / 4 ? 'front' : Math.abs(w.rel) > (3 * Math.PI) / 4 ? 'back' : w.rel > 0 ? 'right' : 'left'
+          toast.push({ id: 'wave-warn', kind: 'warn', text: t('wave.warn.toast', { side: t(`side.${side}` as StringKey), s: Math.ceil(w.eta) }), duration: 3500 })
+        } else if (w.into) {
+          session.runner.addBonus(throughBonus)
+          toast.push({ id: 'wave-through', kind: 'ok', text: t('wave.through', { n: throughBonus }), duration: 2600 })
+          sound.cue('checkpoint')
+        }
+      }
       const found = session.runner.update(dt, {
         x: vessel.position.x,
         z: vessel.position.z,

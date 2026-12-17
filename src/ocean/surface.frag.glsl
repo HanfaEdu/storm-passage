@@ -9,6 +9,8 @@ uniform vec4 uWave, uRidge;
 varying vec4 vRogue;
 uniform sampler2D uWhale, uJellies, uRuins;
 uniform vec4 uEncounter;
+uniform vec4 uReefs[24];
+uniform float uReefCount;
 
 vec3 reflectedSky(vec3 r) {
   float t = max(.0, r.y);
@@ -180,6 +182,18 @@ void main() {
       vec3 wide = textureLod(uJellies,uv,max(0.,mipBias+6.18)).rgb;
       water += uEncounter.y*transmission*(.167*bells+.063*soft+.42*halo+.16*wide)*shafts;
     }
+  }
+  // Reefs (turquoise) and shoals (sand) show through the water, with surf on their rim.
+  for (int i = 0; i < 24; i++) {
+    if (float(i) >= uReefCount) break;
+    vec4 r = uReefs[i];
+    float d = length(vWorld.xz - r.xy) / r.z;
+    float body = 1. - smoothstep(.78, 1., d);
+    float edge = smoothstep(.72, .92, d) * (1. - smoothstep(.96, 1.1, d));
+    bool reef = r.w < 1.5;
+    vec3 tint = reef ? vec3(.1, .62, .58) : vec3(.56, .5, .32);
+    water = mix(water, tint * (.3 + .55 * sat(dot(normal, uLight) + .5)) + .04, body * (reef ? .62 : .5));
+    foam = max(foam, edge * (reef ? .8 : .45));
   }
   water = mix(water,bubbles,foam*.93);
   // Moving bronze highlights from deck floods, wash lights and lit windows.

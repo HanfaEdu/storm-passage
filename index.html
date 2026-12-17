@@ -282,6 +282,10 @@
         <i class="arrow"></i>
         <span class="distance"></span>
       </div>
+      <div id="wave-warning" class="play-only" hidden role="alert" aria-live="assertive">
+        <i class="sign" aria-hidden="true">⚠</i>
+        <span class="eta"></span>
+      </div>
       <canvas id="radar" class="play-only" hidden aria-hidden="true"></canvas>
       <button type="button" id="dive-button" class="hud-button play-only" hidden aria-label="Dive"
         title="Dive" data-i18n-label="dive.button" aria-keyshortcuts="Q">
@@ -296,6 +300,7 @@
         <div id="throttle" aria-hidden="true"><i id="throttle-fill"></i></div>
         <div id="bars" hidden>
           <div id="hull" hidden role="img" data-i18n-label="hull.label" aria-label="Hull"><i id="hull-fill"></i></div>
+          <div id="cargo" hidden role="img" data-i18n-label="cargo.label" aria-label="Cargo"><i id="cargo-fill"></i></div>
           <div id="battery" hidden role="img" data-i18n-label="battery.label" aria-label="Battery"><i id="battery-fill"></i></div>
         </div>
       </div>

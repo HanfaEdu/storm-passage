@@ -50,6 +50,9 @@ export function worldUniforms(maps: Awaited<ReturnType<typeof loadMaps>>) {
     uJellies: { value: null as Texture | null },
     uRuins: { value: null as Texture | null },
     uEncounter: { value: new Vector4() },
+    /** Reefs and shoals the sea shader tints: x, z, radius, kind (1 reef, 2 shoal). At most 24. */
+    uReefs: { value: Array.from({ length: 24 }, () => new Vector4()) },
+    uReefCount: { value: 0 },
     uDeckL: { value: new Vector3() },
     uDeckR: { value: new Vector3() },
     uCabin: { value: new Vector3() },

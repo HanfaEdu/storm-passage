@@ -3,7 +3,7 @@ import { radarPoint } from '../game/nav.ts'
 export interface RadarItem {
   x: number
   z: number
-  kind: 'goal' | 'next' | 'done' | 'creature'
+  kind: 'goal' | 'next' | 'done' | 'creature' | 'hazard' | 'kit'
 }
 
 const range = 400
@@ -55,7 +55,18 @@ export class Radar {
       const x = mid + b.x * rim
       const y = mid + b.y * rim
       const r = (item.kind === 'goal' ? 4.5 : 3.2) * this.ratio
-      g.fillStyle = item.kind === 'goal' ? '#ffbc74' : item.kind === 'next' ? '#ffffffb0' : item.kind === 'done' ? '#ffffff40' : '#7fd8ffa0'
+      g.fillStyle =
+        item.kind === 'goal'
+          ? '#ffbc74'
+          : item.kind === 'next'
+            ? '#ffffffb0'
+            : item.kind === 'done'
+              ? '#ffffff40'
+              : item.kind === 'hazard'
+                ? '#ff7a3dd0'
+                : item.kind === 'kit'
+                  ? '#6fe39a'
+                  : '#7fd8ffa0'
       g.beginPath()
       if (item.kind === 'goal' || item.kind === 'next') {
         g.moveTo(x, y - r)

@@ -23,6 +23,8 @@ export interface RunStats {
   assistUsed: boolean
   /** 12C: things picked up. */
   collected: number
+  /** Extra points earned in the run, e.g. riding through a big wave (12C). */
+  bonus?: number
 }
 
 export type Goals = [boolean, boolean, boolean]
@@ -61,7 +63,7 @@ export function scoreFor(
   difficulty: Difficulty,
   options: { fromCheckpoint?: boolean } = {},
 ): number {
-  const raw = 1000 + Math.max(0, def.par - s.time) * 5 + s.hull * 3 + s.combo * 50 + s.collected * 25
+  const raw = 1000 + Math.max(0, def.par - s.time) * 5 + s.hull * 3 + s.combo * 50 + s.collected * 25 + (s.bonus ?? 0)
   const scaled = Math.round(raw * rulesFor(difficulty).scoreMultiplier)
   return Math.max(0, scaled - (options.fromCheckpoint ? checkpointPenalty : 0))
 }
