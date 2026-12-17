@@ -43,13 +43,13 @@ export function trueWindAngle(from: number, heading: number) {
 }
 
 /** Edge of the dead zone. `assist` (0..1) is the difficulty's wind assist: 40° down to 25°. */
-export function deadAngle(assist = 0) {
-  return rad(40 - 15 * clamp(assist, 0, 1))
+export function deadAngle(assist = 0, trim = 0) {
+  return Math.max(rad(12), rad(40 - 15 * clamp(assist, 0, 1)) - Math.max(0, trim))
 }
 
 /** Pairs of (angle, force), joined with smooth steps so there are no jumps. */
-function nodes(assist: number): [number, number][] {
-  const d = deadAngle(assist)
+function nodes(assist: number, trim: number): [number, number][] {
+  const d = deadAngle(assist, trim)
   return [
     [0, 0],
     [d, 0],
@@ -69,9 +69,9 @@ function nodes(assist: number): [number, number][] {
  * ignored). Head to wind it does nothing; the beam is fastest. With `assist` the dead zone is narrower and the
  * sail never gives less than 0.35 × assist, so a beginner cannot get stuck.
  */
-export function sailForce(twa: number, assist = 0) {
+export function sailForce(twa: number, assist = 0, trim = 0) {
   const a = clamp(Math.abs(wrapPi(twa)), 0, Math.PI)
-  const n = nodes(assist)
+  const n = nodes(assist, trim)
   let force = 0.7
   for (let i = 1; i < n.length; i++) {
     if (a <= n[i][0]) {
@@ -84,9 +84,9 @@ export function sailForce(twa: number, assist = 0) {
   return Math.max(force, 0.35 * clamp(assist, 0, 1))
 }
 
-export function sailZone(twa: number, assist = 0): SailZone {
+export function sailZone(twa: number, assist = 0, trim = 0): SailZone {
   const a = Math.abs(wrapPi(twa))
-  if (a < deadAngle(assist)) return 'luff'
+  if (a < deadAngle(assist, trim)) return 'luff'
   if (a < rad(60)) return 'close'
   if (a < rad(120)) return 'beam'
   if (a < rad(160)) return 'broad'
@@ -94,8 +94,8 @@ export function sailZone(twa: number, assist = 0): SailZone {
 }
 
 /** 1 when the sail flaps uselessly, 0 when it is full. Drives the sail shader and the flapping sound. */
-export function sailLuff(twa: number, assist = 0) {
-  return 1 - smooth(0, 0.5, sailForce(twa, assist))
+export function sailLuff(twa: number, assist = 0, trim = 0) {
+  return 1 - smooth(0, 0.5, sailForce(twa, assist, trim))
 }
 
 /** The sail gives a little in a flat calm and tops out in a gale. */
@@ -112,15 +112,16 @@ export interface SailPush {
   luff: number
 }
 
-export function sailPush(wind: Wind, heading: number, assist = 0): SailPush {
+/** `gear` is the shipyard's Woven Sail (12E): a push multiplier and radians off the dead zone. Both neutral by default. */
+export function sailPush(wind: Wind, heading: number, assist = 0, gear: { gain: number; trim: number } = { gain: 1, trim: 0 }): SailPush {
   const twa = trueWindAngle(wind.from, heading)
-  const force = sailForce(twa, assist)
+  const force = sailForce(twa, assist, gear.trim)
   return {
     twa,
     force,
-    push: sailMax * force * windFactor(wind.speed + wind.gust),
-    zone: sailZone(twa, assist),
-    luff: sailLuff(twa, assist),
+    push: sailMax * force * windFactor(wind.speed + wind.gust) * gear.gain,
+    zone: sailZone(twa, assist, gear.trim),
+    luff: sailLuff(twa, assist, gear.trim),
   }
 }
 

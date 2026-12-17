@@ -1,3 +1,4 @@
+uniform float uPattern;
 varying vec2 vUv;
 varying float vSolar;
 varying vec3 vWorld;
@@ -9,6 +10,30 @@ void main() {
   // Seams every ~0.35 m across the cloth.
   float seam = smoothstep(.0, .06, abs(fract(vUv.y * 9.) - .5) * 2. - .88) ;
   vec3 cloth = vec3(.62, .55, .42) * (.88 + .12 * (1. - seam));
+  // Shipyard patterns (12E), drawn from the cloth coordinates: no textures.
+  if (uPattern > .5) {
+    vec2 q = vUv * vec2(7., 11.);
+    float mark = 0.;
+    vec3 ink = vec3(.55, .13, .1);
+    if (uPattern < 1.5) {
+      // Weave: checks of crossing bands.
+      mark = max(step(.62, fract(q.x)) , step(.62, fract(q.y))) * .75;
+      mark = max(mark, step(.62, fract(q.x)) * step(.62, fract(q.y)));
+    } else if (uPattern < 2.5) {
+      // Songket: diamond lattice with a gold dot in each diamond.
+      vec2 c = fract(q) - .5;
+      float d = abs(c.x) + abs(c.y);
+      mark = smoothstep(.04, .0, abs(d - .42)) + smoothstep(.12, .06, length(c)) * .9;
+      ink = vec3(.5, .33, .04);
+    } else {
+      // Kawung: four overlapping circles.
+      vec2 c = fract(q) - .5;
+      float ring = min(abs(length(c - vec2(.25, 0.)) - .25), min(abs(length(c + vec2(.25, 0.)) - .25), min(abs(length(c - vec2(0., .25)) - .25), abs(length(c + vec2(0., .25)) - .25))));
+      mark = smoothstep(.05, .0, ring);
+      ink = vec3(.12, .3, .45);
+    }
+    cloth = mix(cloth, ink, clamp(mark, 0., 1.) * .8);
+  }
   float nl = sat(dot(n, uLight)) * .75 + .25 * sat(-dot(n, uLight));
   vec3 color = cloth * (vec3(.272, .361, .494) * (.7 + .3 * n.y) + vec3(.84, 1., 1.33) * .6 * nl);
   // Solar cells: a dark blue grid on the lower mainsail.

@@ -2,6 +2,9 @@
 // Pure logic plus storage helpers that never throw.
 import type { BiotaRecord } from '../edu/biota.ts'
 import { sanitizeNotebook, type Entry } from '../edu/notebook.ts'
+import { clampCoins } from './coins.ts'
+import { sanitizeLook, defaultLook, type Look } from './cosmetics.ts'
+import { buy, noUpgrades, sanitizeUpgrades, type PartId, type Upgrades } from './upgrades.ts'
 
 export interface Best {
   stars: number
@@ -34,12 +37,18 @@ export interface Progress {
   bestCombo: number
   /** 12D10: the Explorer's Notebook (at most 200 entries). */
   notebook: Entry[]
+  /** 12E: Keping Rempah, the shipyard's currency. */
+  coins: number
+  /** 12E: tiers bought in the shipyard (0..3 per part). */
+  upgrades: Upgrades
+  /** 12E: the sail pattern and hull colour chosen. */
+  cosmetics: Look
 }
 
 export const progressKey = 'storm-passage.progress'
 
 export function emptyProgress(): Progress {
-  return { unlocked: 1, best: {}, journal: [], distance: 0, edu: {}, nature: [], biota: {}, bestCombo: 0, notebook: [] }
+  return { unlocked: 1, best: {}, journal: [], distance: 0, edu: {}, nature: [], biota: {}, bestCombo: 0, notebook: [], coins: 0, upgrades: noUpgrades(), cosmetics: defaultLook() }
 }
 
 export function sanitizeProgress(raw: unknown): Progress {
@@ -80,6 +89,9 @@ export function sanitizeProgress(raw: unknown): Progress {
   }
   if (Array.isArray(o.nature)) out.nature = o.nature.filter((e): e is string => typeof e === 'string').slice(0, 50)
   out.notebook = sanitizeNotebook(o.notebook)
+  out.coins = clampCoins(o.coins)
+  out.upgrades = sanitizeUpgrades(o.upgrades)
+  out.cosmetics = sanitizeLook(o.cosmetics)
   if (typeof o.bestCombo === 'number' && Number.isFinite(o.bestCombo)) out.bestCombo = Math.min(99, Math.max(0, Math.floor(o.bestCombo)))
   if (typeof o.distance === 'number' && Number.isFinite(o.distance)) out.distance = Math.max(0, o.distance)
   if (Array.isArray(o.journal)) out.journal = o.journal.filter((e): e is string => typeof e === 'string').slice(0, 200)
@@ -98,7 +110,7 @@ export function loadProgress(read: (key: string) => string | null): Progress {
 
 /** True once the player has done anything worth a "Continue" button. */
 export function hasProgress(p: Progress) {
-  return p.unlocked > 1 || Object.keys(p.best).length > 0 || p.journal.length > 0 || p.notebook.length > 0 || p.distance > 0 || Object.keys(p.edu).length > 0 || Object.keys(p.biota).length > 0
+  return p.unlocked > 1 || Object.keys(p.best).length > 0 || p.journal.length > 0 || p.notebook.length > 0 || p.coins > 0 || p.distance > 0 || Object.keys(p.edu).length > 0 || Object.keys(p.biota).length > 0
 }
 
 /**
@@ -130,7 +142,27 @@ export function recordResult(
     biota: p.biota,
     bestCombo: p.bestCombo,
     notebook: p.notebook,
+    coins: p.coins,
+    upgrades: p.upgrades,
+    cosmetics: p.cosmetics,
   }
+}
+
+/** Add Keping Rempah (never below 0 or above the cap). */
+export function addCoins(p: Progress, n: number): Progress {
+  const coins = clampCoins(p.coins + Math.floor(n))
+  return coins === p.coins ? p : { ...p, coins }
+}
+
+/** Buy the next tier of a part; returns the same progress when it cannot be bought. */
+export function buyUpgrade(p: Progress, part: PartId): Progress {
+  const next = buy({ coins: p.coins, upgrades: p.upgrades }, part)
+  return next ? { ...p, ...next } : p
+}
+
+/** Choose a sail pattern or a hull colour (whether it is open is checked where it is drawn). */
+export function chooseLook(p: Progress, kind: keyof Look, id: string): Progress {
+  return { ...p, cosmetics: sanitizeLook({ ...p.cosmetics, [kind]: id }) }
 }
 
 /** The best score of a mission, 0 when none is saved. */

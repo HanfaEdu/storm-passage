@@ -6,12 +6,15 @@ export interface RadarItem {
   kind: 'goal' | 'next' | 'done' | 'creature' | 'hazard' | 'kit'
 }
 
-const range = 400
+/** Radar range in metres; the shipyard's Lamps and Radar add to it (12E). */
+export const baseRadarRange = 400
 
 /** A small heading-up radar on a 2D canvas, drawn a few times a second. */
 export class Radar {
   private readonly canvas = document.getElementById('radar') as HTMLCanvasElement
   private readonly g = this.canvas.getContext('2d')!
+  /** Metres from the centre to the rim. */
+  range = baseRadarRange
   private size = 0
   private ratio = 1
 
@@ -51,7 +54,7 @@ export class Radar {
     g.lineTo(mid + rim, mid)
     g.stroke()
     for (const item of items) {
-      const b = radarPoint(item.x - boatX, item.z - boatZ, heading, range)
+      const b = radarPoint(item.x - boatX, item.z - boatZ, heading, this.range)
       const x = mid + b.x * rim
       const y = mid + b.y * rim
       const r = (item.kind === 'goal' ? 4.5 : 3.2) * this.ratio

@@ -10,7 +10,7 @@ export const engineDrain = 1 / 90
 export const startMinimum = 0.03
 
 /** Solar charge in battery fraction per second: +0.4% in calm weather, +0.1% in a storm. */
-export const solarRate = (calm: number) => 0.001 + 0.003 * clamp(calm, 0, 1)
+export const solarRate = (calm: number, charge = 1) => (0.001 + 0.003 * clamp(calm, 0, 1)) * charge
 
 export interface PowerInput {
   /** Engine throttle this frame (−1..1; only the positive part uses power). */
@@ -24,6 +24,9 @@ export class Power {
   battery: number
   /** True while the panels are adding charge. */
   charging = false
+  /** The shipyard's Solar Battery (12E): how long a full battery lasts and how fast the panels charge. 1 = the base boat. */
+  capacity = 1
+  charge = 1
 
   constructor(battery = 1) {
     this.battery = clamp(battery, 0, 1)
@@ -45,7 +48,7 @@ export class Power {
   update(dt: number, input: PowerInput): 'empty' | null {
     this.charging = false
     if (this.mode === 'engine') {
-      this.battery = Math.max(0, this.battery - Math.max(0, input.load) * engineDrain * dt)
+      this.battery = Math.max(0, this.battery - (Math.max(0, input.load) * engineDrain * dt) / this.capacity)
       if (this.battery <= 0) {
         this.mode = 'sail'
         return 'empty'
@@ -53,7 +56,7 @@ export class Power {
       return null
     }
     const before = this.battery
-    this.battery = Math.min(1, this.battery + solarRate(input.calm) * dt)
+    this.battery = Math.min(1, this.battery + solarRate(input.calm, this.charge) * dt)
     this.charging = this.battery > before
     return null
   }

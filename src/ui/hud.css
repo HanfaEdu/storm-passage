@@ -2347,3 +2347,50 @@ canvas.idle {
   display: block;
   margin-top: 2px;
 }
+
+/* Shipyard and collection (12E). */
+#menu .yard-coins {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+#menu .yard-coins .clove {
+  color: #ffbc74;
+}
+#menu .yard-parts {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+#menu .yard-part {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #ffffff0f;
+  overflow-wrap: anywhere;
+}
+#menu .yard-part h4 {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+#menu .yard-tier {
+  letter-spacing: 0.15em;
+  color: #ffbc74;
+  white-space: nowrap;
+}
+#menu .yard-looks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 6px;
+}
+#menu .yard-looks button.selected {
+  outline: 2px solid #ffbc74;
+}
+#menu .collection .nb-badges {
+  margin-bottom: 12px;
+}
