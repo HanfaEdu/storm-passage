@@ -2,6 +2,7 @@
 // the mission starts: `fwd` metres along the starting heading, `right` to starboard.
 // Coordinate goals use the compass instead: `north` and `east` metres from the start.
 import type { BonusDef } from './scoring.ts'
+import type { PhenomenonDef } from '../world/phenomena.ts'
 import type { HazardDef, HazardField } from '../world/hazards.ts'
 
 export interface Point {
@@ -69,6 +70,8 @@ export interface MissionDef {
   hazardField?: HazardField
   /** Floating repair kits (+25 hull). */
   repairKits?: Point[]
+  /** Natural phenomena (12C2): placed like goals, started at a mission second, never more than two at once. */
+  phenomena?: PhenomenonDef[]
   objectives: ObjectiveDef[]
   script: ScriptStep[]
   /** A feature the mission needs; it cannot be started until `features` has it. */
@@ -121,6 +124,11 @@ export const missions: MissionDef[] = [
     par: 240,
     bonus: { kind: 'no-assist' },
     encounters: false,
+    // A current across the course and, a little later, sea fog: the compass and the radar are the way through.
+    phenomena: [
+      { kind: 'current', at: { fwd: 240, right: 170 }, start: 5, heading: Math.PI / 2, speed: 2.5 },
+      { kind: 'fog', at: { fwd: 200, right: 200 }, start: 60, radius: 220 },
+    ],
     objectives: [
       coordinate(220, 60),
       quiz('kompas-1'),
@@ -144,6 +152,10 @@ export const missions: MissionDef[] = [
     repairKits: [
       { fwd: 250, right: 10 },
       { fwd: 800, right: 90 },
+    ],
+    phenomena: [
+      { kind: 'debris', at: { fwd: 560, right: 80 }, start: 10 },
+      { kind: 'pumice', at: { fwd: 1000, right: 110 }, start: 60, radius: 55 },
     ],
     objectives: [
       buoy(150, 60),
@@ -190,6 +202,11 @@ export const missions: MissionDef[] = [
       { kind: 'rock', at: { fwd: 815, right: 350 }, radius: 5 },
     ],
     repairKits: [{ fwd: 650, right: 270 }],
+    // A big ship crosses the way to the rafts; fishers' floats lie to one side.
+    phenomena: [
+      { kind: 'ship', at: { fwd: 450, right: -260 }, start: 20, heading: Math.PI / 2, speed: 7 },
+      { kind: 'fad', at: { fwd: 520, right: 120 }, start: 5 },
+    ],
     objectives: [
       { type: 'reach', kind: 'beacon', at: { fwd: 600, right: 250 }, radius: 40 },
       { type: 'rescue', kind: 'raft', at: { fwd: 700, right: 290 } },
@@ -216,6 +233,7 @@ export const missions: MissionDef[] = [
     par: 150,
     bonus: { kind: 'hull', min: 70 },
     encounters: true,
+    phenomena: [{ kind: 'waterspout', at: { fwd: 320, right: 60 }, start: 20 }],
     objectives: [{ type: 'heading-into', chances: 2 }, { type: 'survive', seconds: 150 }],
     script: [
       { at: 0, action: { do: 'rogue', from: 0.7, eta: 65 } },
@@ -230,6 +248,7 @@ export const missions: MissionDef[] = [
     bonus: { kind: 'quiz-first-try', min: 2 },
     encounters: false,
     stormier: 0.6,
+    phenomena: [{ kind: 'whirlpool', at: { fwd: 300, right: -70 }, start: 5, radius: 60 }],
     // 600 m at 12 m/s is 50 s; with a 10 s margin the storm arrives after 60 s.
     objectives: [
       { type: 'plan', quizzes: ['pulang-1', 'pulang-2'], distance: 600, speed: 12, margin: 10 },

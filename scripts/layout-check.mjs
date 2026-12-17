@@ -372,6 +372,14 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
     sp.refreshHud()
   })
   await check(page, 'wind HUD: engine on, low battery and hull', 'wind-engine')
+  // 12C2: the nature info card (the quiz card in a new role), in Indonesian and with the teacher note.
+  for (const kind of ['waterspout', 'current']) {
+    await page.evaluate((kind) => { window.__info = window.stormPassage.showNature(kind) }, kind)
+    await page.waitForSelector('#quiz:not([hidden]) .quiz-fact')
+    await check(page, `nature info card: ${kind}`, `nature-${kind}`)
+    await page.click('#quiz .quiz-next')
+    await page.waitForSelector('#quiz', { state: 'hidden' })
+  }
   // 12C: the big-wave sign on each edge, and the cargo bar beside hull and battery.
   for (const [name, rel] of [['ahead', 0], ['right', Math.PI / 2], ['behind', Math.PI], ['left', -Math.PI / 2], ['corner', 0.9]]) {
     await page.evaluate((rel) => {

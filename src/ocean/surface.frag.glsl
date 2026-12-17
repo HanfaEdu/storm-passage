@@ -190,10 +190,24 @@ void main() {
     float d = length(vWorld.xz - r.xy) / r.z;
     float body = 1. - smoothstep(.78, 1., d);
     float edge = smoothstep(.72, .92, d) * (1. - smoothstep(.96, 1.1, d));
-    bool reef = r.w < 1.5;
-    vec3 tint = reef ? vec3(.1, .62, .58) : vec3(.56, .5, .32);
-    water = mix(water, tint * (.3 + .55 * sat(dot(normal, uLight) + .5)) + .04, body * (reef ? .62 : .5));
-    foam = max(foam, edge * (reef ? .8 : .45));
+    float k = r.w;
+    vec3 tint = vec3(.1, .62, .58);
+    float amount = .62;
+    float rim = .8;
+    if (k > 1.5 && k < 2.5) { tint = vec3(.56, .5, .32); amount = .5; rim = .45; }
+    else if (k > 2.5) {
+      vec2 q = vWorld.xz - r.xy;
+      float spin = .5 + .5 * sin(atan(q.y, q.x) * 3. - d * 14. + uTime * 2.2);
+      float speck = .5 + .5 * sin(vWorld.x * .9) * sin(vWorld.z * 1.1 + uTime * .3);
+      if (k < 3.5) { tint = vec3(.05, .28, .4); amount = .55; rim = .7; foam = max(foam, spin * body * .5); }
+      else if (k < 4.5) { tint = vec3(.1, .5, .52); amount = .35; rim = .4; foam = max(foam, body * .35 * (.5 + .5 * sin((vWorld.x + vWorld.z) * .3 - uTime * 1.4))); }
+      else if (k < 5.5) { tint = vec3(.5, .5, .46); amount = .7; rim = .3; foam = max(foam, body * speck * .35); }
+      else if (k < 6.5) { tint = mix(vec3(.85, .25, .3), vec3(.25, .55, .9), speck); amount = .45 * step(.45, speck); rim = .3; }
+      else if (k < 7.5) { tint = vec3(.9, .7, .3); amount = .12; rim = .5; }
+      else { tint = vec3(.12, .2, .26); amount = .6; rim = .7; foam = max(foam, spin * body * .55); }
+    }
+    water = mix(water, tint * (.3 + .55 * sat(dot(normal, uLight) + .5)) + .04, body * amount);
+    foam = max(foam, edge * rim);
   }
   water = mix(water,bubbles,foam*.93);
   // Moving bronze highlights from deck floods, wash lights and lit windows.

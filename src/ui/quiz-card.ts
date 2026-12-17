@@ -120,6 +120,35 @@ export class QuizCard {
     return card
   }
 
+  /** A nature info card (12C2): a title, a few sentences and one fact. Resolves when the student continues. */
+  showInfo(view: { icon: string; title: string; text: string; fact: string; check: boolean }): Promise<void> {
+    return new Promise((resolve) => {
+      const card = el('section', 'card quiz-card')
+      card.setAttribute('role', 'dialog')
+      card.setAttribute('aria-modal', 'true')
+      const heading = el('h2', undefined, view.title)
+      heading.id = 'quiz-info-title'
+      card.setAttribute('aria-labelledby', heading.id)
+      const eyebrow = el('p', 'quiz-eyebrow')
+      const icon = el('span', 'info-icon')
+      icon.innerHTML = `<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${view.icon}</svg>`
+      eyebrow.append(icon, el('span', undefined, t('alam.eyebrow')))
+      const fact = el('p', 'quiz-fact')
+      fact.append(el('b', undefined, t('alam.fact') + ' '), document.createTextNode(view.fact))
+      card.append(eyebrow, heading, el('p', undefined, view.text), fact)
+      if (view.check) card.append(el('p', 'quiz-check', t('alam.check')))
+      const go = el('button', 'quiz-next', t('alam.continue'))
+      go.type = 'button'
+      go.addEventListener('click', () => {
+        this.close()
+        resolve()
+      })
+      card.append(go)
+      this.show(card)
+      go.focus({ preventScroll: true })
+    })
+  }
+
   /** The end-of-run screen. Resolves when the student closes it. */
   showSummary(view: SummaryView): Promise<void> {
     const { summary } = view

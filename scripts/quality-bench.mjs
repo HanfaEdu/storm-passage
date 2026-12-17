@@ -4,6 +4,7 @@
 //   levels    comma list of potato,low,medium,high (default: all four)
 //   scenario  "free" (free roam, default) or "mission" (campaign Mission 1 under way: wind, sail, HUD)
 //   BENCH_MISSION=<mission id> picks another mission for the "mission" scenario (started through the debug hook; default lepas-tambat via the menu; jalur-suar has the reef field).
+//   BENCH_PHENO=<k> speeds up the phenomena clock (tembok-air has a waterspout; k=12 keeps it up for most of a 25 s run).
 //   BENCH_DIST=<path to an index.html> measures another build, e.g. the one before a change.
 import { existsSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -24,7 +25,11 @@ const scenario = process.argv[4] || 'free'
 const browser = await chromium.launch()
 const rows = []
 for (const level of levels) {
-  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage()
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } })
+  // BENCH_LEVEL=normal|sulit plays at that difficulty (Easy shows a modal info card that freezes the sea, which hides the cost).
+  if (process.env.BENCH_LEVEL)
+    await context.addInitScript((level) => localStorage.setItem('storm-passage.settings', JSON.stringify({ difficulty: level })), process.env.BENCH_LEVEL)
+  const page = await context.newPage()
   await page.goto(pathToFileURL(file) + `?quality=${level}&lightning=off&event=off${scenario === 'mission' ? '&debug=1' : ''}`)
   await page.waitForSelector('#loading', { state: 'detached', timeout: 120000 })
   if (scenario === 'mission') {
@@ -36,6 +41,8 @@ for (const level of levels) {
       await page.click('#briefing-sail')
     }
     await page.waitForSelector('#objective:not([hidden])')
+    // BENCH_PHENO=<k> runs the natural-phenomena clock k times faster, so a waterspout is up during the measurement.
+    if (process.env.BENCH_PHENO) await page.evaluate((k) => window.stormPassage.phenoSpeed?.(k), Number(process.env.BENCH_PHENO))
   }
   await page.waitForTimeout(3000) // let startup work and shader compilation settle
   const times = await page.evaluate(
