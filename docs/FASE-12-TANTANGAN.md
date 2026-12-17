@@ -1,6 +1,6 @@
 # Fase 12 — Tantangan & Keseruan
 
-> Dokumen kerja untuk dieksekusi Sonnet per sub-fase (12A → 12B → 12C → 12C2 → 12C3 → 12D → 12D10 → 12E → 12F → 12G). Satu sub-fase = satu cabang + satu PR draf.
+> Dokumen kerja untuk dieksekusi Sonnet per sub-fase (12A → 12B → 12C → 12C2 → 12C3 → 12C4 → 12D → 12D10 → 12E → 12F → 12G). Satu sub-fase = satu cabang + satu PR draf.
 > Bahasa UI: Indonesia (dengan padanan `?lang=en` di `src/ui/strings.ts`). Sasaran: siswa kelas 6, HP kelas menengah-bawah.
 
 ## 0. Masalah yang mau diselesaikan
@@ -254,6 +254,59 @@ Di dasar laut ada **aliran air yang lebih asin dan lebih dingin**, sehingga lebi
 
 ---
 
+## 12C4 — Mengenal Biota Laut
+
+**Tujuan:** siswa mengenal makhluk hidup laut dengan cara ilmuwan lapangan: **mengamati, memotret, mengidentifikasi, menggolongkan, menghitung populasi, dan memahami hubungan makan-dimakan**. Semuanya terhubung ke Buku Catatan (12D10) dan Jurnal (12E).
+
+### Mekanik utama
+1. **Kamera Biota:** tombol kamera saat menyelam (dan di permukaan untuk lumba-lumba, burung, penyu yang muncul). Memotret biota yang ada di bingkai menyimpan **foto lapangan** ke Buku Catatan dengan kedalaman, zona, dan waktu. Biota baru diberi tanda "?" sampai diidentifikasi.
+2. **Kunci Determinasi (identifikasi ilmiah):** untuk mengenali biota "?", siswa menjawab 2–4 pertanyaan ciri bercabang dari fotonya sendiri, misalnya: *Bertulang belakang?* → *Bernapas dengan insang atau paru-paru?* → *Bersirip atau berkaki dayung?* Jawaban yang tepat membuka **Kartu Biota**. Ini latihan klasifikasi seperti di buku IPAS (vertebrata/invertebrata, ikan/mamalia/reptil).
+3. **Kartu Biota** (Jurnal → Ensiklopedia Laut):
+   - nama umum Indonesia, golongan, habitat dan zona kedalaman, makanannya;
+   - satu **adaptasi** (misal: ikan badut kebal sengat anemon; lumba-lumba naik ke permukaan untuk bernapas);
+   - satu "tahukah kamu";
+   - status **dilindungi** bila benar (ditandai *perluCekGuru*);
+   - kelangkaan di game (umum, jarang, langka) hanya untuk keseruan koleksi.
+4. **Sensus Terumbu:** di area terumbu, siswa menghitung jumlah biota tertentu dalam waktu 60 detik (penghitung tap). Data masuk tabel dan grafik batang. Pertanyaan ilmiah: *"Di terumbu yang karangnya memutih, ikannya lebih banyak atau lebih sedikit? Mengapa?"*
+5. **Jaring Makanan:** di Buku Catatan, siswa menyusun rantai/jaring makanan dari biota yang **sudah ia temukan sendiri** (ketuk berurutan: fitoplankton → zooplankton → ikan kecil → ikan besar/lumba-lumba). Bentuk soal `urutkan` dan `bagaimana-jika` ("Jika ikan kecil habis ditangkap, apa yang terjadi pada lumba-lumba?").
+6. **Etika di laut:** biota tidak boleh disentuh, dikejar, atau diberi makan. Mendekat terlalu cepat (> 2 m/s dalam 5 m) membuat biota kabur dan **foto gagal**, dan Nakhoda Daeng mengingatkan. Siswa yang tenang mendapat foto terbaik. Tidak ada mekanik menangkap atau memancing biota.
+
+### Daftar biota (± 22, bertahap)
+| Golongan | Biota | Zona / tempat di game | Hal yang dipelajari |
+|---|---|---|---|
+| Tumbuhan & alga | Lamun, alga, **fitoplankton** | dangkal, permukaan | produsen, fotosintesis di laut |
+| Hewan karang | **Karang (polip)**, anemon | terumbu | karang adalah hewan; karang memutih saat laut terlalu panas |
+| Invertebrata | Bintang laut, bulu babi, kima raksasa, gurita, cumi-cumi, kepiting, **ubur-ubur** (sudah ada), zooplankton | terumbu & senja | tidak bertulang belakang; gurita berubah warna |
+| Ikan | Ikan badut, ikan kakatua, kuda laut, ikan napoleon, **hiu paus**, pari manta, ikan lentera | terumbu, perairan terbuka, zona gelap | bernapas dengan insang; hiu paus pemakan plankton; ikan lentera berpendar |
+| Reptil | Penyu hijau, penyu sisik | permukaan & terumbu | bernapas dengan paru-paru, bertelur di pantai, terancam sampah plastik |
+| Mamalia | **Paus** (sudah ada), lumba-lumba, dugong | permukaan, padang lamun | menyusui, bernapas di permukaan |
+
+Fakta per biota ditulis di `src/edu/biota.json` (bukan di kode), memakai skema `{ id, nama, golongan, zona, makan, adaptasi, tahukahKamu, dilindungi?, kunci: [...], perluCekGuru }`. **Status dilindungi dan angka (ukuran, umur, jumlah) wajib dicek guru.** Bila ragu, tulis tanpa angka. Sebutan "Indonesia berada di kawasan Segitiga Terumbu Karang dunia" juga ditandai *perluCekGuru*.
+
+### Visual (tetap ringan)
+- **Kawanan ikan:** satu `InstancedMesh` per jenis (mesh ikan ≤ 60 segitiga, gerak ekor di vertex shader seperti `whale.vert.glsl`), dan aturan kawanan sederhana (boids tiga aturan, dihitung 10×/detik, bukan setiap frame). Potato: 1 kawanan × 20 ikan; Hemat: 2 × 30; Tinggi: 4 × 50.
+- **Biota lain:** mesh rendah-poli prosedural (penyu, pari, bintang laut, kima) ≤ 300 segitiga, tanpa tekstur baru; warna lewat atribut vertex.
+- **Karang & lamun:** instans di dasar terumbu dari `seafloor.ts` (12C3); karang memutih = uniform warna.
+- **Ikon kartu:** siluet SVG sederhana per biota (satu berkas sprite SVG ≤ 40 KB).
+- Hanya biota di zona aktif yang dimuat; maksimal 6 jenis aktif sekaligus.
+
+### Modul (murni, dites)
+- `src/edu/biota.ts`: muat dan validasi `biota.json`, jalankan kunci determinasi (`identify(answers)`), cek urutan rantai makanan (`validChain`).
+- `src/world/schools.ts`: pembaruan kawanan (deterministik dengan seed, untuk tes).
+- `Progress.biota: Record<id, { seen: boolean; identified: boolean; photos: number }>`, kompatibel dengan progres lama.
+
+### Misi
+- **BARU** `sensus-terumbu` (Bab 2, setelah `jejak-paus`): selam di terumbu, potret dan identifikasi 5 biota, lakukan sensus di dua petak (karang sehat vs karang memutih), lalu simpulkan dari data. ⭐3: semua foto tanpa membuat biota kabur.
+- Misi `turun-ke-palung` (Bab 4): biota zona senja & gelap (ikan lentera, ubur-ubur berpendar, cumi-cumi) dicatat lewat kamera ROV.
+- Penyu dan dugong muncul acak di jelajah bebas (koleksi).
+
+### Kriteria selesai
+- Tes: setiap biota di `biota.json` dapat dicapai lewat kunci determinasi tepat satu jalan; rantai makanan valid/tidak valid; status progres biota tersimpan dan terbaca.
+- `bench:quality` potato saat sensus (kawanan aktif) ≥ 30 fps.
+- `check:layout`: kamera biota, kunci determinasi, dan Ensiklopedia Laut di 4 ukuran.
+
+---
+
 ## 12D — Alur Soal yang Seru ⭐ (inti permintaan pemilik)
 
 **Tujuan:** menjawab soal terasa seperti bagian petualangan dan berpengaruh di laut. Kartu soal yang membekukan laut tetap ada untuk soal panjang, tapi bukan satu-satunya cara.
@@ -322,6 +375,7 @@ Target **≥ 60 soal** kelas 6 di `src/edu/soal/*.json`, setiap soal baru diberi
 | `lingkungan.json` | IPAS | sampah plastik di laut, terumbu karang, rumpon & nelayan, lumba-lumba sebagai mamalia |
 | `dasarlaut.json` | IPAS/IPS | bentuk dasar laut (landas, lereng, gunung laut, palung), zona cahaya, tekanan air, sungai bawah laut (air asin lebih rapat) |
 | `bunyi.json` | IPAS | gema & sonar, cepat rambat bunyi di udara vs air, menghitung kedalaman dari gema (bentuk `angka`) |
+| `biota.json` (soal) → simpan sebagai `soal/biota.json`, terpisah dari data kartu `src/edu/biota.json` | IPAS | golongan hewan (vertebrata/invertebrata, ikan/reptil/mamalia), adaptasi, rantai & jaring makanan laut, produsen-konsumen, karang memutih, menjaga biota |
 | `nusantara.json` | IPS/IPAS | pulau & selat besar, Pinisi (Bugis–Makassar, Warisan Budaya Takbenda UNESCO 2017), jalur rempah |
 Tambah juga 2–3 soal per berkas lama agar kolam adaptif (D6) cukup (min. 3 soal per tingkat per topik yang dipakai misi). Semua fakta harus bisa dirujuk ke buku IPAS Kurikulum Merdeka kelas 6; bila ragu, jangan tulis.
 
@@ -421,6 +475,7 @@ Kampanye jadi **4 bab** (Bab 1–3 × 4 misi termasuk bonus bintang, Bab 4 dasar
 **Bab 2 — Laut yang Hidup** (ekosistem & keselamatan)
 5. `sinyal-darurat` — rakit di antara batu, pendekatan pelan.
 6. `jejak-paus` — menyelam + soal laut.
+6b. **BARU** `sensus-terumbu` — potret & identifikasi 5 biota (Kunci Determinasi), sensus karang sehat vs memutih, simpulkan dari data (12C4).
 7. **BARU** `antar-rempah` — bawa muatan rapuh (12C) dari pulau A ke B: jalur pendek lewat selat berpusaran vs jalur jauh menyusuri sabuk arus dan rumpon nelayan, dengan kapal kargo melintas. Bonus: muatan ≥ 80. Lumba-lumba pemandu muncul sekali.
 8. `tembok-air` — ombak bertanda bertubi-tubi + **dua puting beliung** bergerak melintang + soal kilat benar-salah di sela ombak. Sampah hanyut di awal misi (pungut = bonus).
 
@@ -490,6 +545,9 @@ Petunjuk & cerita singkat: tokoh **Nakhoda Daeng** (pemandu, teks saja, tanpa ga
 **12C3**
 > Baca `docs/FASE-12-TANTANGAN.md` bagian 12C3 dan "Aturan kerja". Kerjakan `src/world/seafloor.ts` (murni + tes), sonar/gema dengan grafik profil SVG, batas selam −60 m dengan alarm tekanan, ROV untuk zona senja & gelap, zona cahaya, HUD selam (kedalaman, tekanan, suhu, garam), dan sungai bawah laut. Fakta yang ditandai *perluCekGuru* jangan diberi angka/lokasi nyata kecuali ada di buku Kurikulum Merdeka kelas 6. Ukur `bench:quality` potato saat menyelam. PR draf.
 
+**12C4**
+> Baca `docs/FASE-12-TANTANGAN.md` bagian 12C4. Pastikan 12C3 sudah ada di `main`. Kerjakan Kamera Biota, Kunci Determinasi, Kartu Biota/Ensiklopedia Laut, Sensus Terumbu, Jaring Makanan, dan etika (biota kabur bila didekati cepat; tanpa mekanik menangkap). Data biota di `src/edu/biota.json` dengan `perluCekGuru` untuk status dilindungi dan angka. Kawanan ikan dengan InstancedMesh dan boids 10×/detik; ukur `bench:quality` potato. PR draf.
+
 **12D (dua sesi)**
 > Sesi 1 — Baca `docs/FASE-12-TANTANGAN.md` bagian 12D. Kerjakan **D1, D2, D3, D5, D6** (gerbang jawaban, kombo & semangat kru, kekuatan, bentuk soal baru, soal adaptif). Laut tidak membeku untuk gerbang. Tambah status "gate-quiz terbuka" ke `check:layout`. PR draf.
 >
@@ -502,7 +560,7 @@ Petunjuk & cerita singkat: tokoh **Nakhoda Daeng** (pemandu, teks saja, tanpa ga
 > Baca `docs/FASE-12-TANTANGAN.md` bagian 12E. Kerjakan Keping Rempah, Galangan (4 bagian × 3 tingkat dari satu tabel data), kosmetik layar prosedural, dan halaman Jurnal/koleksi. Progres lama harus tetap terbaca (tes). PR draf.
 
 **12F**
-> Baca `docs/FASE-12-TANTANGAN.md` bagian 12F. Tata ulang kampanye jadi 4 bab, tambah misi `antar-rempah`, `kabut-malam`, `lomba-pinisi` (kapal hantu), serta Bab 4 `peta-gema`, `sungai-dasar`, `turun-ke-palung`, Penjaga Selat di misi 4 dan 11, dan teks Nakhoda Daeng. `migrateProgress` tidak boleh mengunci misi yang sudah terbuka. PR draf.
+> Baca `docs/FASE-12-TANTANGAN.md` bagian 12F. Tata ulang kampanye jadi 4 bab, tambah misi `antar-rempah`, `kabut-malam`, `lomba-pinisi` (kapal hantu), `sensus-terumbu` di Bab 2, serta Bab 4 `peta-gema`, `sungai-dasar`, `turun-ke-palung`, Penjaga Selat di misi 4 dan 11, dan teks Nakhoda Daeng. `migrateProgress` tidak boleh mengunci misi yang sudah terbuka. PR draf.
 
 **12G**
 > Baca `docs/FASE-12-TANTANGAN.md` bagian 12G. Buat `scripts/balance.mjs`, jalankan untuk semua misi × tingkat, sesuaikan angka (par, kerusakan, angin) sampai sasaran tercapai, lalu jalankan semua pemeriksaan, ambil tangkapan layar, dan perbarui `docs/RILIS.md`. Jangan deploy. PR draf dengan tabel hasil bot.
