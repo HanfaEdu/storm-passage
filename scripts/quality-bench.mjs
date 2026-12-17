@@ -1,6 +1,9 @@
 // Average frame time per quality level in headless Chromium (software GL, so
 // the numbers are for comparing levels with each other, not for real devices).
-// Usage: node scripts/quality-bench.mjs [seconds]   (needs `npm run build` first)
+// Usage: node scripts/quality-bench.mjs [seconds] [levels] [scenario]   (needs `npm run build` first)
+//   levels    comma list of potato,low,medium,high (default: all four)
+//   scenario  "free" (free roam, default) or "mission" (campaign Mission 1 under way: wind, sail, HUD)
+//   BENCH_DIST=<path to an index.html> measures another build, e.g. the one before a change.
 import { existsSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
@@ -8,19 +11,28 @@ import { pathToFileURL } from 'node:url'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const root = resolve(import.meta.dirname, '..')
-const file = resolve(root, 'dist/index.html')
+const file = process.env.BENCH_DIST ? resolve(process.env.BENCH_DIST) : resolve(root, 'dist/index.html')
 if (!existsSync(file)) {
   console.error('dist/index.html is missing. Run `npm run build` first.')
   process.exit(2)
 }
 mkdirSync(resolve(root, 'scratch'), { recursive: true })
 const seconds = Number(process.argv[2]) || 10
+const levels = (process.argv[3] || 'potato,low,medium,high').split(',')
+const scenario = process.argv[4] || 'free'
 const browser = await chromium.launch()
 const rows = []
-for (const level of ['low', 'medium', 'high']) {
+for (const level of levels) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage()
-  await page.goto(pathToFileURL(file) + `?quality=${level}&lightning=off&event=off`)
+  await page.goto(pathToFileURL(file) + `?quality=${level}&lightning=off&event=off${scenario === 'mission' ? '&debug=1' : ''}`)
   await page.waitForSelector('#loading', { state: 'detached', timeout: 120000 })
+  if (scenario === 'mission') {
+    // Start Mission 1 the way a player does, then let the boat sail on its own (no input: autopilot cruise).
+    await page.click('#menu-missions')
+    await page.click('[data-mission="lepas-tambat"]')
+    await page.click('#briefing-sail')
+    await page.waitForSelector('#objective:not([hidden])')
+  }
   await page.waitForTimeout(3000) // let startup work and shader compilation settle
   const times = await page.evaluate(
     (ms) =>

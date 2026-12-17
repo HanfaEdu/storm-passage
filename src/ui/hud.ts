@@ -11,8 +11,22 @@ import {
   wrapAngle,
 } from '../game/nav.ts'
 import type { Marker as Goal, ObjectiveView, RunnerAction } from '../game/mission-runner.ts'
+import { deadAngle, wrapPi, type SailZone } from '../simulation/wind.ts'
 import { Radar, type RadarItem } from './radar.ts'
 import { t, type StringKey } from './strings.ts'
+
+/** Wind and power, for missions with wind (see `MissionDef.wind`). */
+export interface SailView {
+  /** Where the wind comes from relative to the bow, radians, positive to starboard. */
+  rel: number
+  zone: SailZone
+  /** The difficulty's wind assist, 0..1 (sizes the red arc). */
+  assist: number
+  mode: 'sail' | 'engine'
+  /** 0..1 */
+  battery: number
+  charging: boolean
+}
 
 export interface HudState {
   boat: { x: number; z: number; heading: number; speed: number; throttle: number }
@@ -30,6 +44,8 @@ export interface HudState {
   blind: boolean
   /** False on the hard level: no goal arrow on the card or in the world, only the compass and the radar. */
   goalArrow?: boolean
+  /** Null when the mission has no wind: the dial, battery bar and Sail/Engine button stay hidden. */
+  sail?: SailView | null
   /** The mission button: ask for help, call a strike, start or stop counting. */
   action: RunnerAction | null
   /** The Dive / Surface button and the depth gauge. */
@@ -42,6 +58,11 @@ const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖']
 const clock = (seconds: number) => {
   const s = Math.max(0, Math.floor(seconds))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+/** An arc of the wind dial between two angles off the bow (clockwise), radius 12. */
+const arc = (a0: number, a1: number) => {
+  const p = (a: number) => `${(12 * Math.sin(a)).toFixed(2)} ${(-12 * Math.cos(a)).toFixed(2)}`
+  return `M${p(a0)} A12 12 0 0 1 ${p(a1)}`
 }
 const label = (kind: string, n: number, total: number) => t(`obj.${kind}` as StringKey, { n, total })
 
@@ -73,6 +94,12 @@ export class Hud {
   private readonly speed = document.getElementById('speed-value')!
   private readonly throttle = document.getElementById('throttle-fill')!
   private readonly hull = document.getElementById('hull')!
+  private readonly bars = document.getElementById('bars')!
+  private readonly battery = document.getElementById('battery')!
+  private readonly batteryFill = document.getElementById('battery-fill')!
+  private readonly wind = document.getElementById('wind') as unknown as SVGElement
+  private readonly windArrow = document.getElementById('wind-arrow')!
+  private readonly powerButton = document.getElementById('power-button') as HTMLButtonElement
   private readonly hullFill = document.getElementById('hull-fill')!
   private readonly radar = new Radar()
   private readonly point = new Vector3()
@@ -86,6 +113,11 @@ export class Hud {
   /** What to do when the mission button is pressed. */
   onAction(run: () => void) {
     this.action.addEventListener('click', run)
+  }
+
+  /** What to do when the Sail / Engine button is pressed. */
+  onPower(run: () => void) {
+    this.powerButton.addEventListener('click', run)
   }
 
   /** What to do when the Dive / Surface button is pressed. */
@@ -165,6 +197,7 @@ export class Hud {
         this.hull.setAttribute('aria-label', `${t('hull.label')} ${Math.round(h)}%`)
       })
     }
+    this.updateSail(s.sail ?? null, hullShown)
     // Dive / Surface button and the depth gauge (which replaces speed while under water).
     const d = s.dive
     this.diveButton.hidden = !d.visible
@@ -223,6 +256,40 @@ export class Hud {
       }))
     if (s.creature) items.push({ x: s.creature.x, z: s.creature.z, kind: 'creature' })
     this.radar.draw(boat.x, boat.z, boat.heading, items)
+  }
+
+  /** The wind dial, the battery bar and the Sail / Engine button. Hidden when the mission has no wind. */
+  private updateSail(sail: SailView | null, hullShown: boolean) {
+    this.wind.toggleAttribute('hidden', !sail)
+    this.powerButton.hidden = !sail
+    this.bars.hidden = !hullShown && !sail
+    this.battery.hidden = !sail
+    if (!sail) return
+    const deg = Math.round(((wrapPi(sail.rel) * 180) / Math.PI) / 3) * 3
+    this.set('wind', `${deg}|${sail.zone}|${sail.mode}`, () => {
+      this.windArrow.setAttribute('transform', `rotate(${deg})`)
+      this.wind.dataset.engine = String(sail.mode === 'engine')
+      this.wind.setAttribute('aria-label', `${t('wind.label')}: ${t(`wind.zone.${sail.zone}` as StringKey)}`)
+    })
+    this.set('windarc', sail.assist.toFixed(2), () => {
+      const dead = deadAngle(sail.assist)
+      document.getElementById('wind-dead')!.setAttribute('d', arc(-dead, dead))
+      document.getElementById('wind-fast-r')!.setAttribute('d', arc(Math.PI / 3, (2 * Math.PI) / 3))
+      document.getElementById('wind-fast-l')!.setAttribute('d', arc((-2 * Math.PI) / 3, -Math.PI / 3))
+    })
+    const pct = Math.round(Math.max(0, Math.min(1, sail.battery)) * 100)
+    this.set('battery', `${pct}|${sail.charging}`, () => {
+      this.batteryFill.style.width = pct + '%'
+      this.battery.dataset.tone = pct <= 10 ? 'critical' : pct <= 25 ? 'warn' : 'ok'
+      this.battery.dataset.charging = String(sail.charging)
+      this.battery.setAttribute('aria-label', `${t('battery.label')} ${pct}%`)
+    })
+    this.set('power', sail.mode, () => {
+      const name = t(sail.mode === 'engine' ? 'power.engine' : 'power.sail')
+      this.powerButton.dataset.mode = sail.mode
+      this.powerButton.setAttribute('aria-label', `${t('power.toggle')}: ${name}`)
+      this.powerButton.title = `${t('power.toggle')}: ${name}`
+    })
   }
 
   private placeMarker(s: HudState) {

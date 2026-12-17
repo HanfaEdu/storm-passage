@@ -36,12 +36,14 @@ const interactive = [
   '#mission-action',
   '#compass',
   '#gauges',
+  '#wind',
   '#radar',
   '#marker .diamond',
   '#marker .arrow',
   '#marker .distance',
   '#zone-bl #camera-button',
   '#zone-bl #horn-button',
+  '#zone-bl #power-button',
   '#zone-bl #focus-button',
   '#stick',
   '#zoom',
@@ -357,6 +359,15 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
     for (const n of [1, 2, 3]) window.stormPassage.toast.push({ text: `${n}. ${text}` })
   }, longText)
   await check(page, 'objective with three long toasts', 'objective-toasts')
+  // Mission 1 has wind: the wind dial, the battery bar beside the hull bar and the Sail / Engine button are shown.
+  await page.evaluate(() => {
+    const sp = window.stormPassage
+    sp.hull.value = 35
+    sp.setBattery(0.2)
+    sp.togglePower()
+    sp.refreshHud()
+  })
+  await check(page, 'wind HUD: engine on, low battery and hull', 'wind-engine')
   await page.evaluate(() => window.stormPassage.flow.toMenu())
   await page.waitForSelector('#menu-journal')
   await page.click('#menu-journal')

@@ -26,6 +26,8 @@ class Mixer {
   private readonly wash: Noise
   private readonly hiss: Noise
   private readonly undertow: Noise
+  /** The sail cloth flapping when the boat points into the wind. */
+  private readonly flap: Noise
   private readonly distant: GainNode
   private readonly calls: OscillatorNode[] = []
   private readonly below: StereoPannerNode
@@ -116,6 +118,7 @@ class Mixer {
     this.wash = this.noise(this.rumble, 114, 'lowpass', 0.7, this.stern)
     this.hiss = this.noise(this.dry, 1170, 'bandpass', 0.82, this.bow)
     this.undertow = this.noise(this.rumble, 77, 'lowpass', 1.14)
+    this.flap = this.noise(this.dry, 1450, 'bandpass', 0.9, this.bow)
     this.distant = ctx.createGain()
     this.distant.gain.value = 0
     this.distant.connect(this.below)
@@ -140,7 +143,7 @@ class Mixer {
   }
 
   start() {
-    for (const bed of [this.rain, this.gust, this.wash, this.hiss, this.undertow])
+    for (const bed of [this.rain, this.gust, this.wash, this.hiss, this.undertow, this.flap])
       bed.source.start(0, this.rand() * 5)
     for (const osc of this.harmonics) osc.start()
     for (const osc of this.calls) osc.start()
@@ -267,8 +270,12 @@ class Mixer {
       0.095,
     )
     this.hiss.filter.frequency.setTargetAtTime(980 + 1221 * impact + speed * 414, now, 0.095)
+    // Cloth beating in the wind, about seven slaps a second; only while the sail is luffing.
+    this.flap.gain.gain.setTargetAtTime(boat.sailLuff * (0.02 + 0.085 * Math.abs(Math.sin(t * 22))) * front, now, 0.05)
     const hz = 31 + thrust * 29 + speed * 9 + Math.sin(t * 9) * 0.34
-    this.motor.gain.setTargetAtTime((0.052 + speed * 0.052 + thrust * 0.058) * rear, now, 0.21)
+    // Under sail (a mission with wind) the motor drone is far quieter than under the electric engine.
+    const drone = boat.sailFill !== null ? 0.3 : 1
+    this.motor.gain.setTargetAtTime((0.052 + speed * 0.052 + thrust * 0.058) * rear * drone, now, 0.21)
     for (let i = 0; i < this.harmonics.length; i++) {
       this.harmonics[i].frequency.setTargetAtTime(hz * (i + 1) + i * 0.263, now, 0.28)
     }

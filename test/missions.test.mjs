@@ -715,3 +715,28 @@ test('A failed mission still reports the checkpoint it can restart from', () => 
   assert.equal(end.type, 'mission-failed')
   assert.equal(run.checkpoint.index, 1)
 })
+
+// ── 12B: wind in Mission 1 ──
+test('Mission 1 has wind from ahead on the port side, and the second buoy is in the dead zone', async () => {
+  const { sailZone, trueWindAngle } = await import('../src/simulation/wind.ts')
+  const m = missionById('lepas-tambat')
+  assert.ok(m.wind && m.wind.speed > 0)
+  assert.ok(m.wind.from < 0 && Math.abs(m.wind.from) < Math.PI / 2, 'ahead and to port')
+  // Bearings between the start and the three buoys (heading 0: x is starboard, -z is ahead).
+  const pts = [{ x: 0, z: 0 }]
+  for (const o of m.objectives) pts.push({ x: o.at.right, z: -o.at.fwd })
+  const zones = []
+  for (let i = 1; i < pts.length; i++) {
+    const bearing = Math.atan2(pts[i].x - pts[i - 1].x, -(pts[i].z - pts[i - 1].z))
+    zones.push(sailZone(trueWindAngle(m.wind.from, bearing), 0))
+  }
+  assert.equal(zones[0], 'close', 'the first buoy is a close reach')
+  assert.equal(zones[1], 'luff', 'the second buoy needs a zig-zag')
+  assert.equal(zones[2], 'beam', 'the third buoy is the fast leg')
+  // The tutorial hint exists in both languages.
+  assert.ok(m.script.some((s) => s.action.do === 'hint' && s.action.key === 'hint.tack'))
+})
+
+test('Other missions have no wind yet (they drive as before)', () => {
+  for (const m of missions) if (m.number !== 1) assert.equal(m.wind, undefined, m.id)
+})

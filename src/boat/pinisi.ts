@@ -46,7 +46,7 @@ export function makePinisi(world: World): Boat {
   const toHull = new Matrix3()
   const material = hullMaterial(world, lighting.uniforms, toHull, { PINISI: '' })
   const cloth = new ShaderMaterial({
-    uniforms: { ...world, uBillow: { value: 0.7 } },
+    uniforms: { ...world, uBillow: { value: 0.7 }, uLuff: { value: 0 } },
     vertexShader: sailVertex,
     fragmentShader: common + sailFragment,
     side: DoubleSide,
@@ -104,9 +104,11 @@ export function makePinisi(world: World): Boat {
       group.quaternion.copy(vessel.attitude)
       group.updateMatrix()
       toHull.setFromMatrix4(group.matrix).transpose()
-      // Sails fill more as the boat speeds up and shake in gusts of the storm.
-      const fill = clamp(0.55 + Math.abs(vessel.speed) * 0.02, 0.5, 0.95)
+      // Sails fill more as the boat speeds up and shake in gusts of the storm. Under wind-driven sail the fill comes
+      // from the sail itself, and a luffing sail flaps.
+      const fill = vessel.sailFill ?? clamp(0.55 + Math.abs(vessel.speed) * 0.02, 0.5, 0.95)
       cloth.uniforms.uBillow.value = fill * (1 - 0.85 * dive)
+      cloth.uniforms.uLuff.value = vessel.sailLuff * (1 - dive)
       podGlow.uniforms.uGain.value = 0.35 + 3 * Math.min(1, Math.abs(vessel.throttle))
     },
     setDive(amount: number) {
