@@ -46,6 +46,12 @@ export interface HudState {
   goalArrow?: boolean
   /** Null when the mission has no wind: the dial, battery bar and Sail/Engine button stay hidden. */
   sail?: SailView | null
+  /** Hazards near enough to matter for the radar (12C), kits to pick up, and the cargo level (0..100, null = no cargo). */
+  hazards?: { x: number; z: number }[]
+  kits?: { x: number; z: number }[]
+  cargo?: number | null
+  /** A big wave is coming: the direction off the bow (radians, positive to starboard) and seconds left. */
+  wave?: { rel: number; eta: number } | null
   /** The mission button: ask for help, call a strike, start or stop counting. */
   action: RunnerAction | null
   /** The Dive / Surface button and the depth gauge. */
@@ -100,6 +106,10 @@ export class Hud {
   private readonly wind = document.getElementById('wind') as unknown as SVGElement
   private readonly windArrow = document.getElementById('wind-arrow')!
   private readonly powerButton = document.getElementById('power-button') as HTMLButtonElement
+  private readonly cargo = document.getElementById('cargo')!
+  private readonly cargoFill = document.getElementById('cargo-fill')!
+  private readonly waveWarning = document.getElementById('wave-warning')!
+  private readonly waveEta = this.waveWarning.querySelector<HTMLElement>('.eta')!
   private readonly hullFill = document.getElementById('hull-fill')!
   private readonly radar = new Radar()
   private readonly point = new Vector3()
@@ -197,7 +207,9 @@ export class Hud {
         this.hull.setAttribute('aria-label', `${t('hull.label')} ${Math.round(h)}%`)
       })
     }
-    this.updateSail(s.sail ?? null, hullShown)
+    this.updateSail(s.sail ?? null, hullShown || s.cargo != null)
+    this.updateCargo(s.cargo ?? null)
+    this.updateWave(s.wave ?? null)
     // Dive / Surface button and the depth gauge (which replaces speed while under water).
     const d = s.dive
     this.diveButton.hidden = !d.visible
@@ -254,8 +266,38 @@ export class Hud {
         z: g.z,
         kind: g.current ? 'goal' : g.done ? 'done' : 'next',
       }))
+    for (const h of s.hazards ?? []) items.push({ x: h.x, z: h.z, kind: 'hazard' })
+    for (const k of s.kits ?? []) items.push({ x: k.x, z: k.z, kind: 'kit' })
     if (s.creature) items.push({ x: s.creature.x, z: s.creature.z, kind: 'creature' })
     this.radar.draw(boat.x, boat.z, boat.heading, items)
+  }
+
+  private updateCargo(cargo: number | null) {
+    this.cargo.hidden = cargo === null
+    if (cargo === null) return
+    const c = Math.max(0, Math.min(100, cargo))
+    this.set('cargo', c.toFixed(0), () => {
+      this.cargoFill.style.width = c + '%'
+      this.cargo.setAttribute('aria-label', `${t('cargo.label')} ${Math.round(c)}%`)
+    })
+    this.bars.hidden = false
+  }
+
+  /** The sign for a big wave: on the edge of the screen it comes from, with the seconds left. */
+  private updateWave(wave: { rel: number; eta: number } | null) {
+    this.waveWarning.hidden = !wave
+    if (!wave) return
+    const seconds = Math.max(0, Math.ceil(wave.eta))
+    const rel = wrapPi(wave.rel)
+    // Ahead: top centre; behind: bottom centre; to a side: that edge. In between the sign slides along the nearest edges.
+    // The sign stays in a band across the middle of the screen: above it sit the card and the radar, below it the controls.
+    const px = Math.round(Math.max(0.12, Math.min(0.88, 0.5 + 0.42 * Math.sin(rel) * 1.1)) * 20) / 20
+    const py = Math.round((0.5 - 0.11 * Math.cos(rel)) * 20) / 20
+    this.set('wave', `${seconds}|${px}|${py}`, () => {
+      this.waveEta.textContent = t('wave.eta', { s: seconds })
+      this.waveWarning.style.transform = `translate(${px * 100}vw, ${py * 100}vh) translate(-50%, -50%)`
+      this.waveWarning.setAttribute('aria-label', t('wave.warning'))
+    })
   }
 
   /** The wind dial, the battery bar and the Sail / Engine button. Hidden when the mission has no wind. */

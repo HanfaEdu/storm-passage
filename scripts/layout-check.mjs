@@ -37,6 +37,7 @@ const interactive = [
   '#compass',
   '#gauges',
   '#wind',
+  '#wave-warning',
   '#radar',
   '#marker .diamond',
   '#marker .arrow',
@@ -89,6 +90,7 @@ async function measure(page) {
           modal: Boolean(el.closest('#help, #coach, #menu, #quiz')),
           // The goal marker floats over the sea; a toast may pass over it.
           overlay: selector.startsWith('#marker'),
+          floating: selector === '#wave-warning',
           toast: selector === '.toast',
           scrolls: Boolean(el.closest('#menu')),
           x: r.left,
@@ -114,6 +116,8 @@ function problems({ boxes, vw, vh }, label) {
       const a = boxes[i], b = boxes[j]
       // Menus and dialogs are meant to cover the screen behind them.
       if (a.modal || b.modal) continue
+      // The big-wave sign floats over the sea and may pass over HUD parts; it only has to stay on screen.
+      if (a.floating || b.floating) continue
       if ((a.overlay && b.toast) || (b.overlay && a.toast)) continue
       const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)
       const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)
@@ -368,6 +372,18 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
     sp.refreshHud()
   })
   await check(page, 'wind HUD: engine on, low battery and hull', 'wind-engine')
+  // 12C: the big-wave sign on each edge, and the cargo bar beside hull and battery.
+  for (const [name, rel] of [['ahead', 0], ['right', Math.PI / 2], ['behind', Math.PI], ['left', -Math.PI / 2], ['corner', 0.9]]) {
+    await page.evaluate((rel) => {
+      window.stormPassage.forceHud({ wave: { rel, eta: 4.2 }, cargo: 60 })
+      window.stormPassage.refreshHud()
+    }, rel)
+    await check(page, `big-wave sign ${name} with cargo bar`, `wave-${name}`)
+  }
+  await page.evaluate(() => {
+    window.stormPassage.forceHud({})
+    window.stormPassage.refreshHud()
+  })
   await page.evaluate(() => window.stormPassage.flow.toMenu())
   await page.waitForSelector('#menu-journal')
   await page.click('#menu-journal')

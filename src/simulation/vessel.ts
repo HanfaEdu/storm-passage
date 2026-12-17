@@ -68,6 +68,9 @@ export class Vessel {
   sailLuff = 0
   /** Engine throttle this frame, for the battery (0 under sail). */
   engineLoad = 0
+  /** Set each frame by shallows and reefs (12C): a pace cap in m/s (null = none) and extra drag (0 = none). */
+  speedLimit: number | null = null
+  slowdown = 0
   impact = 0
   slam = 0
   bowContact = 0
@@ -96,12 +99,14 @@ export class Vessel {
     const entryDrag =
       this.speed > 0 ? 0.47 * smooth(0.18, 0.48, this.pitch) + this.impact * 0.24 * this.bowContact : 0
     let pace = this.speed / speedScale
-    const drag = entryDrag + (pace < 0 ? 0.108 : 0.034) * Math.abs(pace) + 0.132
+    const drag = entryDrag + (pace < 0 ? 0.108 : 0.034) * Math.abs(pace) + 0.132 + this.slowdown * 1.333
     pace +=
       (throttleForce -
         pace * (drag + Math.abs(this.rudder) * 0.069) -
         this.pitch * Math.min(4, Math.abs(pace) * 0.64)) *
       dt
+    // A reef does not let the hull go faster than the cap: ease the pace down to it.
+    if (this.speedLimit !== null && pace > this.speedLimit) pace = damp(pace, this.speedLimit, 3, dt)
     this.speed = pace * speedScale
     const steer = clamp(Math.abs(pace) / 7, 0.155, 1.15)
     this.yawRate = damp(this.yawRate, this.rudder * steer * 0.48 * (pace < -0.28 ? -1 : 1), 2.6, dt)
@@ -123,6 +128,15 @@ export class Vessel {
     this.yawRate = 0
     this.rudder = 0
     this.drift = 0
+  }
+
+  /** Hit something solid (12C): move out by `push` metres and lose all way. */
+  bump(pushX: number, pushZ: number) {
+    this.position.x += pushX
+    this.position.z += pushZ
+    this.speed = 0
+    this.throttle = 0
+    this.autoCruise = false
   }
 
   /** Hand the throttle back to the steady cruise, e.g. when a menu opens. */

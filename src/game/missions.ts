@@ -2,6 +2,7 @@
 // the mission starts: `fwd` metres along the starting heading, `right` to starboard.
 // Coordinate goals use the compass instead: `north` and `east` metres from the start.
 import type { BonusDef } from './scoring.ts'
+import type { HazardDef, HazardField } from '../world/hazards.ts'
 
 export interface Point {
   fwd: number
@@ -62,6 +63,12 @@ export interface MissionDef {
    * button; without it the boat drives as before.
    */
   wind?: { from: number; speed: number; shifts?: boolean }
+  /** Fixed reefs, rocks and shoals (12C), placed like goals: `fwd` ahead of the start, `right` to starboard. */
+  hazards?: HazardDef[]
+  /** A random scatter that always leaves a corridor of at least 30 m along every leg. */
+  hazardField?: HazardField
+  /** Floating repair kits (+25 hull). */
+  repairKits?: Point[]
   objectives: ObjectiveDef[]
   script: ScriptStep[]
   /** A feature the mission needs; it cannot be started until `features` has it. */
@@ -132,6 +139,12 @@ export const missions: MissionDef[] = [
     bonus: { kind: 'hull', min: 70 },
     timer: 300,
     encounters: false,
+    // A reef field between the buoys: the straight legs stay clear, the wide turns do not.
+    hazardField: { seed: 3, count: 18, area: { fwd: [90, 1250], right: [-240, 380] } },
+    repairKits: [
+      { fwd: 250, right: 10 },
+      { fwd: 800, right: 90 },
+    ],
     objectives: [
       buoy(150, 60),
       buoy(330, -40),
@@ -166,6 +179,17 @@ export const missions: MissionDef[] = [
     par: 300,
     bonus: { kind: 'hull', min: 70 },
     encounters: false,
+    // Rocks stand around the rafts: come in slowly, along the lane from the beacon.
+    hazards: [
+      { kind: 'shoal', at: { fwd: 300, right: 60 }, radius: 14 },
+      { kind: 'rock', at: { fwd: 735, right: 265 }, radius: 5 },
+      { kind: 'rock', at: { fwd: 690, right: 335 }, radius: 4 },
+      { kind: 'rock', at: { fwd: 705, right: 240 }, radius: 5 },
+      { kind: 'rock', at: { fwd: 800, right: 300 }, radius: 5 },
+      { kind: 'rock', at: { fwd: 760, right: 375 }, radius: 4 },
+      { kind: 'rock', at: { fwd: 815, right: 350 }, radius: 5 },
+    ],
+    repairKits: [{ fwd: 650, right: 270 }],
     objectives: [
       { type: 'reach', kind: 'beacon', at: { fwd: 600, right: 250 }, radius: 40 },
       { type: 'rescue', kind: 'raft', at: { fwd: 700, right: 290 } },
