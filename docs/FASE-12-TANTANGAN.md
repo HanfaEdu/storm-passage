@@ -1,6 +1,6 @@
 # Fase 12 — Tantangan & Keseruan
 
-> Dokumen kerja untuk dieksekusi Sonnet per sub-fase (12A → 12B → 12C → 12C2 → 12D → 12E → 12F → 12G). Satu sub-fase = satu cabang + satu PR draf.
+> Dokumen kerja untuk dieksekusi Sonnet per sub-fase (12A → 12B → 12C → 12C2 → 12C3 → 12D → 12D10 → 12E → 12F → 12G). Satu sub-fase = satu cabang + satu PR draf.
 > Bahasa UI: Indonesia (dengan padanan `?lang=en` di `src/ui/strings.ts`). Sasaran: siswa kelas 6, HP kelas menengah-bawah.
 
 ## 0. Masalah yang mau diselesaikan
@@ -199,6 +199,61 @@ export function effectOn(p: Phenomenon, boat: { x: number; z: number; speed: num
 
 ---
 
+## 12C3 — Menjelajah Dasar Laut: Topografi, Palung, dan Sungai Bawah Laut
+
+**Tujuan:** mode selam (`src/dive/`, kini sampai −26 m) dikembangkan untuk mengenal **bentuk dasar laut** dan **fenomena bawah laut**, dengan siklus ilmiah 12D10.
+
+### Batas kedalaman yang jujur (ini juga pelajaran)
+Pinisi-X mode selam aman sampai **±60 m** (naikkan `diveLimits.bottom` ke −60 dengan pengukur tekanan). Lebih dalam dari itu memakai **ROV** (robot penyelam bertali, dikendalikan dari kapal) dengan kamera. Saat siswa mencoba menyelam terlalu dalam, alarm tekanan dan Kartu Info: "Setiap turun 10 m, tekanan air bertambah kira-kira 1 atmosfer. Karena itu palung hanya bisa dijelajahi robot atau kapal selam khusus." Ini sekaligus soal (`angka`: tekanan di 30 m ≈ berapa atmosfer tambahan?).
+
+### Pemetaan dengan sonar (gema), alat utama
+- Tombol **Sonar** di permukaan atau saat menyelam: kapal mengirim "ping". Game menampilkan **waktu gema** lalu menggambar titik dasar laut di **grafik profil** (penampang melintang).
+- Rumus yang dipelajari: **kedalaman = kecepatan bunyi di air × waktu gema ÷ 2** (kecepatan bunyi di air laut ±1.500 m/s). Di Mudah, game yang menghitung dan siswa hanya membaca grafik. Di Normal/Sulit, sesekali siswa menghitung sendiri (soal `angka`).
+- Berlayar lurus sambil ping setiap 50 m menghasilkan **peta profil dasar laut** buatan siswa sendiri. Bentuk landas, lereng, dan palung muncul dari data, bukan digambar duluan. Inilah momen "menemukan".
+
+### Bentang dasar laut yang dikenalkan (dunia game disederhanakan, skala diberi tahu)
+| Bentuk | Di game | Pelajaran |
+|---|---|---|
+| **Pantai & terumbu karang** | 0–30 m, dapat diselami, warna-warni, ikan | ekosistem terumbu, zona cahaya |
+| **Landas kontinen** (dangkalan) | dasar landai 30–200 m, di sonar tampak datar | contoh: Dangkalan Sunda & Sahul (*perluCekGuru*) |
+| **Lereng benua** | dasar menurun curam di sonar | perubahan kedalaman mendadak |
+| **Gunung laut** | puncak bawah laut di profil sonar; puncaknya dapat diselami | gunung api bawah laut, Cincin Api |
+| **Palung laut** | profil sonar menukik sangat dalam; dijelajahi ROV | Palung Jawa (Sunda) dan Laut Banda termasuk bagian terdalam laut Indonesia (*perluCekGuru* untuk angka kedalaman) |
+| **Punggung laut** (opsional) | bukit memanjang di profil | bentuk muka bumi di dasar laut |
+
+Grafik profil memakai **skala tegak dilebih-lebihkan** dan diberi tulisan "skala tegak diperbesar". Ini juga dijelaskan ke siswa (kaitan skala peta di `skala.json`).
+
+### Zona cahaya & kehidupan (saat menyelam / ROV)
+- 0–200 m **zona terang** (fotosintesis, terumbu, ikan berwarna): `abyss.ts` sudah punya berkas cahaya; kurangi intensitas dan geser warna ke biru sesuai kedalaman (merah hilang lebih dulu, jadi soal: "Mengapa benda merah tampak gelap di kedalaman?").
+- 200–1.000 m **zona senja** (hanya lewat ROV): gelap kebiruan, ubur-ubur berpendar (pakai `jellyfish` yang ada).
+- > 1.000 m **zona gelap** (ROV): hitam, hanya lampu ROV, hewan berpendar.
+- Pengukur di HUD selam: kedalaman, tekanan (atm), suhu (turun bertahap; termoklin terasa sebagai "lapisan" kabur di layar).
+
+### Sungai bawah laut (fenomena utama selam)
+Di dasar laut ada **aliran air yang lebih asin dan lebih dingin**, sehingga lebih berat (rapat). Air itu mengalir menuruni lereng seperti sungai, lengkap dengan "tepian" dan kelokan. Di game:
+- **Tanda:** lapisan air berkilau beriak (efek pembiasan, pakai `depth/refraction.glsl`) yang membentuk alur di dasar; ikan menghindari lapisan itu; sensor suhu dan kadar garam di HUD melonjak saat mendekat.
+- **Saat masuk:** kapal selam terbawa arus menuruni alur (dorongan sepanjang jalur kurva), dan HUD menampilkan suhu turun dan garam naik. Bisa dimanfaatkan untuk mempercepat perjalanan ke titik tujuan di bawah, atau harus dilawan.
+- **Siklus ilmiah:** *Amati* (catat suhu & kadar garam di dalam vs di luar alur) → *Duga* ("Kenapa air ini mengalir ke bawah, tidak bercampur?") → *Uji* (eksperimen mini di Buku Catatan: "tuang" air asin dan air tawar di gelas virtual, animasi sederhana 2D, air asin tenggelam) → *Simpulkan* ("Air yang lebih asin/dingin lebih rapat sehingga tenggelam dan mengalir di dasar").
+- Ditandai *perluCekGuru*: istilah "sungai bawah laut" dipakai untuk menyebut **arus densitas/aliran air asin di dasar laut**. Bahan rujukan guru perlu dicantumkan di `PANDUAN-GURU-SAINS.md`, dan **jangan menyebut lokasi nyata tertentu** kecuali guru sudah memastikannya.
+
+### Fenomena bawah laut lain (opsional, pilih yang sempat)
+- **Ventilasi hidrotermal** (zona gelap, ROV): cerobong mengeluarkan air panas, ditandai lonjakan suhu. Pelajaran: kehidupan tanpa sinar matahari (*perluCekGuru*).
+- **Arus naik** (*upwelling*) di tepi lereng: air dingin kaya nutrisi naik dan ikan berkumpul. Pelajaran: kenapa nelayan mencari daerah ini.
+- **Gua bawah laut / ceruk terumbu**: titik botol pesan & biota langka.
+
+### Teknis
+- Data dasar laut: `src/world/seafloor.ts` (murni). Fungsi `depthAt(x, z)` dari beberapa fungsi sederhana (landas, lereng sigmoid, palung Gaussian, gunung laut kerucut halus) per misi (seed). Sonar dan ROV membaca fungsi ini. Tes: palung lebih dalam dari landas, sonar mengembalikan `2 × kedalaman / 1500` detik.
+- Visual dasar laut saat menyelam memakai `abyss.ts` yang ada (dasar tidak rata), ditambah satu mesh grid rendah (≤ 64×64) yang tingginya dari `depthAt` hanya di sekitar kapal selam. Potato: 32×32.
+- ROV: kamera beralih ke sudut ROV dengan vignette dan tali digambar sebagai garis. Tidak ada scene baru, hanya geser `y` dunia selam dan ubah warna/kabut sesuai zona.
+- Grafik profil sonar: SVG di panel, maksimal 100 titik.
+
+### Kriteria selesai
+- Tes `seafloor.test.ts`, `sonar` (rumus gema), zona cahaya dari kedalaman, sungai bawah laut mendorong searah alur dan hanya di dalam alur.
+- Tingkat potato ≥ 30 fps saat menyelam dengan mesh dasar laut aktif.
+- `check:layout`: HUD selam (kedalaman, tekanan, suhu, garam) dan panel sonar di 4 ukuran.
+
+---
+
 ## 12D — Alur Soal yang Seru ⭐ (inti permintaan pemilik)
 
 **Tujuan:** menjawab soal terasa seperti bagian petualangan dan berpengaruh di laut. Kartu soal yang membekukan laut tetap ada untuk soal panjang, tapi bukan satu-satunya cara.
@@ -265,6 +320,8 @@ Target **≥ 60 soal** kelas 6 di `src/edu/soal/*.json`, setiap soal baru diberi
 | `kecepatan.json` | Matematika | kecepatan = jarak ÷ waktu, satuan km/jam ↔ m/detik (bentuk `angka`) |
 | `fenomena.json` | IPAS | puting beliung (awan kumulonimbus, pancaroba, cara menghindar), pusaran & arus pasang-surut, kabut, pelangi, petir & penangkal petir |
 | `lingkungan.json` | IPAS | sampah plastik di laut, terumbu karang, rumpon & nelayan, lumba-lumba sebagai mamalia |
+| `dasarlaut.json` | IPAS/IPS | bentuk dasar laut (landas, lereng, gunung laut, palung), zona cahaya, tekanan air, sungai bawah laut (air asin lebih rapat) |
+| `bunyi.json` | IPAS | gema & sonar, cepat rambat bunyi di udara vs air, menghitung kedalaman dari gema (bentuk `angka`) |
 | `nusantara.json` | IPS/IPAS | pulau & selat besar, Pinisi (Bugis–Makassar, Warisan Budaya Takbenda UNESCO 2017), jalur rempah |
 Tambah juga 2–3 soal per berkas lama agar kolam adaptif (D6) cukup (min. 3 soal per tingkat per topik yang dipakai misi). Semua fakta harus bisa dirujuk ke buku IPAS Kurikulum Merdeka kelas 6; bila ragu, jangan tulis.
 
@@ -275,6 +332,52 @@ Ringkasan per topik: jumlah benar pertama / total, soal yang paling sering salah
 - Tes: lewat gerbang (memotong/tidak memotong, arah lewat terbalik tetap dihitung), kombo & semangat, adaptif (naik/turun tingkat, ulangan berjarak, tidak ada duplikat), validasi semua bentuk, semua JSON lolos `validateTopic`.
 - Papan soal tidak menutupi joystick/tombol di 4 ukuran `check:layout` (tambahkan status "gate-quiz terbuka").
 - Laut **tidak** membeku untuk gerbang jawaban; tetap membeku untuk kartu.
+
+---
+
+## 12D10 — Buku Catatan Penjelajah: Berpikir Ilmiah
+
+**Tujuan:** fenomena alam menjadi pemicu siswa **berpikir ilmiah**: mengamati, mengumpulkan data, menduga, menguji, dan menyimpulkan *bagaimana dan mengapa* fenomena terjadi. Kartu Info Alam (12C2) memberi fakta. Buku Catatan melatih *cara berpikir*.
+
+### Siklus di setiap fenomena: Amati → Duga → Uji → Simpulkan
+| Langkah | Yang terjadi di game | Contoh (puting beliung) |
+|---|---|---|
+| **1. Amati** | Saat tanda peringatan muncul, game **mencatat data otomatis**: waktu, arah & kecepatan angin, posisi fenomena, arah geraknya, jarak ke kapal. Ikon 🔍 berkedip; mengetuknya menyimpan "pengamatan" (+poin Penjelajah). | Tabel: t=0 s jarak 180 m; t=5 s 160 m; angin dari barat 9 m/s; corong bergerak ke timur. |
+| **2. Duga** | Pertanyaan prediksi singkat **sebelum** fenomena tiba (gerbang atau ketuk arah/angka). Tidak ada salah-benar dulu; dugaan disimpan. | "Ke arah mana puting beliung bergerak 10 detik lagi?" (ketuk mawar kompas) |
+| **3. Uji** | Fenomena benar-benar berjalan sesuai model fisika di `phenomena.ts`. Game membandingkan dugaan dengan kenyataan dan menandai ✔/✘ di catatan. | Corong ternyata bergerak ke timur, searah angin. ✔ |
+| **4. Simpulkan** | Di layar hasil misi: pilih kesimpulan yang **didukung data** dari 3 pilihan, satu di antaranya terdengar benar tapi tidak didukung data. | "Puting beliung bergerak mengikuti arah angin." |
+
+Aturan penting:
+- **Data asli dari permainan siswa sendiri**, bukan angka karangan. Soal dibuat saat itu dari catatan, dengan pola `thunderQuestion` di `edu/thunder.ts`.
+- Dugaan yang salah **tidak dihukum**; justru diberi pesan "Ilmuwan juga sering salah menduga. Apa yang berbeda dari dugaanmu?" dan +poin karena sudah menduga.
+- Satu siklus maksimal satu kali per fenomena per misi agar tidak mengganggu permainan. Di Mudah, langkah Duga boleh dilewati.
+
+### Buku Catatan Penjelajah (halaman menu, dari Jurnal)
+- Daftar pengamatan per fenomena: tabel kecil + **grafik garis sederhana** (SVG, tanpa pustaka). Contoh grafik: jarak puting beliung vs waktu; kecepatan kapal vs sudut angin; kedalaman vs suhu/cahaya (saat menyelam).
+- Kolom "Dugaanku", "Hasil", "Kesimpulanku".
+- **Eksperimen bebas** (laboratorium terbuka) di mode jelajah bebas:
+  - *Sudut layar terbaik:* berlayar di 5 sudut angin berbeda masing-masing 10 detik → grafik kecepatan → siswa menemukan sendiri sudut tercepat (kaitan 12B).
+  - *Jarak petir:* catat 5 sambaran (selang & jarak) → pola "selang × 343 m".
+  - *Arus searah vs melawan:* waktu tempuh 200 m di sabuk arus dua arah.
+  - *Gema sonar* (lihat 12C3): waktu gema vs kedalaman.
+- Lencana Ilmuwan: Pengamat (10 pengamatan), Peramal (5 dugaan tepat), Peneliti (3 eksperimen selesai), Ahli Laut (semua kartu).
+
+### Bentuk soal ilmiah (perluas D5)
+- `'prediksi'`: seperti `arah`/`angka`/`pilihan`, tetapi dinilai setelah fenomena terjadi.
+- `'kesimpulan'`: pilih kesimpulan yang didukung data dari tabel yang ditampilkan.
+- `'sebab-akibat'`: pasangkan sebab dengan akibat (2–3 pasang, ketuk berurutan). Contoh: "Udara panas naik dengan cepat dari laut hangat" → "Terbentuk awan kumulonimbus".
+- `'bagaimana-jika'`: "Jika angin berbalik dari timur, ke mana puting beliung bergerak?"
+
+### Mode guru
+"Salin catatan" memuat pengamatan, dugaan, hasil, dan kesimpulan siswa sebagai teks sederhana untuk **diskusi kelas** (siapa yang dugaannya meleset, dan mengapa). Pertanyaan pemantik diskusi per fenomena disediakan di `docs/PANDUAN-GURU-SAINS.md` (dibuat di sub-fase ini, 1 halaman per fenomena: tujuan, pertanyaan pemantik, miskonsepsi umum).
+
+### Modul (murni, dites)
+- `src/edu/notebook.ts`: rekam pengamatan (`observe`), dugaan (`predict`), penilaian (`judge`), kesimpulan (`conclude`), serialisasi ke `Progress.notebook` (dibatasi 200 entri, kompatibel dengan progres lama).
+- `src/edu/science-questions.ts`: pembuat soal dari data catatan (arah gerak, laju rata-rata, kedalaman dari gema).
+
+### Kriteria selesai
+- Tes: prediksi arah dinilai benar bila selisih ≤ 22.5°; kesimpulan "didukung data" konsisten dengan data simulasi; grafik menerima data kosong/1 titik tanpa galat; progres lama tetap terbaca.
+- `check:layout`: halaman Buku Catatan & grafik di 4 ukuran.
 
 ---
 
@@ -307,7 +410,7 @@ Halaman Jurnal menampilkan Kartu Pengetahuan (D4), biota yang ditemui saat menye
 
 ## 12F — Misi Baru & Penataan Kampanye
 
-Kampanye jadi **3 bab × 4 misi + bonus**, setiap bab diakhiri babak penentu. Misi lama dipertahankan id-nya (progres aman), urutan & isinya diperbarui.
+Kampanye jadi **4 bab** (Bab 1–3 × 4 misi termasuk bonus bintang, Bab 4 dasar laut × 3 misi), setiap bab diakhiri babak penentu. Misi lama dipertahankan id-nya (progres aman), urutan & isinya diperbarui.
 
 **Bab 1 — Belajar Berlayar** (angin & arah)
 1. `lepas-tambat` — tutorial gas/belok/layar, zig-zag (12B).
@@ -326,6 +429,11 @@ Kampanye jadi **3 bab × 4 misi + bonus**, setiap bab diakhiri babak penentu. Mi
 10. **BARU** `lomba-pinisi` — lomba waktu melawan **kapal hantu** (rekaman jalur terbaik pemain sendiri, atau jalur bawaan bila belum ada; simpan maks 1 rekaman, sampel 2 Hz, di `localStorage`). Soal kecepatan (bentuk `angka`).
 11. `pulang-sebelum-badai` — perencanaan + **Penjaga Selat** akhir.
 12. `bintang-penunjuk` — bonus malam cerah (11G).
+
+**Bab 4 — Rahasia Dasar Laut** (topografi & berpikir ilmiah; terbuka setelah Bab 2)
+13. **BARU** `peta-gema` — berlayar lurus sambil ping sonar, membuat profil dasar laut sendiri: landas → lereng → gunung laut. Bintang ⭐3: profil lengkap ≥ 20 titik. Soal: rumus gema.
+14. **BARU** `sungai-dasar` — menyelam di lereng, menemukan sungai bawah laut lewat lonjakan suhu & garam, siklus Amati–Duga–Uji–Simpulkan penuh, lalu menumpang arusnya ke titik tujuan.
+15. **BARU** `turun-ke-palung` — menyelam sampai batas aman, alarm tekanan, lalu meluncurkan ROV menembus zona senja & gelap; temukan 3 biota berpendar dan (opsional) ventilasi hidrotermal. Kesimpulan: mengapa manusia memakai robot ke palung.
 
 Setiap misi: briefing 2–3 kalimat, 3 tujuan bintang bernama, dan **satu keputusan** yang dicatat di dokumen (kolom "keputusan pemain").
 
@@ -379,16 +487,22 @@ Petunjuk & cerita singkat: tokoh **Nakhoda Daeng** (pemandu, teks saja, tanpa ga
 **12C2**
 > Baca `docs/FASE-12-TANTANGAN.md` bagian 12C2 dan "Aturan kerja". Pastikan 12A–12C sudah ada di `main`. Buat mesin fenomena murni `src/world/phenomena.ts` beserta tesnya, lalu kerjakan puting beliung, pusaran, sabuk arus, kabut, sampah & jaring, rumpon, kapal kargo, petir dekat tiang, dan batu apung, ditambah kejadian baik (lumba-lumba, plankton berpendar, burung laut, pelangi) dan Kartu Info Alam. Jangan buat tsunami atau hewan penyerang sebagai rintangan. Maksimal 2 fenomena aktif. Ukur `bench:quality` potato dengan puting beliung aktif dan tulis angkanya di PR. Boleh dibagi dua PR: (1) mesin + puting beliung + pusaran + arus + kartu; (2) sisanya. PR draf.
 
+**12C3**
+> Baca `docs/FASE-12-TANTANGAN.md` bagian 12C3 dan "Aturan kerja". Kerjakan `src/world/seafloor.ts` (murni + tes), sonar/gema dengan grafik profil SVG, batas selam −60 m dengan alarm tekanan, ROV untuk zona senja & gelap, zona cahaya, HUD selam (kedalaman, tekanan, suhu, garam), dan sungai bawah laut. Fakta yang ditandai *perluCekGuru* jangan diberi angka/lokasi nyata kecuali ada di buku Kurikulum Merdeka kelas 6. Ukur `bench:quality` potato saat menyelam. PR draf.
+
 **12D (dua sesi)**
 > Sesi 1 — Baca `docs/FASE-12-TANTANGAN.md` bagian 12D. Kerjakan **D1, D2, D3, D5, D6** (gerbang jawaban, kombo & semangat kru, kekuatan, bentuk soal baru, soal adaptif). Laut tidak membeku untuk gerbang. Tambah status "gate-quiz terbuka" ke `check:layout`. PR draf.
 >
 > Sesi 2 — Kerjakan **D4, D7, D8, D9** (termasuk `fenomena.json` dan `lingkungan.json`) dan perluasan mode guru: botol pesan, Penjaga Selat, soal lapangan, dan bank soal ≥ 60 dengan `"perluCekGuru": true`. Hanya tulis fakta yang sesuai buku IPAS/Matematika Kurikulum Merdeka kelas 6; tandai yang ragu. Daftar semua soal baru di `docs/RILIS.md` bagian 4. PR draf.
 
+**12D10**
+> Baca `docs/FASE-12-TANTANGAN.md` bagian 12D10. Pastikan 12C2, 12C3, dan 12D sudah ada di `main`. Kerjakan Buku Catatan Penjelajah: `src/edu/notebook.ts` dan `src/edu/science-questions.ts` (murni + tes), siklus Amati–Duga–Uji–Simpulkan di setiap fenomena, grafik SVG, eksperimen bebas, lencana, bentuk soal `prediksi`/`kesimpulan`/`sebab-akibat`/`bagaimana-jika`, "Salin catatan" di mode guru, dan `docs/PANDUAN-GURU-SAINS.md`. Data soal harus dari permainan siswa sendiri. PR draf.
+
 **12E**
 > Baca `docs/FASE-12-TANTANGAN.md` bagian 12E. Kerjakan Keping Rempah, Galangan (4 bagian × 3 tingkat dari satu tabel data), kosmetik layar prosedural, dan halaman Jurnal/koleksi. Progres lama harus tetap terbaca (tes). PR draf.
 
 **12F**
-> Baca `docs/FASE-12-TANTANGAN.md` bagian 12F. Tata ulang kampanye jadi 3 bab × 4 misi + bonus, tambah misi `antar-rempah`, `kabut-malam`, `lomba-pinisi` (kapal hantu), Penjaga Selat di misi 4 dan 11, dan teks Nakhoda Daeng. `migrateProgress` tidak boleh mengunci misi yang sudah terbuka. PR draf.
+> Baca `docs/FASE-12-TANTANGAN.md` bagian 12F. Tata ulang kampanye jadi 4 bab, tambah misi `antar-rempah`, `kabut-malam`, `lomba-pinisi` (kapal hantu), serta Bab 4 `peta-gema`, `sungai-dasar`, `turun-ke-palung`, Penjaga Selat di misi 4 dan 11, dan teks Nakhoda Daeng. `migrateProgress` tidak boleh mengunci misi yang sudah terbuka. PR draf.
 
 **12G**
 > Baca `docs/FASE-12-TANTANGAN.md` bagian 12G. Buat `scripts/balance.mjs`, jalankan untuk semua misi × tingkat, sesuaikan angka (par, kerusakan, angin) sampai sasaran tercapai, lalu jalankan semua pemeriksaan, ambil tangkapan layar, dan perbarui `docs/RILIS.md`. Jangan deploy. PR draf dengan tabel hasil bot.
