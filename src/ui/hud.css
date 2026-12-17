@@ -1341,6 +1341,16 @@ canvas.idle {
   #dive-button {
     right: var(--edge-right);
   }
+  /* Toasts leave the column: they sit left of the radar, under the column, above the camera buttons. */
+  #toasts {
+    position: fixed;
+    top: calc(var(--col-top) + var(--col-max) + 8px);
+    left: calc(var(--safe-l) + var(--gap));
+    right: calc(var(--edge-right) + var(--radar) + 8px);
+    width: auto;
+    max-height: calc(100dvh - var(--col-top) - var(--col-max) - 8px - 216px);
+    overflow: hidden;
+  }
   /* The top row's right corner is taken: the FPS readout goes under the buttons. */
   #zone-tr {
     top: calc(var(--top-bar) + 6px);
