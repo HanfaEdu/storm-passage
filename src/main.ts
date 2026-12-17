@@ -15,9 +15,11 @@ import { Depth } from './depth/depth.ts'
 import { allQuestions, topics } from './edu/bank.ts'
 import { QuizSession, isoDate, type Asked, type Outcome, type Soal } from './edu/quiz.ts'
 import { Adaptive, pick as pickQuestion, startLevel } from './edu/adaptive.ts'
-import { answerText, gateable } from './edu/forms.ts'
+import { answerText, gateable, nearestDirection } from './edu/forms.ts'
 import { fieldQuestion } from './edu/field.ts'
 import { formatReport, mostMissed, topicStats } from './edu/teacher.ts'
+import { amend, badges, conclude, judge, newEntry, predict, record, type CycleKind, type Entry } from './edu/notebook.ts'
+import { conclusionQuestion } from './edu/science-questions.ts'
 import { bottlesOf, bottlesWon, cardKey, cardQuestion, reachedBottle, settleBottle, type Bottle } from './game/bottles.ts'
 import { straitPlan, straitPool, straitWaveEta, straitWaveSide, stormBack } from './game/strait.ts'
 import { Combo, type Power as BoostPower } from './game/combo.ts'
@@ -66,7 +68,7 @@ import { mountFps } from './ui/fps.ts'
 import { Hud } from './ui/hud.ts'
 import './ui/hud.css'
 import { needsOnboarding, runOnboarding } from './ui/help.ts'
-import { Menu, type MissionCard, type ResultView, type TeacherExtra, type TeacherTopic } from './ui/menu.ts'
+import { Menu, type MissionCard, type NotebookView, type ResultView, type TeacherExtra, type TeacherTopic } from './ui/menu.ts'
 import { QuizCard } from './ui/quiz-card.ts'
 import { dropUrlParam, SettingsPanel } from './ui/settings.ts'
 import { applyStrings, initLang, onLang, t, type StringKey } from './ui/strings.ts'
@@ -202,7 +204,7 @@ async function launch() {
     lastHazard: string | null
     lastHazardAt: number
     /** Natural phenomena (12C2) and what the boat is still carrying from them: seconds of engine jam, held by a rope, sail tangled. */
-    pheno: { field: PhenomenaField; jam: number; hold: number; sailPen: number; sailFactor: number } | null
+    pheno: { field: PhenomenaField; wind: { from: number; speed: number }; jam: number; hold: number; sailPen: number; sailFactor: number } | null
   } | null = null
   // The last restart point of the mission that was played: kept after a failure so the result screen can offer it.
   let lastCheckpoint: { id: string; origin: Origin; cp: Checkpoint } | null = null
@@ -301,6 +303,53 @@ async function launch() {
       missed,
     })
     return { missed, report }
+  }
+  const dirText = (d: string) => t(`dir.${d}` as StringKey)
+  /** 12D10: the notebook page (and, in teacher mode, the plain text to copy for class discussion). */
+  const notebookView = (): NotebookView => {
+    const dir = (b: string | null) => (b ? dirText(b) : '')
+    const entries = progress.notebook
+      .slice()
+      .reverse()
+      .map((e) => {
+        const wind = e.windFrom !== null ? dirText(nearestDirection(e.windFrom)) : ''
+        return {
+          id: e.id,
+          title: t(`nb.kind.${e.kind}` as StringKey),
+          mission: missionById(e.mission) ? t(`m${missionById(e.mission)!.number}.title` as StringKey) : e.mission,
+          guess: e.prediction ? t('nb.guess', { dir: dir(e.prediction) }) : t('nb.guess.none'),
+          result:
+            e.actual === null
+              ? t('nb.result.none')
+              : e.result === 'benar'
+                ? t('nb.result.right', { dir: dir(e.actual) })
+                : e.result === 'salah'
+                  ? t('nb.result.wrong', { dir: dir(e.actual) })
+                  : t('nb.result.seen', { dir: dir(e.actual) }),
+          resultKind: e.result ?? ('' as const),
+          conclusion: e.conclusion ? t('nb.conclusion', { text: e.conclusion }) : t('nb.conclusion.none'),
+          data: e.samples.length ? t('nb.data', { readings: e.samples.length, wind: wind || '-', speed: e.windSpeed !== null ? e.windSpeed.toFixed(0) : '-' }) : '',
+          points: e.samples.map((s) => ({ x: s.t, y: s.d })),
+          runs: t('nb.runs', { n: e.runs }),
+        }
+      })
+    const bs = badges(progress.notebook, { experiments: 0, natureCards: progress.nature.length })
+    const view: NotebookView = {
+      badges: bs.map((b) => ({
+        id: b.id,
+        label: t(`nb.badge.${b.id}` as StringKey),
+        have: t('nb.badge.have', { a: b.have, n: b.need }),
+        earned: b.earned,
+        note: b.id === 'peneliti' ? t('nb.badge.soon') : undefined,
+      })),
+      entries,
+    }
+    if (teacherMode) {
+      const lines = [t('nb.report.title'), '']
+      for (const e of entries) lines.push(`${e.title} (${e.mission})`, `- ${e.guess}`, `- ${e.result}`, `- ${e.conclusion}`, ...(e.data ? [`- ${e.data}`] : []), '')
+      view.report = lines.join('\n').trim()
+    }
+    return view
   }
   const teacherList = (): TeacherTopic[] =>
     teacherMode
@@ -700,6 +749,7 @@ async function launch() {
       reefs = []
       censusTable = {}
       runIdentified.clear()
+      lab = null
       missionWorld.clear()
       gateRun = null
       strait = null
@@ -801,6 +851,7 @@ async function launch() {
               from: origin.heading + (def.wind?.from ?? 0.5),
               speed: def.wind?.speed ?? 8,
             }),
+            wind: { from: origin.heading + (def.wind?.from ?? 0.5), speed: def.wind?.speed ?? 8 },
             jam: 0,
             hold: 0,
             sailPen: 0,
@@ -823,6 +874,7 @@ async function launch() {
     resetFloor(def.number)
     reefs = (def.reefs ?? []).map((r) => ({ ...relative(origin, r.at.fwd, r.at.right), radius: r.radius, health: r.health }))
     runIdentified.clear()
+    lab = null
     censusTable = {}
     lastScareAt = -99
     missionWorld.setup(session.runner.markers, session.runner.start)
@@ -1126,6 +1178,7 @@ async function launch() {
     // The last storm of the campaign is over: the sky clears behind the result screen.
     if (won && def.id === 'pulang-sebelum-badai') stormOver = true
     // A mission with questions ends with the summary card, then the result screen.
+    if (won) await concludeLab()
     if (won && quizSession.summary().total > 0) await showQuizSummary(view.title)
     menu.showResult(view)
     flow.finish()
@@ -1257,6 +1310,7 @@ async function launch() {
       biota: biotaList.map((b) => ({ id: b.id, name: b.nama, state: progress.biota[b.id]?.identified ? ('known' as const) : progress.biota[b.id]?.seen ? ('seen' as const) : ('unknown' as const) })),
       teacher: teacherList(),
       teacherExtra: teacherExtra(),
+      notebook: notebookView(),
     }),
   )
   // A soft click on every menu, settings and HUD button (the horn has its own sound).
@@ -1377,6 +1431,14 @@ async function launch() {
         placeBoat: (x: number, z: number, heading: number) => vessel.placeAt(x, z, heading),
         gateReady: () => gateReady(),
         bottles: () => session?.bottles.map((b) => ({ ...b })) ?? [],
+        /** 12D10 test hooks: the notebook cycle state, and a notebook filled from outside. */
+        concludeLab: () => concludeLab(),
+        lab: () => (lab ? { ...lab.entry, tested: lab.tested } : null),
+        seedNotebook: (entries: Entry[]) => {
+          progress = { ...progress, notebook: entries }
+          saveProgress(progress)
+          menu.render()
+        },
         strait: (n = 5) => void runStrait(n),
         waveInfo: () => ({ ...waveSample(), amplitude: events.rogue.amplitude, enabled: events.enabled }),
         straitState: () => (strait ? { ...strait, calm: weather.value } : null),
@@ -1643,6 +1705,72 @@ async function launch() {
       })
     } else toast.push({ id: 'alam-' + kind, kind: 'info', text: `${title}: ${t(`alam.${kind}.fact` as StringKey)}`, duration: 7000 })
   }
+  // ── 12D10: the Explorer's Notebook cycle (observe, guess, test, conclude), for two phenomena ──
+  const labMissions: Record<string, CycleKind> = { 'tembok-air': 'waterspout', 'sinyal-darurat': 'ship' }
+  interface Lab {
+    entry: Entry
+    kind: CycleKind
+    /** Phenomena clock at the first reading and at the next one. */
+    t0: number
+    next: number
+    tested: boolean
+  }
+  let lab: Lab | null = null
+  const labPoints = { observe: 10, guess: 10, right: 10 }
+  /** Readings every 2 s from the first warning; the test comes after ~20 s of the phenomenon or when it ends. */
+  function labStep(started: readonly string[], ended: readonly string[], now: number) {
+    const s = session
+    const kind = s ? labMissions[s.def.id] : undefined
+    if (!s?.pheno || !kind) return
+    if (!lab && started.includes(kind)) {
+      lab = { entry: { ...newEntry(s.def.id, kind), windFrom: s.pheno.wind.from, windSpeed: s.pheno.wind.speed }, kind, t0: now, next: now, tested: false }
+      void askPrediction(lab)
+    }
+    if (!lab || lab.tested) return
+    const p = s.pheno.field.active.find((x) => x.kind === kind)
+    if (p && now >= lab.next) {
+      const t1 = Math.round((now - lab.t0) * 10) / 10
+      lab.entry = { ...lab.entry, samples: [...lab.entry.samples, { t: t1, x: p.x, z: p.z, d: Math.hypot(vessel.position.x - p.x, vessel.position.z - p.z) }] }
+      lab.next = now + 2
+    }
+    if (ended.includes(kind) || (p && now - lab.t0 >= 20 && lab.entry.samples.length >= 3)) testLab()
+  }
+  /** Duga: one tap on the compass rose, nothing judged yet. Skipped on Easy (and the student may pass). */
+  async function askPrediction(l: Lab) {
+    if (store.value.difficulty === 'mudah') return
+    const dir = await quiz.predictDirection({ title: t('lab.predict.title'), question: t(`lab.predict.q.${l.kind}` as StringKey), help: t('lab.predict.help') })
+    if (!dir || lab !== l || l.tested) return
+    l.entry = predict(l.entry, dir)
+    toast.push({ id: 'lab', kind: 'info', text: t('lab.guess', { dir: dirText(dir) }), duration: 3500 })
+  }
+  /** Uji: compare the guess with what the model really did, mark it in the notebook, and score the curiosity (never the miss). */
+  function testLab() {
+    const l = lab
+    if (!l || l.tested || !session) return
+    l.tested = true
+    const e = judge(l.entry)
+    l.entry = e
+    save({ ...progress, notebook: record(progress.notebook, e) })
+    if (e.actual === null) return
+    const points = labPoints.observe + (e.prediction ? labPoints.guess : 0) + (e.result === 'benar' ? labPoints.right : 0)
+    session.runner.addBonus(points)
+    if (e.result === 'benar') toast.push({ id: 'lab', kind: 'ok', text: t('lab.right', { dir: dirText(e.actual), n: points }), duration: 5000 })
+    else if (e.result === 'salah') toast.push({ id: 'lab', kind: 'info', text: t('lab.wrong', { dir: dirText(e.actual), n: points }), duration: 7000 })
+    else toast.push({ id: 'lab', kind: 'info', text: t('lab.saved', { n: points }), duration: 4000 })
+  }
+  /** Simpulkan: at the end of a won mission, pick the conclusion the student's own data supports. */
+  async function concludeLab() {
+    const l = lab
+    if (!l) return
+    testLab()
+    const q = conclusionQuestion(l.entry)
+    if (!q) return
+    const outcome = await quiz.ask(new QuizSession([q]), q.id)
+    const e = conclude(l.entry, q.pilihan[0], outcome.firstTry)
+    l.entry = e
+    save({ ...progress, notebook: amend(progress.notebook, e) })
+    toast.push({ id: 'lab', kind: 'ok', text: t('lab.concluded'), duration: 3000 })
+  }
   /** Waterspouts, whirlpools, currents, fog, litter, floats, ships and pumice (12C2). */
   function phenomenaStep(dt: number) {
     const ph = session?.pheno
@@ -1669,6 +1797,7 @@ async function launch() {
       toast.push({ id: 'pheno-' + kind, kind: 'warn', text: t(`alam.${kind}.warn` as StringKey), duration: 5000 })
       natureCard(kind)
     }
+    labStep(r.started, r.ended, session.runner.elapsed * phenoSpeed)
     for (const shot of r.shots) {
       switch (shot.type) {
         case 'fling':

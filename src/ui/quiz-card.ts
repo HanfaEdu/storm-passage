@@ -235,6 +235,44 @@ export class QuizCard {
     return card
   }
 
+  /** 12D10: ask for a guess on the compass rose; nothing is judged here. `skip` lets the student pass (null). */
+  predictDirection(view: { title: string; question: string; help: string }): Promise<Arah | null> {
+    return new Promise((resolve) => {
+      const card = el('section', 'card quiz-card')
+      card.setAttribute('role', 'dialog')
+      card.setAttribute('aria-modal', 'true')
+      const heading = el('h2', undefined, view.title)
+      heading.id = 'quiz-predict-title'
+      card.setAttribute('aria-labelledby', heading.id)
+      const eyebrow = el('p', 'quiz-eyebrow', t('lab.eyebrow'))
+      const rose = el('div', 'quiz-rose')
+      rose.setAttribute('role', 'group')
+      rose.setAttribute('aria-label', t('quiz.dir.label'))
+      const cells: (Arah | null)[] = ['BL', 'U', 'TL', 'B', null, 'T', 'BD', 'S', 'TG']
+      const done = (answer: Arah | null) => {
+        this.close()
+        resolve(answer)
+      }
+      for (const d of cells) {
+        if (!d) {
+          rose.append(el('span', 'quiz-rose-mid', '✛'))
+          continue
+        }
+        const b = el('button', 'quiz-choice quiz-dir')
+        b.type = 'button'
+        b.append(el('b', undefined, d), el('span', undefined, t(`dir.${d}` as never)))
+        b.addEventListener('click', () => done(d))
+        rose.append(b)
+      }
+      const skip = el('button', 'quiz-next quiz-secondary', t('lab.skip'))
+      skip.type = 'button'
+      skip.addEventListener('click', () => done(null))
+      card.append(eyebrow, heading, el('p', undefined, view.question), el('p', 'quiz-help', view.help), rose, skip)
+      this.show(card)
+      rose.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
+    })
+  }
+
   /** A nature info card (12C2): a title, a few sentences and one fact. Resolves when the student continues. */
   showInfo(view: { icon: string; title: string; text: string; fact: string; check: boolean }): Promise<void> {
     return new Promise((resolve) => {

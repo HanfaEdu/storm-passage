@@ -401,6 +401,18 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.waitForSelector('#menu-journal')
   await page.click('#menu-journal')
   await check(page, 'journal', 'journal')
+  // 12D10: the Explorer's Notebook with a full entry, an entry with one point, one without data, and the longest texts.
+  await page.evaluate(() => {
+    const line = (n) => Array.from({ length: n }, (_, i) => ({ t: i * 2, x: 0, z: -i * 3, d: 300 - i * 24 }))
+    const base = { windFrom: 0.5, windSpeed: 8, actual: 'BD', runs: 1, supported: true }
+    window.stormPassage.seedNotebook([
+      { ...base, id: 'tembok-air:waterspout', mission: 'tembok-air', kind: 'waterspout', samples: line(11), prediction: 'TL', result: 'salah', conclusion: 'Puting beliung bergerak searah dengan tiupan angin, bukan melawan arah angin, dan juga tidak acak sama sekali sepanjang pengamatan.', runs: 12 },
+      { ...base, id: 'sinyal-darurat:ship', mission: 'sinyal-darurat', kind: 'ship', samples: line(1), prediction: 'BD', result: 'benar', conclusion: null, supported: null },
+      { ...base, id: 'x:ship', mission: 'x', kind: 'ship', samples: [], prediction: null, actual: null, result: null, conclusion: null, supported: null },
+    ])
+  })
+  await check(page, 'journal with notebook', 'journal-notebook')
+  await page.evaluate(() => window.stormPassage.seedNotebook([]))
   await page.click('#journal-back')
   await page.close()
 
