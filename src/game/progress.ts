@@ -1,5 +1,7 @@
 // Mission progress: what is unlocked, the best result per mission, a journal.
 // Pure logic plus storage helpers that never throw.
+import type { BiotaRecord } from '../edu/biota.ts'
+
 export interface Best {
   stars: number
   time: number
@@ -25,12 +27,14 @@ export interface Progress {
   edu: Record<string, EduEntry> // quiz results by question id
   /** 12C2: kinds of natural phenomena whose info card has been shown (once each). */
   nature: string[]
+  /** 12C4: sea life seen, photographed and identified, by biota id. */
+  biota: Record<string, BiotaRecord>
 }
 
 export const progressKey = 'storm-passage.progress'
 
 export function emptyProgress(): Progress {
-  return { unlocked: 1, best: {}, journal: [], distance: 0, edu: {}, nature: [] }
+  return { unlocked: 1, best: {}, journal: [], distance: 0, edu: {}, nature: [], biota: {} }
 }
 
 export function sanitizeProgress(raw: unknown): Progress {
@@ -57,6 +61,18 @@ export function sanitizeProgress(raw: unknown): Progress {
         out.edu[id] = { tries: Math.max(0, Math.floor(v.tries)), firstTry: v.firstTry }
     }
   }
+  if (o.biota && typeof o.biota === 'object') {
+    for (const [id, value] of Object.entries(o.biota as Record<string, unknown>)) {
+      const v = value as Record<string, unknown> | null
+      if (!v || typeof v.photos !== 'number' || !Number.isFinite(v.photos)) continue
+      const rec: BiotaRecord = { seen: v.seen === true || v.photos > 0, identified: v.identified === true, photos: Math.max(0, Math.floor(v.photos)) }
+      if (typeof v.depth === 'number' && Number.isFinite(v.depth)) rec.depth = Math.max(0, Math.round(v.depth))
+      if (typeof v.zone === 'string') rec.zone = v.zone.slice(0, 20)
+      if (v.best === true) rec.best = true
+      out.biota[id.slice(0, 40)] = rec
+      if (Object.keys(out.biota).length >= 60) break
+    }
+  }
   if (Array.isArray(o.nature)) out.nature = o.nature.filter((e): e is string => typeof e === 'string').slice(0, 50)
   if (typeof o.distance === 'number' && Number.isFinite(o.distance)) out.distance = Math.max(0, o.distance)
   if (Array.isArray(o.journal)) out.journal = o.journal.filter((e): e is string => typeof e === 'string').slice(0, 200)
@@ -75,7 +91,7 @@ export function loadProgress(read: (key: string) => string | null): Progress {
 
 /** True once the player has done anything worth a "Continue" button. */
 export function hasProgress(p: Progress) {
-  return p.unlocked > 1 || Object.keys(p.best).length > 0 || p.journal.length > 0 || p.distance > 0 || Object.keys(p.edu).length > 0
+  return p.unlocked > 1 || Object.keys(p.best).length > 0 || p.journal.length > 0 || p.distance > 0 || Object.keys(p.edu).length > 0 || Object.keys(p.biota).length > 0
 }
 
 /**
@@ -104,6 +120,7 @@ export function recordResult(
     distance: p.distance,
     edu: p.edu,
     nature: p.nature,
+    biota: p.biota,
   }
 }
 
@@ -130,6 +147,30 @@ export function addJournal(p: Progress, entry: string): Progress {
 export function recordNature(p: Progress, kind: string): Progress {
   return p.nature.includes(kind) ? p : { ...p, nature: [...p.nature, kind] }
 }
+
+/** A photo of `id`: it is seen from now on; `identified` keeps what the key already found. */
+export function recordPhoto(p: Progress, id: string, quality: 'biasa' | 'bagus', depth: number, zone: string): Progress {
+  const old = p.biota[id]
+  const rec: BiotaRecord = {
+    seen: true,
+    identified: old?.identified ?? false,
+    photos: (old?.photos ?? 0) + 1,
+    depth: old?.depth ?? Math.max(0, Math.round(depth)),
+    zone: old?.zone ?? zone,
+    best: old?.best || quality === 'bagus' || undefined,
+  }
+  if (!rec.best) delete rec.best
+  return { ...p, biota: { ...p.biota, [id]: rec } }
+}
+
+/** The student identified `id` with the key. */
+export function recordIdentified(p: Progress, id: string): Progress {
+  const old = p.biota[id]
+  return { ...p, biota: { ...p.biota, [id]: { ...(old ?? { photos: 0 }), seen: true, identified: true } as BiotaRecord } }
+}
+
+/** Biota identified so far. */
+export const identifiedCount = (p: Progress) => Object.values(p.biota).filter((b) => b.identified).length
 
 /** Record a finished question: adds its answers to `tries`, keeps the latest first-try result. */
 export function recordQuiz(p: Progress, id: string, attempts: number, firstTry: boolean): Progress {

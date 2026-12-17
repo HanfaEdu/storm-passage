@@ -53,6 +53,9 @@ export interface MenuActions {
   nextMission(): void
   openSettings(): void
   openHelp(): void
+  /** 12C4: open a Biota Card, or the food web, from the Sea Encyclopedia. */
+  showBiota(id: string): void
+  showWeb(): void
 }
 
 /** One question for the teacher's list (`?guru=1`); text is the bank's own. */
@@ -76,6 +79,8 @@ export interface MenuData {
   journal: string[]
   distance: number
   difficulty?: Difficulty
+  /** The Sea Encyclopedia (12C4): every animal with what the student has done with it. */
+  biota?: { id: string; name: string; state: 'unknown' | 'seen' | 'known' }[]
   /** Empty unless teacher mode is on. */
   teacher: TeacherTopic[]
 }
@@ -227,7 +232,7 @@ export class Menu {
     }
     const title = (text: string, small = false) => add(el(small ? 'h2' : 'h1', small ? 'sub' : 'title', text))
 
-    const { hasProgress, missions, journal, distance, teacher, difficulty } = this.data()
+    const { hasProgress, missions, journal, distance, teacher, difficulty, biota } = this.data()
     if (screen === 'menu') {
       title(t('game.name'))
       add(el('p', 'tagline', t('game.subtitle')))
@@ -254,6 +259,20 @@ export class Menu {
       else {
         const ul = add(el('ul', 'objectives'))
         for (const line of journal) ul.append(el('li', undefined, line))
+      }
+      if (biota && biota.length) {
+        add(el('h3', 'sub', t('bio.title')))
+        const known = biota.filter((b) => b.state === 'known').length
+        add(el('p', 'story', t('bio.count', { n: known, total: biota.length })))
+        if (known === 0 && biota.every((b) => b.state === 'unknown')) add(el('p', 'story', t('bio.empty')))
+        const grid = add(el('div', 'buttons bio-grid'))
+        for (const b of biota) {
+          const label = b.state === 'known' ? b.name : t('bio.unknown')
+          const item = button(label, () => this.act.showBiota(b.id), { disabled: b.state !== 'known', id: `bio-${b.id}` })
+          item.classList.add('bio-item', b.state)
+          grid.append(item)
+        }
+        grid.append(button(t('web.button'), () => this.act.showWeb(), { id: 'bio-web' }))
       }
       add(button(t('missions.back'), () => this.flow.back(), { id: 'journal-back' }))
     } else if (screen === 'missions') {

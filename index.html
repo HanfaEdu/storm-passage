@@ -287,6 +287,10 @@
         <i class="sign" aria-hidden="true">⚠</i>
         <span class="eta"></span>
       </div>
+      <div id="viewfinder" class="play-only" hidden>
+        <button type="button" id="shutter" aria-label="Take photo" data-i18n-label="photo.shutter" aria-keyshortcuts="V"><i></i></button>
+        <p id="viewfinder-hint"></p>
+      </div>
       <canvas id="radar" class="play-only" hidden aria-hidden="true"></canvas>
       <button type="button" id="dive-button" class="hud-button play-only" hidden aria-label="Dive"
         title="Dive" data-i18n-label="dive.button" aria-keyshortcuts="Q">
@@ -307,6 +311,17 @@
         </div>
       </div>
       <div id="zone-bl" class="play-only">
+        <div id="census" class="play-only" hidden role="group" aria-label="Census">
+        <p id="census-title"></p>
+        <button type="button" id="census-start" class="census-start"></button>
+        <div class="census-row">
+          <button type="button" id="census-minus" aria-label="-1">−</button>
+          <b id="census-count" aria-live="off">0</b>
+          <button type="button" id="census-plus" aria-label="+1">+</button>
+        </div>
+        <span id="census-time"></span>
+      </div>
+
         <button type="button" id="camera-button" class="hud-button" aria-label="Change camera"
           title="Change camera" data-i18n-label="camera.button" aria-keyshortcuts="C">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none"
@@ -337,6 +352,13 @@
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="9" r="2" /><path d="M7.5 4.5a6.4 6.4 0 0 0 0 9M16.5 4.5a6.4 6.4 0 0 1 0 9M12 11v9M9 20h6" />
+          </svg>
+        </button>
+        <button type="button" id="photo-button" class="hud-button" hidden aria-label="Photo"
+          title="Photo" data-i18n-label="photo.button" aria-keyshortcuts="G" aria-pressed="false">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.4" />
           </svg>
         </button>
         <button type="button" id="focus-button" class="hud-button" aria-label="Look at goal"

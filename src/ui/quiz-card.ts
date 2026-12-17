@@ -1,6 +1,8 @@
 import { formatResult, isoDate } from '../edu/quiz.ts'
 import type { Asked, Outcome, QuizSession, Summary } from '../edu/quiz.ts'
 import type { CueName } from '../game/cues.ts'
+import { biotaById, keyStep, validChain, type Biota, type KeyStep } from '../edu/biota.ts'
+import { accuracy, bars, conclusion, type CensusTable } from '../edu/census.ts'
 import { el, setModal, trapFocus } from './layout.ts'
 import { t } from './strings.ts'
 
@@ -225,6 +227,337 @@ export class QuizCard {
       card.append(heading, result, chart, el('p', 'sonar-note', t('sonar.scale')), el('p', 'sonar-note', t('sonar.formula') + '. ' + t('sonar.tip')), again, close)
       this.show(card)
       close.focus({ preventScroll: true })
+    })
+  }
+
+  /** Common shell of the 12C4 cards. */
+  private dialog(titleId: string, title: string, eyebrow?: string) {
+    const card = el('section', 'card quiz-card')
+    card.setAttribute('role', 'dialog')
+    card.setAttribute('aria-modal', 'true')
+    const heading = el('h2', undefined, title)
+    heading.id = titleId
+    card.setAttribute('aria-labelledby', heading.id)
+    if (eyebrow) card.append(el('p', 'quiz-eyebrow', eyebrow))
+    card.append(heading)
+    return card
+  }
+
+  /** The Biota Card (12C4): what a student learns about one animal. */
+  showBiota(view: { id: string; photos: number; depth?: number; icon: string }): Promise<void> {
+    const b = biotaById(view.id)
+    return new Promise((resolve) => {
+      if (!b) return resolve()
+      const card = this.dialog('quiz-biota-title', b.nama, t('bio.eyebrow'))
+      const icon = el('span', 'info-icon')
+      icon.innerHTML = `<svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${view.icon}</svg>`
+      card.append(icon)
+      const row = (label: string, text: string) => {
+        const p = el('p', 'bio-row')
+        p.append(el('b', undefined, label + ': '), document.createTextNode(text))
+        return p
+      }
+      card.append(
+        row(t('bio.card.golongan'), t(`bio.gol.${b.golongan}` as never)),
+        row(t('bio.card.zona'), t(`bio.zona.${b.zona}` as never)),
+        row(t('bio.card.makan'), b.makan),
+        row(t('bio.card.adaptasi'), b.adaptasi),
+        row(t('bio.card.tahu'), b.tahukahKamu),
+      )
+      if (b.dilindungi) card.append(el('p', 'quiz-verdict ok', t('bio.card.dilindungi')))
+      const meta = [t('bio.card.rare', { r: t(`bio.langka.${b.langka}` as never) }), view.photos > 0 ? t('bio.photos', { n: view.photos }) : '', view.depth !== undefined ? t('bio.depth', { d: view.depth }) : ''].filter(Boolean)
+      card.append(el('p', 'sonar-note', meta.join(' · ')))
+      if (b.perluCekGuru) card.append(el('p', 'quiz-check', t('bio.card.cek')))
+      const go = el('button', 'quiz-next', t('bio.close'))
+      go.type = 'button'
+      go.addEventListener('click', () => {
+        this.close()
+        resolve()
+      })
+      card.append(go)
+      this.show(card)
+      go.focus({ preventScroll: true })
+    })
+  }
+
+  /**
+   * The identification key (12C4). The student answers questions about the animal in the photo; the right
+   * path opens its card. Resolves with the biota when it is found, or null when the student chooses "later".
+   */
+  showKey(view: { expected: Biota; photo: string | null }): Promise<Biota | null> {
+    return new Promise((resolve) => {
+      const card = this.dialog('quiz-key-title', t('key.title'), t('key.eyebrow'))
+      if (view.photo) {
+        const img = document.createElement('img')
+        img.className = 'key-photo'
+        img.alt = t('key.photo')
+        img.src = view.photo
+        card.append(img)
+      }
+      const body = el('div', 'key-body')
+      card.append(body)
+      let answers: string[] = []
+      let misses = 0
+      const draw = (note?: string) => {
+        const step: KeyStep = keyStep(answers)
+        body.replaceChildren()
+        if (step.kind !== 'question') return
+        body.append(el('p', 'quiz-eyebrow', t('key.step', { n: answers.length + 1 })), el('p', 'key-question', step.node.tanya))
+        if (note) body.append(el('p', 'quiz-verdict wrong', note))
+        if (misses >= 2) body.append(el('p', undefined, t('key.hint', { gol: t(`bio.gol.${view.expected.golongan}` as never) })))
+        const list = el('div', 'quiz-choices')
+        list.setAttribute('role', 'group')
+        step.node.pilihan.forEach((c, i) => {
+          const b = el('button', 'quiz-choice')
+          b.type = 'button'
+          b.append(el('span', 'quiz-key', String(i + 1)), el('span', undefined, c.teks))
+          b.addEventListener('click', () => {
+            answers = [...answers, c.id]
+            const next = keyStep(answers)
+            if (next.kind === 'question') return draw()
+            if (next.kind === 'result' && next.biota.id === view.expected.id) {
+              this.hooks.cue('checkpoint')
+              body.replaceChildren(el('p', 'quiz-verdict ok', t('key.ok', { name: next.biota.nama })))
+              const open = el('button', 'quiz-next', t('key.open'))
+              open.type = 'button'
+              open.addEventListener('click', () => {
+                this.close()
+                resolve(next.biota)
+              })
+              body.append(open)
+              open.focus({ preventScroll: true })
+              return
+            }
+            // Wrong: start again from the first question.
+            this.hooks.cue('wrong')
+            misses++
+            answers = []
+            draw(t('key.wrong'))
+          })
+          list.append(b)
+        })
+        body.append(list)
+        list.querySelector<HTMLButtonElement>('.quiz-choice')?.focus({ preventScroll: true })
+      }
+      draw()
+      const later = el('button', 'quiz-next', t('key.later'))
+      later.type = 'button'
+      later.addEventListener('click', () => {
+        this.close()
+        resolve(null)
+      })
+      card.append(later)
+      this.show(card)
+      body.querySelector<HTMLButtonElement>('.quiz-choice')?.focus({ preventScroll: true })
+    })
+  }
+
+  /**
+   * The food web (12C4): tap the animals you have identified in order, producer first. `pool` are the ids the student
+   * knows. When the chain is right a "what if" question about its first link follows. Resolves when closed.
+   */
+  showWeb(view: { pool: string[] }): Promise<void> {
+    return new Promise((resolve) => {
+      const card = this.dialog('quiz-web-title', t('web.title'))
+      const close = el('button', 'quiz-next', t('bio.close'))
+      close.type = 'button'
+      close.addEventListener('click', () => {
+        this.close()
+        resolve()
+      })
+      if (view.pool.length < 3) {
+        card.append(el('p', undefined, t('web.need')), close)
+        this.show(card)
+        close.focus({ preventScroll: true })
+        return
+      }
+      card.append(el('p', undefined, t('web.q')))
+      const chosen: string[] = []
+      const picked = el('p', 'quiz-score')
+      const feedback = el('div', 'quiz-feedback')
+      feedback.setAttribute('role', 'status')
+      feedback.setAttribute('aria-live', 'polite')
+      const grid = el('div', 'quiz-choices')
+      const buttons = view.pool.map((id) => {
+        const b = el('button', 'quiz-choice', biotaById(id)?.nama ?? id)
+        b.type = 'button'
+        b.addEventListener('click', () => {
+          if (b.disabled) return
+          b.disabled = true
+          chosen.push(id)
+          update()
+        })
+        return b
+      })
+      grid.append(...buttons)
+      const update = () => {
+        picked.textContent = chosen.length ? t('web.picked', { chain: chosen.map((id) => biotaById(id)?.nama ?? id).join(' → ') }) : ''
+        feedback.replaceChildren()
+      }
+      const check = el('button', 'quiz-next', t('web.check'))
+      check.type = 'button'
+      const reset = el('button', 'quiz-next', t('web.reset'))
+      reset.type = 'button'
+      reset.addEventListener('click', () => {
+        chosen.length = 0
+        for (const b of buttons) b.disabled = false
+        update()
+      })
+      check.addEventListener('click', () => {
+        feedback.replaceChildren()
+        if (!validChain(chosen)) {
+          this.hooks.cue('wrong')
+          feedback.append(el('p', 'quiz-verdict wrong', t('web.no')))
+          return
+        }
+        this.hooks.cue('checkpoint')
+        feedback.append(el('p', 'quiz-verdict ok', t('web.ok')))
+        // What if the first animal in the chain disappeared: what happens to the last?
+        const a = biotaById(chosen[0])
+        const z = biotaById(chosen[chosen.length - 1])
+        if (!a || !z) return
+        feedback.append(el('p', undefined, t('web.if', { a: a.nama, b: z.nama })))
+        const options: [string, boolean][] = [
+          [t('web.if.less', { b: z.nama }), true],
+          [t('web.if.more', { b: z.nama }), false],
+          [t('web.if.same'), false],
+        ]
+        const box = el('div', 'quiz-choices')
+        for (const [text, right] of options) {
+          const o = el('button', 'quiz-choice', text)
+          o.type = 'button'
+          o.addEventListener('click', () => {
+            if (right) {
+              this.hooks.cue('checkpoint')
+              o.classList.add('correct')
+              for (const other of box.querySelectorAll('button')) other.disabled = true
+              box.after(el('p', 'quiz-verdict ok', t('web.if.ok', { b: z.nama })))
+            } else {
+              this.hooks.cue('wrong')
+              o.disabled = true
+              o.classList.add('wrong')
+              box.after(el('p', 'quiz-verdict wrong', t('web.if.no', { b: z.nama })))
+            }
+          })
+          box.append(o)
+        }
+        feedback.append(box)
+      })
+      const actions = el('div', 'quiz-actions')
+      actions.append(check, reset, close)
+      card.append(grid, picked, feedback, actions)
+      this.show(card)
+      buttons[0]?.focus({ preventScroll: true })
+    })
+  }
+
+  /**
+   * The census result (12C4): the table and a bar chart from the student's own counts, then the conclusion
+   * they can support. Resolves with whether the conclusion matched the data.
+   */
+  showCensus(view: { table: CensusTable }): Promise<boolean> {
+    return new Promise((resolve) => {
+      const card = this.dialog('quiz-census-title', t('census.result.title'))
+      const rows = (['sehat', 'memutih'] as const).filter((h) => view.table[h])
+      for (const h of rows) {
+        const r = view.table[h]!
+        const line = el('p', 'bio-row', `${t('census.row', { plot: t(`census.plot.${h}` as never), n: r.counted, truth: r.truth })} (${t(`census.accuracy.${accuracy(r.counted, r.truth)}` as never)})`)
+        card.append(line)
+      }
+      // Bar chart.
+      const ns = 'http://www.w3.org/2000/svg'
+      const chart = document.createElementNS(ns, 'svg')
+      chart.setAttribute('viewBox', '0 0 300 110')
+      chart.setAttribute('class', 'sonar-chart')
+      chart.setAttribute('role', 'img')
+      chart.setAttribute('aria-label', t('census.bars'))
+      bars(view.table).forEach((b, i) => {
+        const rect = document.createElementNS(ns, 'rect')
+        const h = 70 * b.height
+        rect.setAttribute('x', String(50 + i * 110))
+        rect.setAttribute('y', String(85 - h))
+        rect.setAttribute('width', '70')
+        rect.setAttribute('height', String(Math.max(2, h)))
+        rect.setAttribute('class', b.health === 'sehat' ? 'bar-good' : 'bar-bleach')
+        const label = document.createElementNS(ns, 'text')
+        label.setAttribute('x', String(85 + i * 110))
+        label.setAttribute('y', String(80 - h))
+        label.setAttribute('text-anchor', 'middle')
+        label.textContent = String(b.counted)
+        const name = document.createElementNS(ns, 'text')
+        name.setAttribute('x', String(85 + i * 110))
+        name.setAttribute('y', '102')
+        name.setAttribute('text-anchor', 'middle')
+        name.textContent = t(`census.plot.${b.health}` as never)
+        chart.append(rect, label, name)
+      })
+      card.append(chart)
+      const feedback = el('div', 'quiz-feedback')
+      feedback.setAttribute('role', 'status')
+      feedback.setAttribute('aria-live', 'polite')
+      const finish = (ok: boolean) => {
+        const go = el('button', 'quiz-next', t('census.close'))
+        go.type = 'button'
+        go.addEventListener('click', () => {
+          this.close()
+          resolve(ok)
+        })
+        feedback.append(el('p', 'quiz-check', t('census.check')), go)
+        go.focus({ preventScroll: true })
+      }
+      const ask = (question: string, options: [string, boolean][], then: (ok: boolean) => void, wrong = t('census.mismatch')) => {
+        feedback.replaceChildren(el('p', 'key-question', question))
+        const box = el('div', 'quiz-choices')
+        options.forEach(([text, right], i) => {
+          const o = el('button', 'quiz-choice')
+          o.type = 'button'
+          o.append(el('span', 'quiz-key', String(i + 1)), el('span', undefined, text))
+          o.addEventListener('click', () => {
+            if (right) {
+              this.hooks.cue('checkpoint')
+              then(true)
+            } else {
+              this.hooks.cue('wrong')
+              o.disabled = true
+              o.classList.add('wrong')
+              box.after(el('p', 'quiz-verdict wrong', wrong))
+            }
+          })
+          box.append(o)
+        })
+        feedback.append(box)
+      }
+      const truth = conclusion(view.table)
+      if (truth === null) {
+        feedback.append(el('p', undefined, t('census.one')))
+        finish(false)
+      } else {
+        ask(
+          t('census.concl.q'),
+          [
+            [t('census.concl.sehat'), truth === 'sehat-lebih-banyak'],
+            [t('census.concl.memutih'), truth === 'memutih-lebih-banyak'],
+            [t('census.concl.sama'), truth === 'sama'],
+          ],
+          () =>
+            ask(
+              t('census.why.q'),
+              [
+                [t('census.why.a'), true],
+                [t('census.why.b'), false],
+                [t('census.why.c'), false],
+              ],
+              () => {
+                feedback.replaceChildren(el('p', 'quiz-verdict ok', t('census.ok')))
+                finish(true)
+              },
+              t('census.why.no'),
+            ),
+        )
+      }
+      card.append(feedback)
+      this.show(card)
+      card.querySelector<HTMLButtonElement>('.quiz-choice')?.focus({ preventScroll: true })
     })
   }
 
