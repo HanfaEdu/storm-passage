@@ -1,0 +1,328 @@
+# Fase 12 — Tantangan & Keseruan
+
+> Dokumen kerja untuk dieksekusi Sonnet per sub-fase (12A → 12G). Satu sub-fase = satu cabang + satu PR draf.
+> Bahasa UI: Indonesia (dengan padanan `?lang=en` di `src/ui/strings.ts`). Sasaran: siswa kelas 6, HP kelas menengah-bawah.
+
+## 0. Masalah yang mau diselesaikan
+
+Hasil main pemilik: *"masih membosankan, terlalu mudah, hanya terombang-ambing di ombak."* Penyebab yang terlihat di kode `main` (ff16b5c):
+
+| Gejala | Penyebab di kode |
+|---|---|
+| Tidak ada rasa terancam | `src/game/hull.ts`: lambung pulih sendiri (`repairRate`) saat pelan; tidak ada rintangan (karang, batu, kapal lain). Gagal hanya bila lambung 0, waktu habis, atau ombak besar di misi 7. |
+| Tidak ada keterampilan | Kendali cuma gas + belok (`Helm { thrust, turn }`). Tidak ada angin: arah apa pun sama cepatnya. Penanda tujuan selalu tampak. |
+| Soal terasa seperti ujian yang menyela | `quiz` muncul sebagai kartu yang membekukan laut, salah jawab tidak ada akibatnya selain petunjuk, total baru **14 soal**. |
+| Tidak ada ganjaran | Bintang hanya `1 + (waktu ≤ par) + (lambung ≥ 60)`. Tidak ada skor, koin, peningkatan kapal, atau koleksi. |
+
+**Prinsip Fase 12**
+1. **Setiap misi punya keputusan.** Pemain selalu memilih: cepat vs aman, layar vs mesin, jalur pendek berkarang vs jalur jauh.
+2. **Soal adalah bagian dari pelayaran, bukan jeda.** Jawaban dipilih dengan *berlayar* (gerbang jawaban), dan jawaban benar memberi kekuatan nyata di laut.
+3. **Gagal itu murah dan cepat diulang**, tapi terasa. Mulai ulang dari pos terakhir, bukan dari awal.
+4. **Tetap ringan.** Semua tambahan visual harus lolos di tingkat `potato` (Sangat Hemat) tanpa turun di bawah 30 fps. Tidak ada aset unduhan baru di atas 150 KB total per sub-fase.
+5. **Mudah tetap ramah.** Tingkat *Mudah* (bawaan) tidak boleh membuat siswa yang lambat membaca frustrasi.
+
+---
+
+## 12A — Fondasi: Tingkat Kesulitan, Skor, Bintang, Pos Pemeriksaan
+
+**Tujuan:** kerangka untuk semua tantangan berikutnya.
+
+### Tingkat kesulitan
+Tambahkan `difficulty: 'mudah' | 'normal' | 'sulit'` di `src/game/settings.ts` (bawaan `mudah`, tersimpan, ada di layar Pengaturan dan dipilih sekali di onboarding).
+
+Buat `src/game/difficulty.ts` (logika murni, dites):
+```ts
+export interface DifficultyRules {
+  hullDamage: number      // pengali kerusakan: mudah 0.6, normal 1, sulit 1.4
+  autoRepair: boolean     // mudah: true (lambat), normal/sulit: false
+  windAssist: number      // 12B: mudah 1 (layar otomatis penuh), normal 0.5, sulit 0
+  quizTimer: number|null  // 12D: detik bonus kilat; mudah null (tanpa batas), normal 20, sulit 12
+  hazardDensity: number   // 12C: mudah 0.6, normal 1, sulit 1.3
+  showGoalArrow: boolean  // mudah/normal true; sulit: hanya kompas & radar
+  checkpoints: boolean    // semua true; sulit: maks 1 pos per misi
+}
+export function rulesFor(d: Difficulty): DifficultyRules
+```
+`Hull.update` menerima `rules` (pengali kerusakan, boleh/tidak pulih sendiri).
+
+### Skor & bintang baru
+Ganti rumus bintang di `mission-runner.ts` dengan **tiga tujuan bernama** per misi (tampil di briefing dan layar hasil, masing-masing centang):
+- ⭐1 **Selesai** (selalu).
+- ⭐2 **Tepat waktu** (`time ≤ par`).
+- ⭐3 **Tujuan khusus** per misi, field baru `MissionDef.bonus`:
+  `{ kind: 'hull', min: 70 } | { kind: 'quiz-first-try', min: number } | { kind: 'no-engine' } | { kind: 'no-assist' } | { kind: 'collect', n: number }`.
+
+**Skor** (angka, untuk rekor dan rasa "bisa lebih baik"):
+`skor = 1000 + max(0, par − waktu) × 5 + lambung × 3 + kombo_soal × 50 + koleksi × 25`, dikali `1.0 / 1.25 / 1.5` untuk mudah/normal/sulit. Simpan `bestScore` per misi di `Progress.best` (perluas `Best`, tetap kompatibel lewat `sanitizeProgress`).
+
+Layar hasil: animasi bintang satu per satu (pakai sistem toast/overlay yang ada, CSS saja), skor menghitung naik, label **"Rekor baru!"** bila lebih baik.
+
+### Pos pemeriksaan (checkpoint)
+Setiap kali `objective-done` untuk tujuan bertipe `reach`/`rescue`/`coordinate`, simpan snapshot (posisi, haluan, indeks tujuan, waktu, lambung, baterai di 12B). Saat gagal, layar gagal menawarkan **"Ulang dari pos terakhir"** (bawaan) dan **"Ulang misi"**. Ulang dari pos: bintang ⭐2 masih mungkin, tapi skor dikurangi 200.
+
+### Kriteria selesai
+- `npm test` menambah tes `difficulty.test.ts`, skor, bonus per jenis, dan checkpoint di `mission-runner.test.ts`.
+- Progres lama terbaca tanpa kehilangan bintang (tes migrasi).
+- `check:layout` lulus (layar hasil baru ikut diperiksa di 4 ukuran).
+
+---
+
+## 12B — Angin, Layar, dan Baterai (keterampilan berlayar)
+
+**Tujuan:** arah yang dipilih pemain *berarti sesuatu*. Ini sekaligus materi IPAS (angin, energi surya).
+
+### Model angin — `src/simulation/wind.ts` (murni, dites)
+- `Wind { from: number /* rad, konvensi heading */, speed: number /* m/s */, gust: number }`.
+- Berubah pelan (arah bergeser ±20° tiap 40–90 s dengan *ease*), embusan (gust) acak 3–6 s. Seed per misi agar tes deterministik.
+- `MissionDef.wind?: { from: number; speed: number; shifts?: boolean }` (relatif ke haluan awal, seperti `rogue.from`).
+- Arah angin juga memutar arah utama ombak ringan (opsional, hanya bila murah: geser fase arah di `spectrum.ts` tidak perlu; cukup partikel *spindrift* dan hujan miring searah angin).
+
+### Kurva layar (polar sederhana)
+`sailForce(twa)` dengan `twa` = sudut angin terhadap haluan (0 = angin dari depan):
+| twa | Gaya layar | Keterangan untuk HUD |
+|---|---|---|
+| 0–40° | 0 (zona mati, layar berkibar) | "Melawan angin! Zig-zag." |
+| 40–60° | 0.55 | "Menyerong angin" |
+| 60–120° | 1.0 | "Angin samping — tercepat" |
+| 120–160° | 0.85 | "Angin buritan serong" |
+| 160–180° | 0.7 | "Angin dari belakang" |
+
+Interpolasi halus (bukan tangga). Kecepatan layar maksimum ≈ kecepatan jelajah sekarang × 1.15 pada angin sedang.
+
+### Dua mode tenaga (satu tombol di HUD, ikon layar ⇄ baling-baling)
+- **Layar** (bawaan): gratis, kecepatan ikut kurva angin. Gas (`thrust`) mengatur seberapa lebar layar dibuka (0–1). Di Mudah, `windAssist=1` → zona mati dipersempit jadi 0–25° dan gaya minimum 0.35 agar tidak macet.
+- **Mesin listrik**: kecepatan seperti sekarang, tidak peduli angin, tapi **menguras baterai** (100% habis dalam ±90 s gas penuh).
+- **Baterai** diisi panel surya di layar: +0.4%/s saat mode Layar dan cuaca tidak badai (`calm` atau hujan ringan), +0.1%/s saat badai. Baterai habis → mesin mati, pesan "Baterai habis, kembangkan layar!".
+- Di `Vessel.advance`, tambahkan masukan `power: { mode: 'sail'|'engine'; sail: number; engine: number }`; tetap pertahankan `Helm` lama agar kendali joystick tidak berubah.
+
+### HUD & visual (ringan)
+- **Penunjuk angin** menempel di kompas: panah biru + busur hijau (sudut efisien) dan busur merah (zona mati) relatif ke haluan. Satu elemen SVG, diperbarui maks 10×/detik.
+- **Bilah baterai** kecil di samping indikator lambung, ikon matahari kecil saat sedang mengisi.
+- Layar 3D: `sails.vert.glsl` sudah punya `bulge`; tambahkan uniform `uFill` (0 berkibar → 1 menggembung) dan `uLuff` (getar kecil saat zona mati). Tidak ada geometri baru.
+- Suara: kain layar berkibar (sintesis noise yang sudah ada di `audio.ts`, tanpa berkas baru).
+
+### Tutorial (Misi 1 diperbarui)
+Misi 1 `lepas-tambat` diberi angin dari depan-kiri; pelampung ke-2 sengaja berada di zona mati sehingga pemain diajari zig-zag lewat petunjuk `hint.tack`. Briefing menyebut tombol Layar/Mesin.
+
+### Kriteria selesai
+- Tes: kurva `sailForce` (zona mati 0, puncak di 90°, simetris kiri-kanan), pergeseran angin deterministik dengan seed, baterai turun/naik dan berhenti di 0/100.
+- Di 360×640, penunjuk angin dan bilah baterai tidak bertabrakan (tambahkan ke `layout-check.mjs`).
+- `bench:quality` tingkat potato: selisih fps < 3% dibanding sebelum 12B.
+
+---
+
+## 12C — Bahaya Nyata: Karang, Gosong, Ombak Bertanda, Muatan
+
+**Tujuan:** ada yang harus *dihindari*, bukan hanya dituju.
+
+### Karang & batu — `src/world/hazards.ts`
+- Jenis: `reef` (karang dangkal, lingkaran r 8–25 m, air berwarna toska terang + buih tepi), `rock` (batu muncul r 3–6 m), `shoal` (gosong pasir, memperlambat 60% tanpa merusak).
+- Gambar: **satu `InstancedMesh`** per jenis (batu = ikosahedron rendah poli dengan noise vertex; karang = cakram datar di bawah permukaan dengan warna di shader laut lewat uniform array maks 24 posisi). Tingkat potato: hanya batu + lingkaran buih, tanpa warna air.
+- Tabrakan: jarak 2D lambung (pakai titik probe ujung haluan dan buritan) ke lingkaran. Tabrak batu: kerusakan `12 × kecepatan/10` + kapal terpental dan berhenti; karang: `4/s` selama di atasnya + kecepatan maks 3 m/s; gosong: hanya lambat.
+- Tanda di radar (titik oranye) dan suar kecil berkedip pada batu besar (penanda yang benar di dunia nyata: pelampung bahaya bergaris hitam-merah, buat dari silinder sederhana).
+- `MissionDef.hazards?: HazardDef[]` (posisi relatif `fwd/right`) + `MissionDef.hazardField?: { seed, count, area }` untuk sebaran acak yang tidak menutupi jalur wajib (validasi di tes: setiap tujuan punya koridor bebas lebar ≥ 30 m).
+
+### Ombak besar bertanda
+`rogue` yang sudah ada diberi **peringatan 6 detik**: garis putih di cakrawala, ikon ⚠ di tepi layar ke arah datangnya, suara gemuruh naik. Pemain yang menghadapkan haluan ≤ 35° (`intoWaveLimit`) dapat **"Tembus ombak!"** (+100 skor). Kena dari samping: kerusakan 25 dan kapal hampir terbalik (sudah ada `beamDamage`; naikkan sesuai `rules.hullDamage`).
+
+### Muatan rapuh (untuk misi antar barang di 12F)
+`cargo: number` 0–100. Setiap `slam > 0.5` mengurangi muatan `slam × 15`. Tampil sebagai ikon peti di HUD hanya saat misi bermuatan.
+
+### Perbaikan tidak lagi gratis
+Normal/Sulit: lambung tidak pulih sendiri. Pemulihan lewat **kotak perbaikan** mengapung (+25, ikon kunci pas) yang ditempatkan di misi, atau jawaban soal kombo (lihat 12D).
+
+### Kriteria selesai
+- Tes tabrakan (titik di dalam/luar lingkaran, kerusakan sebanding kecepatan), koridor bebas, pengurangan muatan.
+- Misi 3 `jalur-suar` diberi ladang karang; misi 5 `sinyal-darurat` diberi batu di sekitar rakit (harus pelan-pelan mendekat).
+- Tingkat potato tetap ≥ 30 fps di `bench:quality` dengan 24 bahaya aktif.
+
+---
+
+## 12D — Alur Soal yang Seru ⭐ (inti permintaan pemilik)
+
+**Tujuan:** menjawab soal terasa seperti bagian petualangan dan berpengaruh di laut. Kartu soal yang membekukan laut tetap ada untuk soal panjang, tapi bukan satu-satunya cara.
+
+### D1. Gerbang Jawaban (mekanik utama)
+Soal muncul sebagai **papan di layar atas** (tidak membekukan laut), lalu di depan kapal muncul **2–3 gerbang pelampung berlabel A/B/C** sekitar 120–180 m di depan, terpisah ±40 m. Pemain **berlayar melewati gerbang** jawaban yang dipilih.
+- Benar: gerbang menyala hijau, kembang api kecil (partikel *spray* yang ada, diwarnai), suara *ding*, **hadiah** (D3).
+- Salah: gerbang merah, ombak kecil menghantam (kerusakan 5 di Normal, 0 di Mudah), **petunjuk** ditampilkan, gerbang yang salah tenggelam dan pemain berputar untuk mencoba lagi gerbang yang tersisa.
+- Gerbang ditempatkan dengan mempertimbangkan angin (12B): jangan menaruh semua gerbang di zona mati.
+- Di Mudah, waktu membaca: gerbang baru muncul setelah pemain menekan **"Siap"** atau 8 detik, mana yang lebih dulu. Papan soal bisa diperbesar (ketuk) untuk siswa yang butuh huruf besar.
+- Soal dengan `pilihan` > 3 atau teks > 140 karakter tetap memakai kartu lama (`quiz-card.ts`).
+- Objektif baru: `{ type: 'gate-quiz'; id: string; distance?: number }`. Logika lewat-gerbang di `mission-runner.ts`: segmen garis posisi kapal frame lalu → sekarang memotong garis gerbang (lebar 18 m). Tes murni.
+
+### D2. Rantai Kombo & "Semangat Kru"
+- Jawaban benar pada percobaan pertama menambah **kombo** (×1 → ×2 → ×3, maks ×5). Salah mengembalikan kombo ke ×1 (tidak menghukum lain).
+- Meter **Semangat Kru** (0–100) naik +20 × kombo per jawaban benar. Penuh → pemain dapat **satu kekuatan** (D3) yang bisa dipakai kapan saja lewat tombol yang muncul.
+- Kombo tampil sebagai angka besar beranimasi singkat di bawah papan soal (CSS transform saja).
+
+### D3. Jawaban benar = kekuatan di laut
+| Kekuatan | Efek | Kaitan materi |
+|---|---|---|
+| **Angin Buritan** | 12 s angin bertiup dari belakang kapal, layar penuh | angin |
+| **Isi Surya** | baterai +40% | energi surya |
+| **Tambal Lambung** | lambung +20 | — |
+| **Mata Elang** | 20 s semua karang/batu dalam 300 m tampak terang & di radar | — |
+| **Penenang Ombak** | ombak besar berikutnya datang dengan tinggi 60% | — |
+Hadiah langsung per soal benar dipilih oleh misi (`reward` di objektif) atau acak dari yang relevan (baterai rendah → Isi Surya lebih mungkin).
+
+### D4. Botol Pesan (soal opsional untuk koleksi)
+Botol mengapung tersebar di misi (2–4 per misi). Mengambil botol membuka soal kartu singkat; benar → **Kartu Pengetahuan** masuk Jurnal (pakai `addJournal`) + koin (12E). Salah → botol hilang, bisa didapat lagi saat ulang misi. Bintang ⭐3 beberapa misi memakai `{ kind: 'collect', n }`.
+
+### D5. Variasi bentuk soal (perluas `Soal`, tetap kompatibel)
+Tambahkan field opsional `bentuk`:
+- `'pilihan'` (bawaan, sekarang),
+- `'benar-salah'` (2 gerbang: BENAR/SALAH — cocok untuk soal kilat),
+- `'angka'` (jawaban angka, papan tombol angka di layar; untuk jarak = kecepatan × waktu, skala peta, jarak petir; field `jawabAngka`, `toleransi`),
+- `'arah'` (pemain mengetuk arah di mawar kompas 8 arah; field `jawabArah: 'U'|'TL'|'T'|'TG'|'S'|'BD'|'B'|'BL'`),
+- `'urutkan'` (3–4 kartu diurutkan dengan ketuk berurutan; misal urutan rantai makanan laut).
+`validateTopic` diperluas sesuai bentuk. Kartu (`quiz-card.ts`) menangani semua bentuk; gerbang (D1) hanya `pilihan` ≤ 3 dan `benar-salah`.
+
+### D6. Soal yang menyesuaikan kemampuan
+`src/edu/adaptive.ts` (murni): pilih soal berikutnya dari **kolam topik** (bukan id tetap) berdasarkan tingkat 1–3:
+- mulai tingkat 1 (Mudah) / 2 (Normal/Sulit),
+- 2 benar berturut di percobaan pertama → naik tingkat; 1 salah → turun tingkat,
+- soal yang pernah salah (`Progress.edu[id].firstTry === false`) diprioritaskan muncul lagi di misi berikutnya (**ulangan berjarak**), maksimal 1 per misi,
+- soal yang sama tidak muncul dua kali dalam satu misi.
+Objektif baru `{ type: 'gate-quiz'; pool: string /* topik */ }` sebagai alternatif `id`.
+
+### D7. "Penjaga Selat" — babak penentu tiap bab
+Di akhir misi 4 dan misi 8: badai menebal, **5 soal kilat beruntun** lewat gerbang. Setiap jawaban salah memanggil satu ombak besar bertanda (12C) yang harus ditembus. Jawaban benar mendorong badai mundur (efek: hujan & kilat berkurang bertahap). Lulus bila kapal selamat sampai soal ke-5. Di Mudah: 3 soal dan ombak 60%.
+
+### D8. Soal lapangan (jawabannya dari dunia game)
+Soal yang hanya bisa dijawab dengan **mengamati**: "Ada berapa mercusuar di sebelah kiri?", "Ke arah mana angin bertiup sekarang?" (dibaca dari penunjuk angin), "Berapa jarak ke pelampung menurut radar?" (bentuk `angka`, dibuat saat itu seperti `thunderQuestion` di `src/edu/thunder.ts`). Sediakan pembuat soal `src/edu/field.ts` untuk: arah angin (8 arah), jarak radar (dibulatkan 50 m), haluan kapal.
+
+### D9. Bank soal diperluas (draf, wajib diperiksa guru)
+Target **≥ 60 soal** kelas 6 di `src/edu/soal/*.json`, setiap soal baru diberi `"perluCekGuru": true` (field diabaikan game, dipakai daftar di `docs/RILIS.md`). Topik baru:
+| Berkas | Mapel | Isi |
+|---|---|---|
+| `angin.json` | IPAS | angin darat & angin laut, penyebab angin, arah angin vs layar |
+| `energi.json` | IPAS | energi surya, perubahan energi (surya → listrik → gerak), energi terbarukan |
+| `cuaca.json` | IPAS | awan kumulonimbus, tanda badai, musim hujan/kemarau di Indonesia |
+| `laut.json` | IPAS | ekosistem terumbu karang, rantai makanan laut, menjaga laut dari sampah |
+| `skala.json` | Matematika | skala peta (1 cm = … m), jarak sebenarnya |
+| `kecepatan.json` | Matematika | kecepatan = jarak ÷ waktu, satuan km/jam ↔ m/detik (bentuk `angka`) |
+| `nusantara.json` | IPS/IPAS | pulau & selat besar, Pinisi (Bugis–Makassar, Warisan Budaya Takbenda UNESCO 2017), jalur rempah |
+Tambah juga 2–3 soal per berkas lama agar kolam adaptif (D6) cukup (min. 3 soal per tingkat per topik yang dipakai misi). Semua fakta harus bisa dirujuk ke buku IPAS Kurikulum Merdeka kelas 6; bila ragu, jangan tulis.
+
+### Mode guru (`?guru=1`) diperluas
+Ringkasan per topik: jumlah benar pertama / total, soal yang paling sering salah, dan tombol **"Salin hasil"** yang memuat kombo tertinggi dan skor. Format tetap teks sederhana (`formatResult`).
+
+### Kriteria selesai
+- Tes: lewat gerbang (memotong/tidak memotong, arah lewat terbalik tetap dihitung), kombo & semangat, adaptif (naik/turun tingkat, ulangan berjarak, tidak ada duplikat), validasi semua bentuk, semua JSON lolos `validateTopic`.
+- Papan soal tidak menutupi joystick/tombol di 4 ukuran `check:layout` (tambahkan status "gate-quiz terbuka").
+- Laut **tidak** membeku untuk gerbang jawaban; tetap membeku untuk kartu.
+
+---
+
+## 12E — Ganjaran: Keping Rempah, Galangan Pinisi-X, Koleksi
+
+### Mata uang
+**Keping Rempah** (ikon cengkih/pala sederhana, SVG inline). Didapat: selesai misi (50/100/150 per bintang), skor ÷ 50, botol pesan (25), kombo ×5 (50). Simpan di `Progress.coins`.
+
+### Galangan (layar menu baru dari menu utama)
+4 bagian × 3 tingkat, harga 150 / 350 / 700:
+| Bagian | Efek per tingkat |
+|---|---|
+| Layar Tenun | gaya layar +6%, zona mati −3° |
+| Lambung Ulin | kerusakan −10% |
+| Baterai Surya | kapasitas +20%, isi +15% |
+| Lampu & Radar | jangkauan radar +100 m, Mata Elang +5 s |
+Peningkatan **tidak wajib** untuk lulus misi mana pun (dites: setiap misi lulus di Normal dengan kapal dasar oleh bot sederhana di `mission-runner.test.ts` bila memungkinkan, minimal secara perhitungan jarak/waktu).
+
+### Kosmetik
+3–5 motif layar (pola geometris terinspirasi tenun/songket, dibuat prosedural di `sails.frag.glsl` dengan uniform `uPattern`, tanpa tekstur baru) dan warna lambung. Dibuka dengan bintang total (mis. 10, 18, 24 bintang).
+
+### Jurnal / Koleksi
+Halaman Jurnal menampilkan Kartu Pengetahuan (D4), biota yang ditemui saat menyelam (paus, ubur-ubur yang sudah ada), dan bintang/rasi yang dikenali (11G). Progres "12/30 kartu".
+
+### Kriteria selesai
+- `sanitizeProgress` menerima `coins`, `upgrades`, `cosmetics`; progres lama tetap terbaca (tes).
+- Harga dan efek dari satu tabel data (`src/game/upgrades.ts`), dites.
+
+---
+
+## 12F — Misi Baru & Penataan Kampanye
+
+Kampanye jadi **3 bab × 4 misi + bonus**, setiap bab diakhiri babak penentu. Misi lama dipertahankan id-nya (progres aman), urutan & isinya diperbarui.
+
+**Bab 1 — Belajar Berlayar** (angin & arah)
+1. `lepas-tambat` — tutorial gas/belok/layar, zig-zag (12B).
+2. `cari-pelampung` — koordinat + gerbang soal `kompas` (pool adaptif).
+3. `jalur-suar` — ladang karang (12C) + botol pesan.
+4. `jarak-petir` — hitung petir + **Penjaga Selat** (D7) topik petir/cuaca.
+
+**Bab 2 — Laut yang Hidup** (ekosistem & keselamatan)
+5. `sinyal-darurat` — rakit di antara batu, pendekatan pelan.
+6. `jejak-paus` — menyelam + soal laut.
+7. **BARU** `antar-rempah` — bawa muatan rapuh (12C) dari pulau A ke B, jalur pendek berkarang vs jalur jauh berombak. Bonus: muatan ≥ 80.
+8. `tembok-air` — ombak bertanda bertubi-tubi + soal kilat benar-salah di sela ombak.
+
+**Bab 3 — Pulang ke Nusantara** (perencanaan & navigasi)
+9. **BARU** `kabut-malam` — kabut tebal, penanda tujuan mati, hanya kompas + penunjuk angin; soal arah (bentuk `arah`).
+10. **BARU** `lomba-pinisi` — lomba waktu melawan **kapal hantu** (rekaman jalur terbaik pemain sendiri, atau jalur bawaan bila belum ada; simpan maks 1 rekaman, sampel 2 Hz, di `localStorage`). Soal kecepatan (bentuk `angka`).
+11. `pulang-sebelum-badai` — perencanaan + **Penjaga Selat** akhir.
+12. `bintang-penunjuk` — bonus malam cerah (11G).
+
+Setiap misi: briefing 2–3 kalimat, 3 tujuan bintang bernama, dan **satu keputusan** yang dicatat di dokumen (kolom "keputusan pemain").
+
+Petunjuk & cerita singkat: tokoh **Nakhoda Daeng** (pemandu, teks saja, tanpa gambar wajah) memberi 1 kalimat pembuka per misi dan reaksi singkat saat kombo tinggi / gagal.
+
+### Kriteria selesai
+- `migrateProgress` memetakan urutan lama → baru tanpa mengunci misi yang sudah terbuka (tes).
+- Setiap misi baru punya tes runner minimal (selesai, gagal karena tujuan utamanya).
+
+---
+
+## 12G — Penyeimbangan, Uji, dan Rilis
+
+1. **Bot uji keseimbangan** (`scripts/balance.mjs`, Node): jalankan `MissionRunner` + model angin + bahaya dengan "pilot sederhana" (arahkan ke tujuan, zig-zag bila zona mati, hindari lingkaran bahaya) untuk tiap misi × tiap tingkat. Laporkan: apakah lulus, waktu vs `par`. Sasaran: Mudah lulus semua dengan ⭐2 mungkin; Normal lulus semua; Sulit ⭐2 butuh pilot yang lebih baik (boleh gagal di bot).
+2. `npm test`, `npm run build`, `npm run check:layout`, `npm run bench:quality` — semua lulus; catat ukuran `dist/index.html` (sasaran ≤ 2.2 MB).
+3. Tangkapan layar HP (390×844, deviceScaleFactor 2) untuk: gerbang jawaban, penunjuk angin, karang, galangan, layar hasil — simpan di `docs/screenshots/fase-12/`.
+4. Perbarui `docs/RILIS.md`: daftar soal `perluCekGuru`, langkah deploy, rollback.
+5. **Jangan deploy ke produksi dan jangan ubah pengaturan Vercel**; pemilik yang memutuskan.
+
+### Uji dengan siswa (diisi pemilik)
+- Apakah siswa paham zig-zag tanpa dijelaskan guru? (catat menit sampai berhasil)
+- Gerbang jawaban: apakah siswa sempat membaca soal sebelum gerbang lewat?
+- Mana yang paling disukai: kombo, kekuatan, koin, lomba?
+- Soal yang membingungkan (id + kata yang tidak dimengerti).
+
+---
+
+## Aturan kerja untuk semua sub-fase
+
+- Satu sub-fase = satu cabang `claude/fase-12x-<topik>` dari `main` terbaru + PR **draf**. Jangan gabungkan beberapa sub-fase dalam satu PR.
+- Logika baru ditaruh di modul **murni** (tanpa DOM/Three) dan dites dengan `node:test`, seperti `mission-runner.ts`, `quiz.ts`, `hull.ts`.
+- Jangan pasang Playwright lagi (sudah terpasang global). Jangan tambah dependensi npm tanpa alasan tertulis di PR.
+- Semua teks UI lewat `src/ui/strings.ts` (id + en).
+- Tingkat `potato` harus tetap jalan; fitur visual berat boleh dimatikan di sana.
+- Sebelum PR: `npm test && npm run build && npm run check:layout` lulus; sebut hasilnya di deskripsi PR.
+- Jangan deploy produksi, jangan ubah pengaturan Vercel, jangan hapus/merge `tahap-1-pondasi`.
+
+---
+
+## Prompt untuk Sonnet (salin satu per sesi, berurutan)
+
+**12A**
+> Baca `docs/FASE-12-TANTANGAN.md` bagian 0, 12A, dan "Aturan kerja". Kerjakan **12A** saja (tingkat kesulitan, skor & tiga bintang bernama, pos pemeriksaan) di repo HanfaEdu/storm-passage. Buat cabang dari `main` terbaru, tulis tes dulu untuk logika murni, pastikan `npm test`, `npm run build`, `npm run check:layout` lulus, lalu buka PR draf dengan ringkasan dan tangkapan layar layar hasil di HP.
+
+**12B**
+> Baca `docs/FASE-12-TANTANGAN.md` bagian 12B dan "Aturan kerja". Pastikan 12A sudah ada di `main`. Kerjakan **12B** (model angin, kurva layar, mode Layar/Mesin, baterai surya, penunjuk angin di kompas, tutorial zig-zag di misi 1). Jaga fps tingkat potato (bandingkan `npm run bench:quality` sebelum/sesudah dan tulis angkanya di PR). PR draf.
+
+**12C**
+> Baca `docs/FASE-12-TANTANGAN.md` bagian 12C. Kerjakan **12C** (karang/batu/gosong dengan InstancedMesh, tabrakan, ombak besar bertanda, muatan rapuh, kotak perbaikan, lambung tidak pulih sendiri di Normal/Sulit). Pasang ke misi 3 dan 5 seperti tertulis. Tes koridor bebas wajib. PR draf.
+
+**12D (dua sesi)**
+> Sesi 1 — Baca `docs/FASE-12-TANTANGAN.md` bagian 12D. Kerjakan **D1, D2, D3, D5, D6** (gerbang jawaban, kombo & semangat kru, kekuatan, bentuk soal baru, soal adaptif). Laut tidak membeku untuk gerbang. Tambah status "gate-quiz terbuka" ke `check:layout`. PR draf.
+>
+> Sesi 2 — Kerjakan **D4, D7, D8, D9** dan perluasan mode guru: botol pesan, Penjaga Selat, soal lapangan, dan bank soal ≥ 60 dengan `"perluCekGuru": true`. Hanya tulis fakta yang sesuai buku IPAS/Matematika Kurikulum Merdeka kelas 6; tandai yang ragu. Daftar semua soal baru di `docs/RILIS.md` bagian 4. PR draf.
+
+**12E**
+> Baca `docs/FASE-12-TANTANGAN.md` bagian 12E. Kerjakan Keping Rempah, Galangan (4 bagian × 3 tingkat dari satu tabel data), kosmetik layar prosedural, dan halaman Jurnal/koleksi. Progres lama harus tetap terbaca (tes). PR draf.
+
+**12F**
+> Baca `docs/FASE-12-TANTANGAN.md` bagian 12F. Tata ulang kampanye jadi 3 bab × 4 misi + bonus, tambah misi `antar-rempah`, `kabut-malam`, `lomba-pinisi` (kapal hantu), Penjaga Selat di misi 4 dan 11, dan teks Nakhoda Daeng. `migrateProgress` tidak boleh mengunci misi yang sudah terbuka. PR draf.
+
+**12G**
+> Baca `docs/FASE-12-TANTANGAN.md` bagian 12G. Buat `scripts/balance.mjs`, jalankan untuk semua misi × tingkat, sesuaikan angka (par, kerusakan, angin) sampai sasaran tercapai, lalu jalankan semua pemeriksaan, ambil tangkapan layar, dan perbarui `docs/RILIS.md`. Jangan deploy. PR draf dengan tabel hasil bot.
