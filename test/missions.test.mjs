@@ -53,7 +53,7 @@ test('Goals are placed relative to the starting pose', () => {
   assert.equal(view.total, 3)
 })
 
-test('Reaching goals in order completes the mission with stars for time and hull', () => {
+test('Reaching goals in order completes the mission with three named goals', () => {
   const run = new MissionRunner(missions[0], origin)
   const all = []
   for (const m of run.markers) all.push(...run.update(1, boat({ x: m.x, z: m.z })))
@@ -61,22 +61,64 @@ test('Reaching goals in order completes the mission with stars for time and hull
   const end = all.at(-1)
   assert.equal(end.type, 'mission-complete')
   assert.equal(end.stars, 3)
+  assert.deepEqual(end.goals, [true, true, true])
+  assert.ok(end.score >= 1000, 'the score is part of the result')
   assert.equal(run.done, true)
   assert.deepEqual(run.update(1, boat()), [], 'a finished mission stays finished')
 })
 
-test('Stars: slow loses the time star, a worn hull loses the hull star', () => {
+test('Stars: slow loses the time goal, a worn hull loses the mission goal (hull 70)', () => {
   const finish = (seconds, hull) => {
     const run = new MissionRunner(missions[0], origin)
     run.elapsed = seconds
     let end
     for (const m of run.markers) for (const e of run.update(0.1, boat({ x: m.x, z: m.z, hull }))) if (e.type === 'mission-complete') end = e
-    return end.stars
+    return end
   }
-  assert.equal(finish(0, 100), 3)
-  assert.equal(finish(500, 100), 2)
-  assert.equal(finish(0, 50), 2)
-  assert.equal(finish(500, 50), 1)
+  assert.equal(finish(0, 100).stars, 3)
+  assert.equal(finish(500, 100).stars, 2)
+  assert.deepEqual(finish(500, 100).goals, [true, false, true])
+  assert.equal(finish(0, 69).stars, 2)
+  assert.deepEqual(finish(0, 69).goals, [true, true, false])
+  assert.equal(finish(500, 69).stars, 1)
+  assert.equal(finish(0, 70).stars, 3, 'exactly 70 is enough')
+})
+
+test('The star goals and the score count the quiz answers the caller reports', () => {
+  const def = missionById('jarak-petir')
+  assert.equal(def.bonus.kind, 'quiz-first-try')
+  const finish = (firstTry, combo, difficulty = 'mudah') => {
+    const run = new MissionRunner(
+      { ...def, objectives: [{ type: 'reach', kind: 'buoy', at: { fwd: 10, right: 0 }, radius: 18 }] },
+      origin,
+      { quizStats: () => ({ firstTry, combo }), difficulty },
+    )
+    run.elapsed = 1000
+    return run.update(0.1, boat({ x: 0, z: -10, hull: 100 })).find((e) => e.type === 'mission-complete')
+  }
+  assert.deepEqual(finish(def.bonus.min, 2).goals, [true, false, true])
+  assert.deepEqual(finish(def.bonus.min - 1, 0).goals, [true, false, false])
+  const low = finish(def.bonus.min, 0)
+  const high = finish(def.bonus.min, 3)
+  assert.equal(high.score - low.score, 150, 'each combo step is 50 points')
+  assert.ok(finish(def.bonus.min, 0, 'sulit').score > low.score)
+})
+
+test('No-assist goal: asking for navigation help loses it', () => {
+  const def = { ...missionById('cari-pelampung'), objectives: [{ type: 'coordinate', kind: 'buoy', at: { north: 50, east: 0 }, radius: 28 }] }
+  const play = (ask) => {
+    const run = new MissionRunner(def, origin)
+    if (ask) {
+      assert.equal(run.action, 'assist')
+      run.act()
+      assert.equal(run.assistUsed, true)
+    } else assert.equal(run.assistUsed, false)
+    run.elapsed = 1
+    return run.update(0.1, boat({ x: 0, z: -50 })).find((e) => e.type === 'mission-complete')
+  }
+  assert.equal(def.bonus.kind, 'no-assist')
+  assert.deepEqual(play(false).goals, [true, true, true])
+  assert.deepEqual(play(true).goals, [true, true, false])
 })
 
 test('The timer and a broken hull fail the mission with a reason', () => {
@@ -539,4 +581,137 @@ test('Bintang Penunjuk completes after the south point and three star questions'
   }
   assert.deepEqual(asked, ['bintang-1', 'bintang-2', 'bintang-3'])
   assert.ok(end, 'the mission ends')
+})
+
+// ---- 12A: checkpoints ----
+
+const at = (m, over = {}) => boat({ x: m.x, z: m.z, ...over })
+const onlyType = (events, type) => events.filter((e) => e.type === type)
+
+test('Checkpoint: finishing a reach, rescue or coordinate goal saves where to start again', () => {
+  const def = missionById('sinyal-darurat') // beacon, raft, raft, quiz
+  const run = new MissionRunner(def, origin)
+  assert.equal(run.checkpoint, null)
+  run.update(5, boat({ speed: 5 }))
+  const beacon = run.markers[0]
+  const events = run.update(1, at(beacon, { heading: 0.4, hull: 88, speed: 5 }))
+  assert.deepEqual(onlyType(events, 'checkpoint').map((e) => e.index), [1])
+  const cp = run.checkpoint
+  assert.equal(cp.index, 1, 'resume at the next goal')
+  assert.equal(cp.x, beacon.x)
+  assert.equal(cp.z, beacon.z)
+  assert.equal(cp.heading, 0.4)
+  assert.equal(cp.hull, 88)
+  assert.equal(Math.round(cp.elapsed), 6)
+  // A rescue is a checkpoint too, once the hold is complete.
+  const raft = run.markers[1]
+  for (let i = 0; i < 40; i++) run.update(0.1, at(raft, { speed: 1 }))
+  assert.equal(run.checkpoint.index, 2)
+})
+
+test('Checkpoint: questions and the last goal do not make one', () => {
+  const run = new MissionRunner(missions[0], origin) // three buoys
+  const events = []
+  for (const m of run.markers) events.push(...run.update(1, at(m)))
+  assert.equal(onlyType(events, 'checkpoint').length, 2, 'buoys 1 and 2; the last one ends the mission')
+  assert.equal(run.checkpoint.index, 2)
+
+  const seeker = new MissionRunner(missionById('cari-pelampung'), origin) // coordinate, quiz, coordinate, ...
+  seeker.update(0.1, boat({ x: 60, z: -220 })) // the first coordinate (north 220, east 60)
+  assert.equal(seeker.checkpoint.index, 1)
+  const before = seeker.checkpoint
+  seeker.update(0.1, boat({ x: 60, z: -220 }))
+  seeker.quizDone()
+  seeker.update(0.1, boat({ x: 60, z: -220 }))
+  assert.equal(seeker.checkpoint, before, 'answering a question keeps the same checkpoint')
+})
+
+test('Checkpoint: Sulit allows one, the first; zero turns them off', () => {
+  const play = (options) => {
+    const run = new MissionRunner(missions[0], origin, options)
+    for (const m of run.markers.slice(0, 2)) run.update(1, at(m, { hull: 90 }))
+    return run
+  }
+  const one = play({ maxCheckpoints: 1 })
+  assert.equal(one.checkpoint.index, 1, 'the first stays')
+  const none = play({ maxCheckpoints: 0 })
+  assert.equal(none.checkpoint, null)
+  assert.equal(play({}).checkpoint.index, 2, 'unlimited by default: the latest')
+})
+
+test('Checkpoint: starting again resumes at that goal, with the clock, hull and score cost', () => {
+  const def = missionById('sinyal-darurat')
+  const first = new MissionRunner(def, origin)
+  first.update(30, boat({ speed: 5 }))
+  first.update(1, at(first.markers[0], { speed: 5, hull: 80 }))
+  const cp = first.checkpoint
+  const second = new MissionRunner(def, origin, { resume: cp })
+  assert.equal(second.current.index, 1)
+  assert.equal(second.elapsed, cp.elapsed)
+  assert.deepEqual(second.markers.map((m) => [m.done, m.current]), [[true, false], [false, true], [false, false]])
+  const events = []
+  events.push(...second.update(0.1, boat({ x: 5000, z: 5000 })))
+  for (let i = 0; i < 40; i++) events.push(...second.update(0.1, at(second.markers[1], { speed: 1 })))
+  for (let i = 0; i < 40; i++) events.push(...second.update(0.1, at(second.markers[2], { speed: 1 })))
+  const quiz = events.find((e) => e.type === 'quiz')
+  assert.equal(quiz.id, 'keselamatan-1')
+  second.quizDone()
+  const end = second.update(0.1, at(second.markers[2], { hull: 100 })).find((e) => e.type === 'mission-complete')
+  assert.ok(end, 'finishes without replaying the beacon')
+  assert.equal(end.score, Math.round(1000 + Math.max(0, def.par - end.time) * 5 + 100 * 3) - 200)
+})
+
+test('Checkpoint: the time star is still possible after resuming', () => {
+  const def = missions[0]
+  const first = new MissionRunner(def, origin)
+  first.update(10, boat())
+  first.update(1, at(first.markers[0]))
+  const second = new MissionRunner(def, origin, { resume: first.checkpoint })
+  const end = []
+  for (const m of second.markers.slice(1)) end.push(...second.update(1, at(m)))
+  assert.deepEqual(end.at(-1).goals, [true, true, true])
+})
+
+test('Checkpoint: the plan deadline and the earlier help request survive the restart', () => {
+  const def = missionById('pulang-sebelum-badai')
+  const run = new MissionRunner(def, origin)
+  const feed = (events) => events.forEach((e) => e.type === 'quiz' && run.quizDone())
+  for (let i = 0; i < 6; i++) feed(run.update(0.1, boat()))
+  run.update(0.1, at(run.markers[0])) // the light
+  const cp = run.checkpoint
+  assert.equal(cp.index, 2)
+  assert.ok(cp.deadline > cp.elapsed)
+  const again = new MissionRunner(def, origin, { resume: cp })
+  assert.ok(Math.abs(again.remaining - (cp.deadline - cp.elapsed)) < 1e-9)
+  assert.equal(again.update(0.1, boat({ x: 9999, z: 9999 })).filter((e) => e.type === 'quiz').length, 0, 'no questions asked twice')
+})
+
+test('Checkpoint: scripted steps already played are not replayed', () => {
+  const def = {
+    ...missions[0],
+    objectives: [
+      { type: 'reach', kind: 'buoy', at: { fwd: 100, right: 0 }, radius: 18 },
+      { type: 'reach', kind: 'buoy', at: { fwd: 200, right: 0 }, radius: 18 },
+    ],
+    script: [
+      { at: 1, action: { do: 'hint', key: 'hint.throttle' } },
+      { at: 50, action: { do: 'hint', key: 'hint.turn' } },
+    ],
+  }
+  const run = new MissionRunner(def, origin)
+  const events = run.update(10, boat())
+  assert.deepEqual(onlyType(events, 'hint').map((e) => e.key), ['hint.throttle'])
+  run.update(1, at(run.markers[0]))
+  const resumed = new MissionRunner(def, origin, { resume: run.checkpoint })
+  assert.deepEqual(onlyType(resumed.update(1, boat()), 'hint'), [])
+  assert.deepEqual(onlyType(resumed.update(60, boat()), 'hint').map((e) => e.key), ['hint.turn'])
+})
+
+test('A failed mission still reports the checkpoint it can restart from', () => {
+  const def = missionById('sinyal-darurat')
+  const run = new MissionRunner(def, origin)
+  run.update(1, at(run.markers[0], { hull: 90 }))
+  const end = run.update(1, boat({ hull: 0 })).at(-1)
+  assert.equal(end.type, 'mission-failed')
+  assert.equal(run.checkpoint.index, 1)
 })

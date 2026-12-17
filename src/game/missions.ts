@@ -1,6 +1,8 @@
 // The numbered missions: eight of the campaign and the bonus star mission. Most goals are relative to where the boat is when
 // the mission starts: `fwd` metres along the starting heading, `right` to starboard.
 // Coordinate goals use the compass instead: `north` and `east` metres from the start.
+import type { BonusDef } from './scoring.ts'
+
 export interface Point {
   fwd: number
   right: number
@@ -45,6 +47,8 @@ export interface MissionDef {
   id: string
   number: number
   par: number // seconds for the time star
+  /** The mission's own goal, the third star (see `scoring.ts`). */
+  bonus: BonusDef
   timer?: number // fail when exceeded
   /** Natural swells and sea life: true/false forced for the mission. */
   encounters: boolean
@@ -84,6 +88,7 @@ export const missions: MissionDef[] = [
     id: 'lepas-tambat',
     number: 1,
     par: 120,
+    bonus: { kind: 'hull', min: 70 },
     encounters: false,
     objectives: [buoy(120, 0), buoy(220, 80), buoy(320, -40)],
     script: [
@@ -97,6 +102,7 @@ export const missions: MissionDef[] = [
     id: 'cari-pelampung',
     number: 2,
     par: 240,
+    bonus: { kind: 'no-assist' },
     encounters: false,
     objectives: [
       coordinate(220, 60),
@@ -113,6 +119,7 @@ export const missions: MissionDef[] = [
     id: 'jalur-suar',
     number: 3,
     par: 210,
+    bonus: { kind: 'hull', min: 70 },
     timer: 300,
     encounters: false,
     objectives: [
@@ -131,6 +138,7 @@ export const missions: MissionDef[] = [
     id: 'jarak-petir',
     number: 4,
     par: 240,
+    bonus: { kind: 'quiz-first-try', min: 3 },
     encounters: false,
     // Delays of 3, 2 and 5 seconds: 1029, 686 and 1715 m.
     objectives: [
@@ -146,6 +154,7 @@ export const missions: MissionDef[] = [
     id: 'sinyal-darurat',
     number: 5,
     par: 300,
+    bonus: { kind: 'hull', min: 70 },
     encounters: false,
     objectives: [
       { type: 'reach', kind: 'beacon', at: { fwd: 600, right: 250 }, radius: 40 },
@@ -160,6 +169,7 @@ export const missions: MissionDef[] = [
     id: 'jejak-paus',
     number: 6,
     par: 300,
+    bonus: { kind: 'quiz-first-try', min: 3 },
     encounters: true,
     needs: 'dive',
     objectives: [{ type: 'dive-find' }, quiz('paus-1'), quiz('paus-2'), quiz('paus-3')],
@@ -170,6 +180,7 @@ export const missions: MissionDef[] = [
     id: 'tembok-air',
     number: 7,
     par: 150,
+    bonus: { kind: 'hull', min: 70 },
     encounters: true,
     objectives: [{ type: 'heading-into', chances: 2 }, { type: 'survive', seconds: 150 }],
     script: [
@@ -182,6 +193,7 @@ export const missions: MissionDef[] = [
     id: 'pulang-sebelum-badai',
     number: 8,
     par: 55,
+    bonus: { kind: 'quiz-first-try', min: 2 },
     encounters: false,
     stormier: 0.6,
     // 600 m at 12 m/s is 50 s; with a 10 s margin the storm arrives after 60 s.
@@ -198,6 +210,7 @@ export const missions: MissionDef[] = [
     id: 'bintang-penunjuk',
     number: 9,
     par: 240,
+    bonus: { kind: 'no-assist' },
     encounters: false,
     calm: true,
     objectives: [{ type: 'star-south', distance: 450, radius: 60 }, quiz('bintang-1'), quiz('bintang-2'), quiz('bintang-3')],

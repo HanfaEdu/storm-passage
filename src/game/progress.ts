@@ -3,6 +3,10 @@
 export interface Best {
   stars: number
   time: number
+  /** Best score over all runs (12A). Missing in saves from before scores existed. */
+  score?: number
+  /** The three named goals of the run that set the stars: finished, on time, the mission's own. */
+  goals?: [boolean, boolean, boolean]
 }
 
 /** What a student did on one question. */
@@ -35,8 +39,13 @@ export function sanitizeProgress(raw: unknown): Progress {
   if (o.best && typeof o.best === 'object') {
     for (const [id, value] of Object.entries(o.best as Record<string, unknown>)) {
       const v = value as Record<string, unknown> | null
-      if (v && typeof v.stars === 'number' && typeof v.time === 'number' && Number.isFinite(v.time))
-        out.best[id] = { stars: Math.min(3, Math.max(0, Math.floor(v.stars))), time: Math.max(0, v.time) }
+      if (v && typeof v.stars === 'number' && typeof v.time === 'number' && Number.isFinite(v.time)) {
+        const best: Best = { stars: Math.min(3, Math.max(0, Math.floor(v.stars))), time: Math.max(0, v.time) }
+        if (typeof v.score === 'number' && Number.isFinite(v.score) && v.score >= 0) best.score = Math.round(v.score)
+        if (Array.isArray(v.goals) && v.goals.length === 3 && v.goals.every((g) => typeof g === 'boolean'))
+          best.goals = [v.goals[0], v.goals[1], v.goals[2]]
+        out.best[id] = best
+      }
     }
   }
   if (o.edu && typeof o.edu === 'object') {
@@ -69,18 +78,38 @@ export function hasProgress(p: Progress) {
 /**
  * Record a finished mission (`number` is its 1-based place in the list).
  * Keeps the better star count; among equal stars, the faster time. A completed
- * mission unlocks the next one. Returns a new object.
+ * mission unlocks the next one. The best score is kept on its own: a run that
+ * is worse for stars can still be the best for score. Returns a new object.
  */
-export function recordResult(p: Progress, id: string, number: number, stars: number, time: number): Progress {
+export function recordResult(
+  p: Progress,
+  id: string,
+  number: number,
+  stars: number,
+  time: number,
+  extra?: { score: number; goals: [boolean, boolean, boolean] },
+): Progress {
   const old = p.best[id]
   const better = !old || stars > old.stars || (stars === old.stars && time < old.time)
+  const base: Best | undefined = better ? { stars, time, ...(extra ? { goals: extra.goals } : {}) } : old
+  const score = extra ? Math.max(old?.score ?? 0, Math.round(extra.score)) : old?.score
+  const entry = base && score !== undefined ? { ...base, score } : base
   return {
     unlocked: Math.max(p.unlocked, number + 1),
-    best: better ? { ...p.best, [id]: { stars, time } } : p.best,
+    best: entry ? { ...p.best, [id]: entry } : p.best,
     journal: p.journal,
     distance: p.distance,
     edu: p.edu,
   }
+}
+
+/** The best score of a mission, 0 when none is saved. */
+export const bestScore = (p: Progress, id: string) => p.best[id]?.score ?? 0
+
+/** True when `score` beats an earlier score. A first score has nothing to beat, so it is not a "record". */
+export function isNewRecord(p: Progress, id: string, score: number) {
+  const old = bestScore(p, id)
+  return old > 0 && score > old
 }
 
 /** Add metres sailed in free roam. */

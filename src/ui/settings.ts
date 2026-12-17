@@ -1,5 +1,6 @@
 import type { Setting } from '../game/quality.ts'
 import { boatDesigns } from '../boat/design.ts'
+import { difficulties } from '../game/difficulty.ts'
 import type { Lang, Settings, SettingsStore } from '../game/settings.ts'
 import { cameraModes } from '../simulation/cameras.ts'
 import { el, setModal, trapFocus } from './layout.ts'
@@ -123,6 +124,7 @@ export class SettingsPanel {
         this.switchRow('invert', 'invertY'),
         this.switchRow('shake', 'shake'),
       ]),
+      this.group('settings.difficulty', [this.difficultyChoice()]),
       this.group('settings.gameplay', [
         this.switchRow('lightning', 'lightning', 'lightning-switch', 'L'),
         this.switchRow('encounters', 'encounters', 'encounters', 'E', 'encounters.detail'),
@@ -290,6 +292,26 @@ export class SettingsPanel {
         () => this.store.value.boat,
         (value) => this.store.set({ boat: value }),
       ),
+    )
+    return wrap
+  }
+
+  private difficultyChoice() {
+    const wrap = el('div', 'row block')
+    const detail = el('small', undefined)
+    detail.id = 'difficulty-detail'
+    const show = () => (detail.textContent = t(`difficulty.${this.store.value.difficulty}.detail` as StringKey))
+    show()
+    this.sync.push(show)
+    wrap.append(
+      this.segmented(
+        'difficulty',
+        'settings.difficulty',
+        difficulties.map((value) => ({ value, label: t(`difficulty.${value}` as StringKey) })),
+        () => this.store.value.difficulty,
+        (value) => this.store.set({ difficulty: value }),
+      ),
+      detail,
     )
     return wrap
   }

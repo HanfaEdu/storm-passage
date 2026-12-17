@@ -3,6 +3,8 @@
 import { countAccepted, thunderDelay, thunderQuestion } from '../edu/thunder.ts'
 import type { Soal } from '../edu/quiz.ts'
 import type { MissionDef, Offset } from './missions.ts'
+import { defaultDifficulty, type Difficulty } from './difficulty.ts'
+import { evaluateGoals, scoreFor, starsFrom, type Goals, type RunStats } from './scoring.ts'
 
 export interface Origin {
   x: number
@@ -29,11 +31,45 @@ export interface BoatState {
   whaleDistance?: number | null
 }
 
+/**
+ * Where a run can start again: saved each time a reach, rescue or coordinate goal is
+ * done. `index` is the goal to carry on with; the clock, hull and deadline are kept.
+ */
+export interface Checkpoint {
+  index: number
+  elapsed: number
+  x: number
+  z: number
+  heading: number
+  hull: number
+  deadline: number | null
+  assistUsed: boolean
+  /** How many checkpoints this mission has saved so far (for the per-level limit). */
+  saved: number
+}
+
+/** A restart never begins with a hull worse than this, so a run is not lost before it begins. */
+export const resumeHullFloor = 50
+export const hullAfterRestart = (checkpoint: Checkpoint) => Math.max(checkpoint.hull, resumeHullFloor)
+
+/** What the runner needs from outside to judge the stars and the score. */
+export interface RunnerOptions {
+  /** Start again from this checkpoint instead of from the beginning. */
+  resume?: Checkpoint
+  /** How many checkpoints the mission may save (default: no limit; 0 turns them off). */
+  maxCheckpoints?: number
+  /** Questions answered right first time, and the longest streak of them. */
+  quizStats?: () => { firstTry: number; combo: number }
+  difficulty?: Difficulty
+}
+
 export type FailReason = 'time' | 'hull' | 'wave'
 
 export type RunnerEvent =
   | { type: 'objective-done'; index: number }
-  | { type: 'mission-complete'; stars: number; time: number; hull: number }
+  /** A restart point was saved; `index` is the goal it resumes at. */
+  | { type: 'checkpoint'; index: number }
+  | { type: 'mission-complete'; stars: number; goals: Goals; score: number; time: number; hull: number }
   | { type: 'mission-failed'; reason: FailReason; time: number }
   | { type: 'rogue'; from: number; eta: number } // `from` is absolute here
   | { type: 'hint'; key: string }
@@ -127,12 +163,16 @@ export class MissionRunner {
   private lastHeading = 0
   private quizAnswered = false
   private planDone = false
+  private assistEver = false
+  private saved: Checkpoint | null = null
   private readonly goals: Resolved[]
   private readonly origin: Origin
+  private readonly options: RunnerOptions
 
-  constructor(def: MissionDef, origin: Origin) {
+  constructor(def: MissionDef, origin: Origin, options: RunnerOptions = {}) {
     this.def = def
     this.origin = origin
+    this.options = options
     this.lastHeading = origin.heading
     const sin = Math.sin(origin.heading),
       cos = Math.cos(origin.heading)
@@ -173,11 +213,32 @@ export class MissionRunner {
   }
 
   private begin() {
-    // The first goal is entered now, so a press before the first frame is not lost.
-    if (this.goals.length > 0) {
-      this.entered = 0
-      this.enter(this.goals[0], this.queue)
+    const cp = this.options.resume
+    if (cp) {
+      // Carry on from the saved point: the clock, the deadline and what was already played.
+      this.index = Math.min(this.goals.length, Math.max(0, cp.index))
+      this.elapsed = cp.elapsed
+      this.deadline = cp.deadline
+      this.assistEver = cp.assistUsed
+      this.saved = cp
+      this.lastHeading = cp.heading
+      while (this.scripted < this.def.script.length && this.def.script[this.scripted].at <= this.elapsed) this.scripted++
     }
+    // The first goal is entered now, so a press before the first frame is not lost.
+    if (this.index < this.goals.length) {
+      this.entered = this.index
+      this.enter(this.goals[this.index], this.queue)
+    }
+  }
+
+  /** The latest restart point, or null before the first one. */
+  get checkpoint(): Checkpoint | null {
+    return this.saved
+  }
+
+  /** True once navigation help has been asked for in this run. */
+  get assistUsed() {
+    return this.assistEver
   }
 
   /** Where the boat started, for scripted events. */
@@ -221,7 +282,7 @@ export class MissionRunner {
     const action = this.action
     if (!g || !action) return
     const th = this.thunder
-    if (action === 'assist') this.assisted = true
+    if (action === 'assist') this.assisted = this.assistEver = true
     else if (action === 'call' && g.def.type === 'count-thunder') {
       th.phase = 'flash'
       th.strikeAt = this.elapsed
@@ -379,6 +440,7 @@ export class MissionRunner {
       if (met) {
         events.push({ type: 'objective-done', index: this.index })
         this.index++
+        this.save(g, s, events)
         this.hold = 0
         this.lastD = null
         // The next goal starts at once, so its question or button is ready this frame.
@@ -392,10 +454,42 @@ export class MissionRunner {
     if (this.index >= this.goals.length) {
       this.done = true
       const time = this.elapsed
-      const stars = 1 + Number(time <= this.def.par) + Number(s.hull >= 60)
-      events.push({ type: 'mission-complete', stars, time, hull: s.hull })
+      const quiz = this.options.quizStats?.() ?? { firstTry: 0, combo: 0 }
+      const stats: RunStats = {
+        time,
+        hull: s.hull,
+        firstTry: quiz.firstTry,
+        combo: quiz.combo,
+        engineUsed: false, // 12B
+        assistUsed: this.assistEver,
+        collected: 0, // 12C
+      }
+      const goals = evaluateGoals(this.def, stats)
+      const score = scoreFor(this.def, stats, this.options.difficulty ?? defaultDifficulty, { fromCheckpoint: !!this.options.resume })
+      events.push({ type: 'mission-complete', stars: starsFrom(goals), goals, score, time, hull: s.hull })
     }
     return events
+  }
+
+  /** Save a restart point after a goal of a kind that has a place; nothing after the last goal. */
+  private save(done: Resolved, s: BoatState, events: RunnerEvent[]) {
+    const kind = done.def.type
+    if (kind !== 'reach' && kind !== 'rescue' && kind !== 'coordinate') return
+    if (this.index >= this.goals.length) return
+    const count = this.saved?.saved ?? 0
+    if (count >= (this.options.maxCheckpoints ?? Infinity)) return
+    this.saved = {
+      index: this.index,
+      elapsed: this.elapsed,
+      x: s.x,
+      z: s.z,
+      heading: s.heading,
+      hull: s.hull,
+      deadline: this.deadline,
+      assistUsed: this.assistEver,
+      saved: count + 1,
+    }
+    events.push({ type: 'checkpoint', index: this.index })
   }
 
   /** Called once as each goal becomes the current one. */

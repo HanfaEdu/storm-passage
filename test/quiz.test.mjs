@@ -198,3 +198,16 @@ test('the soft "wrong" cue is quieter than the fail cue', () => {
   assert.ok(peak('wrong') < peak('fail'))
   assert.ok(Math.max(...cues.wrong.map((n) => n.at + n.length)) < 0.6)
 })
+
+test('firstTryFlags: one flag per finished question, in the order they were finished', () => {
+  const session = new QuizSession(all, seeded(5))
+  assert.deepEqual(session.firstTryFlags(), [])
+  for (const id of ['kompas-1', 'kompas-2', 'kompas-3']) {
+    const asked = session.ask(id)
+    if (id === 'kompas-2') session.answer((asked.correct + 1) % asked.choices.length)
+    session.answer(asked.correct)
+  }
+  assert.deepEqual(session.firstTryFlags(), [true, false, true])
+  session.reset()
+  assert.deepEqual(session.firstTryFlags(), [])
+})

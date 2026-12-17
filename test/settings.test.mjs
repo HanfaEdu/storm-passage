@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Flow } from '../src/game/flow.ts'
-import { addJournal, emptyProgress, hasProgress, loadProgress, recordResult } from '../src/game/progress.ts'
+import { addJournal, bestScore, emptyProgress, hasProgress, isNewRecord, loadProgress, migrateProgress, recordResult } from '../src/game/progress.ts'
 import { SettingsStore, defaults, loadSettings, sanitize, settingsKey } from '../src/game/settings.ts'
 
 function memory(seed = {}) {
@@ -124,4 +124,52 @@ test('link overrides apply for the visit but are not saved; a choice replaces th
   store.set({ quality: 'medium' })
   assert.equal(store.value.quality, 'medium')
   assert.equal(JSON.parse(m.data[settingsKey]).quality, 'medium')
+})
+
+test('progress: the best score is kept on its own, and old saves still read', () => {
+  const old = { unlocked: 3, best: { m1: { stars: 2, time: 90 } }, journal: [], distance: 0, edu: {} }
+  const loaded = loadProgress(() => JSON.stringify(old))
+  assert.deepEqual(loaded.best.m1, { stars: 2, time: 90 })
+  assert.equal(bestScore(loaded, 'm1'), 0)
+  assert.equal(isNewRecord(loaded, 'm1', 1500), false, 'nothing to beat yet: no "record" banner')
+
+  let p = recordResult(loaded, 'm1', 1, 3, 120, { score: 1500, goals: [true, true, true] })
+  assert.equal(p.best.m1.stars, 3)
+  assert.equal(bestScore(p, 'm1'), 1500)
+  assert.deepEqual(p.best.m1.goals, [true, true, true])
+  assert.equal(isNewRecord(p, 'm1', 1600), true)
+  assert.equal(isNewRecord(p, 'm1', 1500), false)
+
+  // A worse run for stars still counts for the score, and the stars are kept.
+  p = recordResult(p, 'm1', 1, 1, 400, { score: 1700, goals: [true, false, false] })
+  assert.equal(p.best.m1.stars, 3)
+  assert.equal(p.best.m1.score, 1700)
+  assert.deepEqual(p.best.m1.goals, [true, true, true])
+  // A lower score never replaces the best.
+  p = recordResult(p, 'm1', 1, 3, 100, { score: 900, goals: [true, true, true] })
+  assert.equal(p.best.m1.score, 1700)
+  assert.equal(p.best.m1.time, 100)
+})
+
+test('progress: bad score and goal data is dropped when loading', () => {
+  const raw = {
+    unlocked: 2,
+    best: {
+      a: { stars: 3, time: 10, score: 1234.6, goals: [true, true, true] },
+      b: { stars: 2, time: 10, score: -50, goals: [true, 'x'] },
+      c: { stars: 1, time: 10, score: 'high' },
+    },
+  }
+  const p = loadProgress(() => JSON.stringify(raw))
+  assert.equal(p.best.a.score, 1235)
+  assert.deepEqual(p.best.a.goals, [true, true, true])
+  assert.equal(p.best.b.score, undefined)
+  assert.equal(p.best.b.goals, undefined)
+  assert.equal(p.best.c.score, undefined)
+})
+
+test('progress: the score and goals survive the campaign migration', () => {
+  const p = loadProgress(() => JSON.stringify({ unlocked: 2, best: { 'lepas-tambat': { stars: 3, time: 50, score: 1400, goals: [true, true, true] } } }))
+  const m = migrateProgress(p, [{ id: 'lepas-tambat', unlocks: 2 }, { id: 'cari-pelampung', unlocks: 3 }])
+  assert.equal(m.best['lepas-tambat'].score, 1400)
 })

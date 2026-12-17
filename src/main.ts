@@ -25,7 +25,9 @@ import { Flow } from './game/flow.ts'
 import { detectDevice, isSetting, lighterLevel, resolveQuality, skipFrame } from './game/quality.ts'
 import { Hull, damageLevel } from './game/hull.ts'
 import { MissionWorld } from './world/objects.ts'
-import { MissionRunner, type RunnerEvent } from './game/mission-runner.ts'
+import { hullAfterRestart, MissionRunner, type Checkpoint, type Origin, type RunnerEvent } from './game/mission-runner.ts'
+import { rulesFor, type Difficulty, type DifficultyRules } from './game/difficulty.ts'
+import { longestStreak, type BonusDef } from './game/scoring.ts'
 import { isPlayable, missionById, missions as missionList, nextMission, unlockAfter, type MissionDef } from './game/missions.ts'
 import {
   addDistance,
@@ -35,6 +37,8 @@ import {
   migrateProgress,
   recordQuiz,
   recordResult,
+  isNewRecord,
+  bestScore,
   saveProgress,
 } from './game/progress.ts'
 import { browserStore } from './game/settings.ts'
@@ -141,11 +145,34 @@ async function launch() {
   const focusButton = document.getElementById('focus-button')!
   let focusHeld = false
   // The running mission, or null in free roam and at the menu.
-  let session: { def: MissionDef; runner: MissionRunner } | null = null
+  let session: { def: MissionDef; runner: MissionRunner; rules: DifficultyRules; level: Difficulty } | null = null
+  // The last restart point of the mission that was played: kept after a failure so the result screen can offer it.
+  let lastCheckpoint: { id: string; origin: Origin; cp: Checkpoint } | null = null
+  let resumeNext = false
   let sinceHud = 1
   let restartPending = false
   let freeMeters = 0
   let demoCards: MissionCard[] | null = null
+  /** The three named goals of a mission in the player's language. */
+  const goalNames = (m: MissionDef) => [
+    t('goal.finished'),
+    t('goal.time', { par: minutes(m.par) }),
+    bonusName(m.bonus),
+  ]
+  const bonusName = (b: BonusDef) => {
+    switch (b.kind) {
+      case 'hull':
+        return t('bonus.hull', { min: b.min })
+      case 'quiz-first-try':
+        return t('bonus.quiz-first-try', { min: b.min })
+      case 'collect':
+        return t('bonus.collect', { n: b.n })
+      case 'no-engine':
+        return t('bonus.no-engine')
+      case 'no-assist':
+        return t('bonus.no-assist')
+    }
+  }
   const cards = (): MissionCard[] =>
     demoCards ??
     missionList.map((m) => ({
@@ -156,6 +183,9 @@ async function launch() {
       story: t(`m${m.number}.story` as StringKey),
       objectives: Array.from({ length: m.goals }, (_, i) => t(`m${m.number}.g${i + 1}` as StringKey)),
       stars: progress.best[m.id]?.stars ?? 0,
+      goalNames: goalNames(m),
+      bestGoals: progress.best[m.id]?.goals,
+      bestScore: bestScore(progress, m.id),
       locked: m.number > progress.unlocked || !isPlayable(m),
       soon: !isPlayable(m),
     }))
@@ -312,11 +342,30 @@ async function launch() {
     stormOver = false
     const def = flow.mode === 'mission' && flow.missionId ? missionById(flow.missionId) : undefined
     if (!def) return
+    // Starting again from a checkpoint keeps the answers already given and the goals already reached.
+    const resume = resumeNext && lastCheckpoint?.id === def.id ? lastCheckpoint : null
+    resumeNext = false
+    if (!resume) lastCheckpoint = null
+    const level = store.value.difficulty
+    const rules = rulesFor(level)
     hull.reset()
-    quizSession.reset()
+    if (resume) {
+      hull.restore(hullAfterRestart(resume.cp))
+      vessel.placeAt(resume.cp.x, resume.cp.z, resume.cp.heading)
+    } else quizSession.reset()
     session = {
       def,
-      runner: new MissionRunner(def, { x: vessel.position.x, z: vessel.position.z, heading: vessel.heading }),
+      rules,
+      level,
+      runner: new MissionRunner(def, resume?.origin ?? { x: vessel.position.x, z: vessel.position.z, heading: vessel.heading }, {
+        resume: resume?.cp,
+        maxCheckpoints: rules.checkpoints ? rules.maxCheckpoints : 0,
+        difficulty: level,
+        quizStats: () => {
+          const flags = quizSession.firstTryFlags()
+          return { firstTry: flags.filter(Boolean).length, combo: longestStreak(flags) }
+        },
+      }),
     }
     storm.tempo = 1 + (def.stormier ?? 0)
     missionWorld.setup(session.runner.markers, session.runner.start)
@@ -339,7 +388,7 @@ async function launch() {
     t(`obj.${kind}` as StringKey, { n, total })
   async function finish(event: RunnerEvent) {
     if (!session || (event.type !== 'mission-complete' && event.type !== 'mission-failed')) return
-    const { def } = session
+    const { def, level } = session
     const won = event.type === 'mission-complete'
     const view: ResultView = {
       success: won,
@@ -349,9 +398,20 @@ async function launch() {
       hull: `${Math.round(hull.value)}%`,
       stars: won ? event.stars : 0,
       hasNext: won && nextMission(def.id) !== undefined,
+      level: t(`difficulty.${level}` as StringKey),
+      canResume: !won && lastCheckpoint?.id === def.id,
+    }
+    if (won) {
+      const names = goalNames(def)
+      view.goals = event.goals.map((done, i) => ({ label: names[i], done }))
+      view.score = event.score
+      view.record = isNewRecord(progress, def.id, event.score)
     }
     sound.cue(won ? 'complete' : 'fail')
-    if (won) save(recordResult(progress, def.id, unlockAfter(def.id) - 1, event.stars, event.time))
+    if (won)
+      save(recordResult(progress, def.id, unlockAfter(def.id) - 1, event.stars, event.time, { score: event.score, goals: event.goals }))
+    // A finished mission has nothing to start again from.
+    if (won) lastCheckpoint = null
     // The last storm of the campaign is over: the sky clears behind the result screen.
     if (won && def.id === 'pulang-sebelum-badai') stormOver = true
     // A mission with questions ends with the summary card, then the result screen.
@@ -375,6 +435,22 @@ async function launch() {
       // Questions and counts give their own feedback.
       if (!['quiz', 'plan', 'count-thunder', 'dive-find'].includes(kind))
         toast.push({ id: 'objective', kind: 'ok', text: t('obj.done', { label: labelFor(kind, n, total) }), duration: 2400 })
+    } else if (event.type === 'checkpoint') {
+      const cp = session.runner.checkpoint
+      if (cp) lastCheckpoint = { id: session.def.id, origin: session.runner.start, cp }
+      // The same toast as "reached", with the news that a restart point was saved.
+      const goal = session.def.objectives[event.index - 1]
+      if (goal) {
+        const kind = 'kind' in goal ? goal.kind : goal.type
+        let n = 0,
+          total = 0
+        session.def.objectives.forEach((o, i) => {
+          if (('kind' in o ? o.kind : o.type) !== kind) return
+          total++
+          if (i < event.index) n++
+        })
+        toast.push({ id: 'objective', kind: 'ok', text: t('obj.saved', { label: labelFor(kind, n, total) }), duration: 2600 })
+      }
     } else if (event.type === 'quiz') {
       if (event.question) quizSession.add(event.question)
       const runner = session.runner
@@ -410,6 +486,12 @@ async function launch() {
         restartPending = true
         flow.restart()
       },
+      restartFromCheckpoint: () => {
+        resumeNext = true
+        restartPending = true
+        flow.restart()
+      },
+      setDifficulty: (level) => store.set({ difficulty: level }),
       resume: () => flow.resume(),
       toMenu: () => flow.toMenu(),
       nextMission: () => {
@@ -424,6 +506,7 @@ async function launch() {
       missions: cards(),
       journal: progress.journal.map((key) => t(`journal.${key}` as StringKey)),
       distance: progress.distance,
+      difficulty: store.value.difficulty,
       teacher: teacherList(),
     }),
   )
@@ -640,6 +723,7 @@ async function launch() {
       camera: camera.camera,
       radar: store.value.radar,
       blind: session?.runner.blind ?? false,
+      goalArrow: session?.rules.showGoalArrow ?? true,
       action: session?.runner.action ?? null,
       dive: {
         visible: flow.playing && diveAllowed(),
@@ -678,12 +762,16 @@ async function launch() {
     if (session) {
       const crest = events.enabled && wave.amplitude > 40
       const d = wave.offsetAt(vessel.position.x, vessel.position.z)
-      hull.update(dt, {
-        slam: vessel.slam,
-        roll: vessel.roll,
-        speed: vessel.speed,
-        crest: crest && Math.abs(d) < 60,
-      })
+      hull.update(
+        dt,
+        {
+          slam: vessel.slam,
+          roll: vessel.roll,
+          speed: vessel.speed,
+          crest: crest && Math.abs(d) < 60,
+        },
+        session.rules,
+      )
       const found = session.runner.update(dt, {
         x: vessel.position.x,
         z: vessel.position.z,

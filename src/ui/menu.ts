@@ -1,6 +1,7 @@
+import { difficulties, type Difficulty } from '../game/difficulty.ts'
 import type { Flow } from '../game/flow.ts'
 import { el, setModal, trapFocus } from './layout.ts'
-import { t } from './strings.ts'
+import { t, type StringKey } from './strings.ts'
 
 /** What the mission list and briefing need to know about one mission. */
 export interface MissionCard {
@@ -11,6 +12,11 @@ export interface MissionCard {
   story: string
   objectives: string[]
   stars: number // best result, 0–3
+  /** The three named goals (finished, on time, the mission's own), already in words. */
+  goalNames?: string[]
+  /** Which of them the best run met; absent for saves from before goals were kept. */
+  bestGoals?: boolean[]
+  bestScore?: number
   locked: boolean
   /** Locked because the feature it needs is not built yet. */
   soon?: boolean
@@ -24,12 +30,24 @@ export interface ResultView {
   hull?: string
   stars: number
   hasNext: boolean
+  /** The three named goals with a tick for each one met (12A). */
+  goals?: { label: string; done: boolean }[]
+  score?: number
+  /** True when the score beat an earlier one. */
+  record?: boolean
+  /** A failed run that has a checkpoint to start again from. */
+  canResume?: boolean
+  /** The level the mission was sailed on, in words. */
+  level?: string
 }
 
 export interface MenuActions {
   startFree(): void
   startMission(id: string): void
   restart(): void
+  /** Start the failed mission again from its last checkpoint. */
+  restartFromCheckpoint(): void
+  setDifficulty(level: Difficulty): void
   resume(): void
   toMenu(): void
   nextMission(): void
@@ -57,11 +75,29 @@ export interface MenuData {
   /** Localized journal lines and distance sailed in free roam, in metres. */
   journal: string[]
   distance: number
+  difficulty?: Difficulty
   /** Empty unless teacher mode is on. */
   teacher: TeacherTopic[]
 }
 
 const star = (on: boolean) => (on ? '★' : '☆')
+
+const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** A list of the three named goals; `done` is undefined when it is not known yet. */
+function goalList(names: string[], done?: boolean[]) {
+  const ul = el('ul', 'goals')
+  names.forEach((name, i) => {
+    const known = done !== undefined
+    const li = el('li', known && done![i] ? 'done' : undefined)
+    const mark = el('span', 'mark', known ? star(done![i]) : star(false))
+    mark.setAttribute('aria-hidden', 'true')
+    li.append(mark, el('span', undefined, name))
+    if (known) li.setAttribute('aria-label', `${name}: ${t(done![i] ? 'goal.done' : 'goal.todo')}`)
+    ul.append(li)
+  })
+  return ul
+}
 
 /**
  * Main menu, mission list, briefing, result and pause menu. One container;
@@ -72,6 +108,7 @@ const star = (on: boolean) => (on ? '★' : '☆')
 export class Menu {
   private readonly root = document.getElementById('menu')!
   private result?: ResultView
+  private counting = 0
 
   constructor(
     private readonly flow: Flow,
@@ -86,6 +123,57 @@ export class Menu {
   showResult(result: ResultView) {
     this.result = result
     this.render()
+  }
+
+  /** Run the score up from zero; the final number is already in the text for anyone who cannot wait. */
+  private countUp(node: HTMLElement, to: number) {
+    cancelAnimationFrame(this.counting)
+    if (reducedMotion() || to <= 0) return
+    const start = performance.now() + 700 // after the first star lands
+    const run = (now: number) => {
+      if (!node.isConnected) return
+      const k = Math.min(1, Math.max(0, (now - start) / 900))
+      node.textContent = String(Math.round(to * (1 - Math.pow(1 - k, 3))))
+      if (k < 1) this.counting = requestAnimationFrame(run)
+    }
+    node.textContent = '0'
+    this.counting = requestAnimationFrame(run)
+  }
+
+  /** The level chooser on the briefing; changes in place so the focus stays where it is. */
+  private levelChoice(current: Difficulty) {
+    const wrap = el('div', 'level')
+    wrap.append(el('h3', undefined, t('settings.difficulty')))
+    const group = el('div', 'segmented')
+    group.id = 'briefing-difficulty'
+    group.setAttribute('role', 'radiogroup')
+    group.setAttribute('aria-label', t('settings.difficulty'))
+    const detail = el('small', undefined, t(`difficulty.${current}.detail` as StringKey))
+    detail.id = 'briefing-difficulty-detail'
+    const buttons = difficulties.map((value) => {
+      const b = el('button', undefined, t(`difficulty.${value}` as StringKey))
+      b.type = 'button'
+      b.dataset.value = value
+      b.setAttribute('role', 'radio')
+      const mark = (on: boolean) => {
+        b.setAttribute('aria-checked', String(on))
+        b.tabIndex = on ? 0 : -1
+      }
+      mark(value === current)
+      b.addEventListener('click', () => {
+        this.act.setDifficulty(value)
+        for (const other of buttons) {
+          const on = other.dataset.value === value
+          other.setAttribute('aria-checked', String(on))
+          other.tabIndex = on ? 0 : -1
+        }
+        detail.textContent = t(`difficulty.${value}.detail` as StringKey)
+      })
+      return b
+    })
+    group.append(...buttons)
+    wrap.append(group, detail)
+    return wrap
   }
 
   private teacherList(topics: TeacherTopic[]) {
@@ -139,7 +227,7 @@ export class Menu {
     }
     const title = (text: string, small = false) => add(el(small ? 'h2' : 'h1', small ? 'sub' : 'title', text))
 
-    const { hasProgress, missions, journal, distance, teacher } = this.data()
+    const { hasProgress, missions, journal, distance, teacher, difficulty } = this.data()
     if (screen === 'menu') {
       title(t('game.name'))
       add(el('p', 'tagline', t('game.subtitle')))
@@ -197,6 +285,12 @@ export class Menu {
       add(el('h3', undefined, t('briefing.objectives')))
       const ul = add(el('ul', 'objectives'))
       for (const o of m?.objectives ?? []) ul.append(el('li', undefined, o))
+      if (m?.goalNames?.length === 3) {
+        add(el('h3', undefined, t('briefing.stars')))
+        add(goalList(m.goalNames, m.bestGoals))
+        if (m.bestScore) add(el('p', 'best', t('briefing.best', { score: m.bestScore })))
+      }
+      if (difficulty) add(this.levelChoice(difficulty))
       const list = add(el('div', 'buttons'))
       list.append(
         button(t('briefing.sail'), () => this.act.startMission(this.flow.missionId!), { primary: true, id: 'briefing-sail' }),
@@ -215,15 +309,37 @@ export class Menu {
       }
       stat(t('result.time'), r.time)
       if (r.hull) stat(t('result.hull'), r.hull)
+      if (r.success && r.score !== undefined) {
+        const d = el('div')
+        const value = el('dd', undefined, String(r.score))
+        value.id = 'result-score'
+        d.append(el('dt', undefined, t('result.score')), value)
+        stats.append(d)
+        this.countUp(value, r.score)
+      }
+      if (r.level) stat(t('result.level'), r.level)
       if (r.success) {
-        const s = el('p', 'stars big', [0, 1, 2].map((i) => star(i < r.stars)).join(''))
+        const s = el('p', 'stars big')
         s.setAttribute('aria-label', t('missions.stars', { n: r.stars }))
+        for (let i = 0; i < 3; i++) {
+          const on = i < r.stars
+          const one = el('span', 'star' + (on ? ' on' : ''), star(on))
+          one.style.setProperty('--i', String(i))
+          one.setAttribute('aria-hidden', 'true')
+          s.append(one)
+        }
         add(s)
+        if (r.goals?.length === 3) add(goalList(r.goals.map((g) => g.label), r.goals.map((g) => g.done)))
+        if (r.record) add(el('p', 'record', t('result.record')))
       }
       const list = add(el('div', 'buttons'))
       if (r.success && r.hasNext) list.append(button(t('result.next'), () => this.act.nextMission(), { primary: true, id: 'result-next' }))
+      if (!r.success && r.canResume) list.append(button(t('result.resume'), () => this.act.restartFromCheckpoint(), { primary: true, id: 'result-resume' }))
       list.append(
-        button(t('result.retry'), () => this.act.restart(), { primary: !(r.success && r.hasNext), id: 'result-retry' }),
+        button(t(r.success ? 'result.retry' : 'result.restart'), () => this.act.restart(), {
+          primary: !(r.success && r.hasNext) && !(!r.success && r.canResume),
+          id: 'result-retry',
+        }),
         button(t('result.menu'), () => this.act.toMenu(), { id: 'result-menu' }),
       )
     } else if (screen === 'paused') {

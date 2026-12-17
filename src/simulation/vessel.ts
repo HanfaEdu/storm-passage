@@ -83,6 +83,16 @@ export class Vessel {
     this.position.addScaledVector(this.course, dt)
   }
 
+  /** Put the boat at a spot on the water, pointing a given way, and let go of the helm (checkpoint restart). */
+  placeAt(x: number, z: number, heading: number) {
+    this.position.x = x
+    this.position.z = z
+    this.heading = heading
+    this.yawRate = 0
+    this.rudder = 0
+    this.drift = 0
+  }
+
   /** Hand the throttle back to the steady cruise, e.g. when a menu opens. */
   cruise() {
     this.autoCruise = true

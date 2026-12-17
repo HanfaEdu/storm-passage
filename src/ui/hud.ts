@@ -28,6 +28,8 @@ export interface HudState {
   radar: boolean
   /** The star mission: compass and radar go dark until the player asks for help. */
   blind: boolean
+  /** False on the hard level: no goal arrow on the card or in the world, only the compass and the radar. */
+  goalArrow?: boolean
   /** The mission button: ask for help, call a strike, start or stop counting. */
   action: RunnerAction | null
   /** The Dive / Surface button and the depth gauge. */
@@ -207,7 +209,7 @@ export class Hud {
         this.cardText.textContent = text
         this.cardExtra.textContent = extra
       })
-      const arrow = rel === null ? '' : arrows[Math.round(rel / (Math.PI / 4) + 8) % 8]
+      const arrow = rel === null || s.goalArrow === false ? '' : arrows[Math.round(rel / (Math.PI / 4) + 8) % 8]
       this.set('arrow', arrow, () => (this.cardArrow.textContent = arrow))
     }
     this.placeMarker(s)
@@ -225,7 +227,7 @@ export class Hud {
 
   private placeMarker(s: HudState) {
     const goal = s.goal
-    if (!goal || goal.distance === null || s.dive.depth !== null) {
+    if (!goal || goal.distance === null || s.dive.depth !== null || s.goalArrow === false) {
       this.marker.hidden = true
       return
     }

@@ -60,8 +60,17 @@ const demoMissions = [1, 2, 3].map((n) => ({
   story: 'Badai datang dari barat. Kapal harus melewati beberapa pelampung sebelum gelombang berikutnya menghantam.',
   objectives: ['Capai pelampung pertama', 'Capai pelampung kedua', 'Capai pelampung ketiga'],
   stars: n - 1,
+  // Long, worst-case wording for the three named goals (12A).
+  goalNames: ['Selesaikan misi', 'Tepat waktu (maks. 2:00)', 'Jawab benar pada percobaan pertama: 3 soal'],
+  bestGoals: n === 2 ? [true, true, false] : undefined,
+  bestScore: n === 2 ? 1234 : 0,
   locked: n === 3,
 }))
+const demoGoals = [
+  { label: 'Selesaikan misi', done: true },
+  { label: 'Tepat waktu (maks. 2:00)', done: true },
+  { label: 'Jawab benar pada percobaan pertama: 3 soal', done: false },
+]
 
 async function measure(page) {
   return page.evaluate((selectors) => {
@@ -280,20 +289,27 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await check(page, 'mission list', 'missions')
   await page.click('[data-mission="m1"]')
   await check(page, 'briefing', 'briefing')
-  await page.evaluate(() => {
+  await page.evaluate((goals) => {
     const { flow, menu } = window.stormPassage
     flow.start('mission')
     flow.finish()
-    menu.showResult({ success: true, title: 'Misi 1', time: '01:42', hull: '84%', stars: 2, hasNext: true })
-  })
+    menu.showResult({ success: true, title: 'Misi 1', time: '01:42', hull: '84%', stars: 2, hasNext: true, goals, score: 2345, record: true, level: 'Normal' })
+  }, demoGoals)
   await check(page, 'result (success)', 'result')
   await page.evaluate(() => {
     const { flow, menu } = window.stormPassage
     flow.restart()
     flow.finish()
-    menu.showResult({ success: false, title: 'Misi 1', reason: 'Kapal rusak berat.', time: '00:51', stars: 0, hasNext: false })
+    menu.showResult({ success: false, title: 'Misi 1', reason: 'Kapal rusak berat.', time: '00:51', stars: 0, hasNext: false, canResume: true, level: 'Sulit' })
   })
   await check(page, 'result (failed)')
+  await page.evaluate(() => {
+    const { flow, menu } = window.stormPassage
+    flow.restart()
+    flow.finish()
+    menu.showResult({ success: false, title: 'Misi 1', reason: 'Waktu habis.', time: '05:00', stars: 0, hasNext: false })
+  })
+  await check(page, 'result (failed, no checkpoint)')
   await page.evaluate(() => window.stormPassage.flow.toMenu())
 
   // ── D. Saved settings survive a reload ──

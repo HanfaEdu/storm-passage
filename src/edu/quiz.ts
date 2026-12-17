@@ -170,6 +170,11 @@ export class QuizSession {
     }
   }
 
+  /** One flag per finished question, in the order they were finished: true when right on the first try. */
+  firstTryFlags(): boolean[] {
+    return [...this.results.values()].map((r) => r.firstTry)
+  }
+
   /** Forget this session's results (a new run of the mission). */
   reset() {
     this.results.clear()
