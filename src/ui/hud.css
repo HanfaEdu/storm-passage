@@ -1322,14 +1322,40 @@ canvas.idle {
 #hud.touch {
   --rail-right: calc(max(56px, 36px + var(--safe-r)) + 8px);
 }
-/* A narrow portrait screen has no room beside the three buttons: the column starts under them. */
+/* A narrow portrait screen: the column sits on the top row, right of the three buttons, tight
+   against the corner. The round radar (and the dive button) hang under it, tight against the
+   right edge; the zoom slider starts much lower, so they never meet. */
 @media (max-width: 600px) and (orientation: portrait) {
   #hud {
-    --col-top: calc(var(--top-bar) + 8px);
+    --edge-right: calc(var(--safe-r) + 6px);
+    /* 12px margin + three 44px buttons + two 8px gaps = 160px, then 8px of air and the edge. */
+    --card-w: min(264px, calc(100vw - var(--safe-l) - var(--safe-r) - 174px));
+    --col-top: calc(var(--safe-t) + var(--gap));
+    --col-max: 196px;
   }
-  /* The column starts lower here, so the top row's right corner is free. */
+  #top-col {
+    right: var(--edge-right);
+    width: var(--card-w);
+  }
+  #radar,
+  #dive-button {
+    right: var(--edge-right);
+  }
+  /* Toasts leave the column: they sit left of the radar, under the column, above the camera buttons. */
+  #toasts {
+    position: fixed;
+    top: calc(var(--col-top) + var(--col-max) + 8px);
+    left: calc(var(--safe-l) + var(--gap));
+    right: calc(var(--edge-right) + var(--radar) + 8px);
+    width: auto;
+    max-height: calc(100dvh - var(--col-top) - var(--col-max) - 8px - 216px);
+    overflow: hidden;
+  }
+  /* The top row's right corner is taken: the FPS readout goes under the buttons. */
   #zone-tr {
-    right: var(--rail-right);
+    top: calc(var(--top-bar) + 6px);
+    right: auto;
+    left: calc(var(--safe-l) + var(--gap));
   }
 }
 /* A short landscape screen: toasts go back to the top centre between the buttons and the column,
