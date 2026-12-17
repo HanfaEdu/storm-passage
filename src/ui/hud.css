@@ -1568,8 +1568,12 @@ canvas.idle {
 /* Wide screens have room beside the joystick for the horn and look buttons. */
 @media (min-width: 601px) {
   #hud.touch #zone-bl {
-    left: calc(max(clamp(24px, 5.8vw, 62px), calc(var(--safe-l) + 10px)) + clamp(94px, 25vmin, 112px) + 14px);
+    --bl-left: calc(max(clamp(24px, 5.8vw, 62px), calc(var(--safe-l) + 10px)) + clamp(94px, 25vmin, 112px) + 14px);
+    left: var(--bl-left);
     bottom: calc(max(18px, calc(4.5dvh + var(--safe-b))) + 12px);
+    /* Under water there are five round buttons: they wrap to a second row before reaching the depth gauge. */
+    flex-wrap: wrap;
+    max-width: calc(50vw - 60px - var(--bl-left));
   }
 }
 
