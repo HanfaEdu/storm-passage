@@ -1,0 +1,105 @@
+{
+  "topik": "kecepatan",
+  "mapel": "Matematika",
+  "kelas": 6,
+  "soal": [
+    {
+      "id": "kecepatan-1",
+      "tingkat": 1,
+      "tanya": "Rumus untuk mencari kecepatan adalah ...",
+      "pilihan": [
+        "jarak ÷ waktu",
+        "jarak × waktu",
+        "waktu ÷ jarak"
+      ],
+      "benar": 0,
+      "petunjuk": "Kecepatan = berapa jauh per satuan waktu.",
+      "pembahasan": "Kecepatan = jarak ÷ waktu.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "kecepatan-2",
+      "tingkat": 1,
+      "bentuk": "angka",
+      "tanya": "Kapal bergerak 12 m setiap detik selama 10 detik. Berapa meter jarak yang ditempuh?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 120,
+      "toleransi": 0,
+      "satuan": "m",
+      "petunjuk": "Jarak = kecepatan × waktu.",
+      "pembahasan": "12 m/detik × 10 detik = 120 m.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "kecepatan-3",
+      "tingkat": 2,
+      "bentuk": "angka",
+      "tanya": "Kapal menempuh 60 km dalam 3 jam. Berapa km/jam kecepatannya?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 20,
+      "toleransi": 0,
+      "satuan": "km/jam",
+      "petunjuk": "Bagi jarak dengan waktu.",
+      "pembahasan": "60 km ÷ 3 jam = 20 km/jam.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "kecepatan-4",
+      "tingkat": 2,
+      "bentuk": "angka",
+      "tanya": "Kapal berlayar 15 km/jam selama 4 jam. Berapa km jarak yang ditempuh?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 60,
+      "toleransi": 0,
+      "satuan": "km",
+      "petunjuk": "Kalikan kecepatan dan waktu.",
+      "pembahasan": "15 × 4 = 60 km.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "kecepatan-5",
+      "tingkat": 3,
+      "bentuk": "angka",
+      "tanya": "Jarak pelabuhan 90 km. Kapal berlayar 30 km/jam. Berapa jam waktu yang dibutuhkan?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 3,
+      "toleransi": 0,
+      "satuan": "jam",
+      "petunjuk": "Waktu = jarak ÷ kecepatan.",
+      "pembahasan": "90 km ÷ 30 km/jam = 3 jam.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "kecepatan-6",
+      "tingkat": 3,
+      "bentuk": "angka",
+      "tanya": "Berapa m/detik kecepatan 36 km/jam? (1 km = 1.000 m, 1 jam = 3.600 detik)",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 10,
+      "toleransi": 0,
+      "satuan": "m/detik",
+      "petunjuk": "36 km = 36.000 m. 1 jam = 3.600 detik.",
+      "pembahasan": "36.000 m ÷ 3.600 detik = 10 m/detik.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "kecepatan-7",
+      "tingkat": 3,
+      "bentuk": "angka",
+      "tanya": "Berapa km/jam kecepatan 5 m/detik? (1 jam = 3.600 detik)",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 18,
+      "toleransi": 0,
+      "satuan": "km/jam",
+      "petunjuk": "5 m/detik × 3.600 detik = jarak dalam 1 jam.",
+      "pembahasan": "5 × 3.600 = 18.000 m = 18 km dalam 1 jam, jadi 18 km/jam.",
+      "perluCekGuru": true
+    }
+  ]
+}

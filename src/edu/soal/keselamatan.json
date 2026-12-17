@@ -15,6 +15,48 @@
       "petunjuk": "Pikirkan benda yang membuat badan tetap terapung di air.",
       "pembahasan": "Jaket pelampung membuat tubuh tetap terapung dan kepala tetap di atas air, jadi orang yang jatuh bisa bertahan sampai ditolong.",
       "tingkat": 1
+    },
+    {
+      "id": "keselamatan-2",
+      "tingkat": 1,
+      "tanya": "Sebelum berlayar, setiap orang di kapal sebaiknya ...",
+      "pilihan": [
+        "memakai jaket pelampung",
+        "makan banyak",
+        "tidur"
+      ],
+      "benar": 0,
+      "petunjuk": "Alat keselamatan paling dasar di kapal.",
+      "pembahasan": "Jaket pelampung membuat orang tetap mengapung bila jatuh ke laut.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "keselamatan-3",
+      "tingkat": 2,
+      "tanya": "Cuaca memburuk dan ombak membesar. Tindakan nakhoda yang paling tepat adalah ...",
+      "pilihan": [
+        "mengurangi kecepatan dan mencari tempat berlindung",
+        "menambah kecepatan penuh menembus ombak",
+        "mematikan semua lampu"
+      ],
+      "benar": 0,
+      "petunjuk": "Utamakan keselamatan.",
+      "pembahasan": "Mengurangi kecepatan dan berlindung mengurangi risiko kapal rusak atau terbalik.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "keselamatan-4",
+      "tingkat": 2,
+      "tanya": "Peluit atau bunyi sirene kapal berguna untuk ...",
+      "pilihan": [
+        "memberi tanda atau meminta pertolongan",
+        "mengatur arah angin",
+        "mengusir ikan"
+      ],
+      "benar": 0,
+      "petunjuk": "Sinyal harus terdengar dari jauh.",
+      "pembahasan": "Bunyi keras membantu memberi isyarat bahaya atau meminta bantuan.",
+      "perluCekGuru": true
     }
   ]
 }

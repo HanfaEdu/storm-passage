@@ -1,0 +1,105 @@
+{
+  "topik": "cuaca",
+  "mapel": "IPAS",
+  "kelas": 6,
+  "soal": [
+    {
+      "id": "cuaca-1",
+      "tingkat": 1,
+      "tanya": "Awan gelap besar yang menjulang tinggi dan membawa hujan lebat dengan petir disebut awan ...",
+      "pilihan": [
+        "kumulonimbus",
+        "sirus",
+        "stratus tipis"
+      ],
+      "benar": 0,
+      "petunjuk": "Namanya berakhiran \"nimbus\" (pembawa hujan).",
+      "pembahasan": "Awan kumulonimbus tumbuh menjulang dan sering menyebabkan hujan lebat, petir, dan angin kencang.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "cuaca-2",
+      "tingkat": 1,
+      "tanya": "Tanda badai akan datang adalah ...",
+      "pilihan": [
+        "langit gelap dan angin makin kencang",
+        "langit biru dan tenang",
+        "bintang tampak jelas"
+      ],
+      "benar": 0,
+      "petunjuk": "Lihat langit di kejauhan.",
+      "pembahasan": "Awan gelap yang menebal dan angin yang menguat adalah tanda cuaca buruk mendekat.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "cuaca-3",
+      "tingkat": 1,
+      "tanya": "Indonesia berada di daerah tropis, sehingga hanya memiliki dua musim, yaitu ...",
+      "pilihan": [
+        "hujan dan kemarau",
+        "panas dan dingin",
+        "salju dan semi"
+      ],
+      "benar": 0,
+      "petunjuk": "Dua musim itu berbeda dalam hal curah hujan.",
+      "pembahasan": "Indonesia memiliki musim hujan dan musim kemarau.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "cuaca-4",
+      "tingkat": 2,
+      "tanya": "Kilat terlihat lebih dulu daripada guntur terdengar karena ...",
+      "pilihan": [
+        "cahaya lebih cepat daripada bunyi",
+        "guntur lebih dulu terjadi",
+        "mata lebih peka daripada telinga"
+      ],
+      "benar": 0,
+      "petunjuk": "Bandingkan kecepatan cahaya dan bunyi.",
+      "pembahasan": "Cahaya merambat jauh lebih cepat daripada bunyi, jadi kilat tampak sebelum guntur terdengar.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "cuaca-5",
+      "tingkat": 2,
+      "tanya": "Kapal sebaiknya menjauhi awan kumulonimbus karena di bawahnya sering terjadi ...",
+      "pilihan": [
+        "hujan lebat, angin kencang, dan petir",
+        "laut yang tenang",
+        "cuaca yang cerah"
+      ],
+      "benar": 0,
+      "petunjuk": "Ingat badai di misi sebelumnya.",
+      "pembahasan": "Di bawah awan kumulonimbus cuaca bisa memburuk dengan cepat dan berbahaya bagi kapal.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "cuaca-6",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Hujan terjadi ketika uap air berubah menjadi titik-titik air di awan, lalu jatuh ke bumi.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Ingat daur air: air menguap, mengembun, lalu jatuh.",
+      "pembahasan": "Uap air mengembun menjadi titik air di awan; ketika titik air cukup berat, ia jatuh sebagai hujan.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "cuaca-7",
+      "tingkat": 3,
+      "tanya": "Peralihan dari musim kemarau ke musim hujan (atau sebaliknya) disebut ...",
+      "pilihan": [
+        "pancaroba",
+        "muson",
+        "gerhana"
+      ],
+      "benar": 0,
+      "petunjuk": "Cuacanya sering berubah-ubah.",
+      "pembahasan": "Masa peralihan antarmusim disebut pancaroba; cuaca sering berubah dan angin bisa kencang.",
+      "perluCekGuru": true
+    }
+  ]
+}

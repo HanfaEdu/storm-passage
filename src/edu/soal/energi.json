@@ -1,0 +1,106 @@
+{
+  "topik": "energi",
+  "mapel": "IPAS",
+  "kelas": 6,
+  "soal": [
+    {
+      "id": "energi-1",
+      "tingkat": 1,
+      "tanya": "Panel surya mengubah energi cahaya matahari menjadi energi ...",
+      "pilihan": [
+        "listrik",
+        "bunyi",
+        "dingin"
+      ],
+      "benar": 0,
+      "petunjuk": "Energi ini yang mengisi baterai kapal.",
+      "pembahasan": "Panel surya mengubah cahaya matahari menjadi energi listrik.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "energi-2",
+      "tingkat": 1,
+      "tanya": "Yang termasuk sumber energi terbarukan adalah ...",
+      "pilihan": [
+        "batu bara",
+        "cahaya matahari",
+        "minyak bumi"
+      ],
+      "benar": 1,
+      "petunjuk": "Terbarukan: tidak habis dipakai.",
+      "pembahasan": "Cahaya matahari terus ada setiap hari, sedangkan batu bara dan minyak bumi bisa habis.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "energi-3",
+      "tingkat": 1,
+      "tanya": "Layar kapal memanfaatkan energi ...",
+      "pilihan": [
+        "angin",
+        "petir",
+        "bunyi"
+      ],
+      "benar": 0,
+      "petunjuk": "Layar bergerak karena didorong sesuatu di udara.",
+      "pembahasan": "Layar memanfaatkan energi angin untuk menggerakkan kapal.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "energi-4",
+      "tingkat": 2,
+      "bentuk": "urutkan",
+      "tanya": "Urutkan perubahan energi pada kapal bertenaga surya.",
+      "pilihan": [
+        "Panel surya menerima cahaya matahari",
+        "Listrik mengisi baterai",
+        "Motor listrik memutar baling-baling"
+      ],
+      "benar": 0,
+      "petunjuk": "Mulai dari sumber energinya.",
+      "pembahasan": "Cahaya matahari → listrik → disimpan di baterai → motor listrik menghasilkan gerak.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "energi-5",
+      "tingkat": 2,
+      "tanya": "Malam hari kapal tenaga surya masih bisa memakai listrik karena ...",
+      "pilihan": [
+        "baterai menyimpan listrik",
+        "matahari tetap bersinar",
+        "panel surya menyimpan cahaya"
+      ],
+      "benar": 0,
+      "petunjuk": "Listrik harus disimpan agar bisa dipakai nanti.",
+      "pembahasan": "Listrik yang dibuat siang hari disimpan dalam baterai dan dipakai ketika gelap.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "energi-6",
+      "tingkat": 3,
+      "bentuk": "benar-salah",
+      "tanya": "Energi tidak hilang begitu saja, tetapi berubah menjadi bentuk energi lain.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Pikirkan energi cahaya yang berubah jadi listrik, lalu jadi gerak.",
+      "pembahasan": "Energi berubah dari satu bentuk ke bentuk lain, misalnya cahaya → listrik → gerak.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "energi-7",
+      "tingkat": 2,
+      "tanya": "Kapal berjalan mendung selama dua hari. Baterai surya akan ...",
+      "pilihan": [
+        "lebih lambat terisi",
+        "terisi lebih cepat",
+        "tidak terpengaruh"
+      ],
+      "benar": 0,
+      "petunjuk": "Panel surya membutuhkan cahaya.",
+      "pembahasan": "Cahaya matahari yang kurang membuat panel surya menghasilkan lebih sedikit listrik.",
+      "perluCekGuru": true
+    }
+  ]
+}

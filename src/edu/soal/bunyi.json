@@ -1,0 +1,105 @@
+{
+  "topik": "bunyi",
+  "mapel": "IPAS",
+  "kelas": 6,
+  "soal": [
+    {
+      "id": "bunyi-1",
+      "tingkat": 1,
+      "tanya": "Gema terjadi karena bunyi ...",
+      "pilihan": [
+        "dipantulkan",
+        "menghilang",
+        "diserap seluruhnya"
+      ],
+      "benar": 0,
+      "petunjuk": "Bunyi kembali ke telingamu.",
+      "pembahasan": "Bunyi yang memantul pada benda yang keras terdengar lagi sebagai gema.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "bunyi-2",
+      "tingkat": 1,
+      "tanya": "Kapal memakai sonar untuk mengukur ...",
+      "pilihan": [
+        "kedalaman laut",
+        "kecepatan angin",
+        "suhu udara"
+      ],
+      "benar": 0,
+      "petunjuk": "Sonar mengirim bunyi ke dasar.",
+      "pembahasan": "Sonar mengirim bunyi dan mengukur waktu pantulannya untuk menentukan kedalaman.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "bunyi-3",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Bunyi merambat lebih cepat di dalam air laut daripada di udara.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Bunyi lebih cepat pada zat yang lebih rapat.",
+      "pembahasan": "Bunyi merambat sekitar 1.500 m/detik di air laut, jauh lebih cepat daripada di udara.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "bunyi-4",
+      "tingkat": 3,
+      "bentuk": "angka",
+      "tanya": "Bunyi sonar kembali setelah 1 detik. Bunyi merambat 1.500 m/detik. Berapa m kedalaman laut?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 750,
+      "toleransi": 0,
+      "satuan": "m",
+      "petunjuk": "Bunyi pergi ke dasar dan kembali, jadi jarak total dibagi dua.",
+      "pembahasan": "1.500 × 1 = 1.500 m (pergi dan pulang); kedalamannya 1.500 ÷ 2 = 750 m.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "bunyi-5",
+      "tingkat": 3,
+      "bentuk": "angka",
+      "tanya": "Gema sonar kembali setelah 0,4 detik. Bunyi merambat 1.500 m/detik. Berapa m kedalaman laut?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 300,
+      "toleransi": 0,
+      "satuan": "m",
+      "petunjuk": "Bunyi menempuh dua kali kedalaman.",
+      "pembahasan": "1.500 × 0,4 = 600 m pergi-pulang; kedalaman 600 ÷ 2 = 300 m.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "bunyi-6",
+      "tingkat": 1,
+      "tanya": "Bunyi tidak dapat merambat di ...",
+      "pilihan": [
+        "ruang hampa",
+        "air",
+        "udara"
+      ],
+      "benar": 0,
+      "petunjuk": "Bunyi perlu zat sebagai perantara.",
+      "pembahasan": "Bunyi membutuhkan zat perantara; di ruang hampa tidak ada yang bisa bergetar.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "bunyi-7",
+      "tingkat": 3,
+      "bentuk": "angka",
+      "tanya": "Guntur terdengar 3 detik setelah kilat. Bunyi merambat 340 m/detik. Berapa m jarak petir?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 1020,
+      "toleransi": 0,
+      "satuan": "m",
+      "petunjuk": "Jarak = kecepatan × waktu.",
+      "pembahasan": "340 × 3 = 1.020 m.",
+      "perluCekGuru": true
+    }
+  ]
+}
