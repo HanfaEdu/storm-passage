@@ -16,6 +16,7 @@ import { allQuestions, topics } from './edu/bank.ts'
 import { QuizSession, type Asked, type Outcome, type Soal } from './edu/quiz.ts'
 import { Adaptive, pick as pickQuestion, startLevel } from './edu/adaptive.ts'
 import { answerText, gateable } from './edu/forms.ts'
+import { fieldQuestion } from './edu/field.ts'
 import { Combo, type Power as BoostPower } from './game/combo.ts'
 import { GateBoard, layoutGates, letters } from './game/gates.ts'
 import { chooseReward, powerNumbers, wrongGateDamage } from './game/powers.ts'
@@ -1079,7 +1080,7 @@ async function launch() {
       })
       sound.cue('checkpoint')
       // Questions and counts give their own feedback.
-      if (!['quiz', 'gate-quiz', 'plan', 'count-thunder', 'dive-find', 'biota-photo', 'census'].includes(kind))
+      if (!['quiz', 'gate-quiz', 'field-quiz', 'plan', 'count-thunder', 'dive-find', 'biota-photo', 'census'].includes(kind))
         toast.push({ id: 'objective', kind: 'ok', text: t('obj.done', { label: labelFor(kind, n, total) }), duration: 2400 })
     } else if (event.type === 'checkpoint') {
       const cp = session.runner.checkpoint
@@ -1110,6 +1111,23 @@ async function launch() {
       const soal = event.id ? allQuestions.find((q) => q.id === event.id) : fromPool(event.pool ?? '')
       if (!soal) runner.quizDone()
       else void askGates(soal, event.reward).then(() => runner.quizDone())
+    } else if (event.type === 'field-quiz') {
+      const runner = session.runner
+      const target = runner.markers.find((m) => !m.done && !m.hidden)
+      const soal = fieldQuestion(event.kind, event.round, {
+        windFrom: session.sail ? session.sail.wind.from : null,
+        heading: vessel.heading,
+        radar: target ? Math.hypot(target.x - vessel.position.x, target.z - vessel.position.z) : null,
+      })
+      if (!soal) runner.quizDone()
+      else {
+        quizSession.add(soal)
+        usedQuestions.add(soal.id)
+        void askQuestion(soal.id).then((outcome) => {
+          afterAnswer(outcome)
+          runner.quizDone()
+        })
+      }
     } else if (event.type === 'strike') {
       storm.strike(event.distance, event.bearing)
       toast.push({ id: 'thunder', kind: 'info', text: t('thunder.flash'), duration: 2500 })

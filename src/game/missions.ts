@@ -41,6 +41,8 @@ export type ObjectiveDef =
    * topic (`pool`) by the player's level. `reward` is the power a right answer gives (else one is picked).
    */
   | { type: 'gate-quiz'; id?: string; pool?: string; reward?: string }
+  /** 12D8: a question whose answer is read from the world (wind vane, compass, radar), made on the spot. */
+  | { type: 'field-quiz'; ask: 'wind' | 'radar' | 'heading' }
   /** 12C4: photograph and identify `count` kinds of sea life during this run. */
   | { type: 'biota-photo'; count: number }
   /** 12C4: finish the 60-second census in `plots` reef plots. */
@@ -113,6 +115,7 @@ const quiz = (id: string): ObjectiveDef => ({ type: 'quiz', id })
 /** 12D1: a question on answer gates (the player's level picks it from the topic's pool). */
 const gatePool = (pool: string): ObjectiveDef => ({ type: 'gate-quiz', pool })
 const gateId = (id: string): ObjectiveDef => ({ type: 'gate-quiz', id })
+const field = (ask: 'wind' | 'radar' | 'heading'): ObjectiveDef => ({ type: 'field-quiz', ask })
 
 export const missions: MissionDef[] = [
   {
@@ -149,6 +152,7 @@ export const missions: MissionDef[] = [
       gatePool('kompas'),
       coordinate(260, 330),
       gatePool('kompas'),
+      field('heading'),
       coordinate(30, 280),
       gatePool('kompas'),
     ],
@@ -174,6 +178,7 @@ export const missions: MissionDef[] = [
     ],
     objectives: [
       buoy(150, 60),
+      field('radar'),
       buoy(330, -40),
       buoy(500, 120),
       buoy(700, 20),
