@@ -38,7 +38,6 @@ const interactive = [
   '#gauges',
   '#wind',
   '#wave-warning',
-  '#cargo',
   '#radar',
   '#marker .diamond',
   '#marker .arrow',
