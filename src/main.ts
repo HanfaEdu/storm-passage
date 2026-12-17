@@ -8,7 +8,8 @@ import { Weather, wantedCalm } from './atmosphere/weather.ts'
 import { Spray } from './atmosphere/spray.ts'
 import { makeBoat } from './boat/boat.ts'
 import { masts, pinisiHull, pinisiMast } from './boat/pinisi-geometry.ts'
-import { autopilot, depthMeters, DiveController, startDive, stepDive, whaleDistance, type DiveWorld } from './dive/dive.ts'
+import { autopilot, depthMeters, DiveController, floorClearance, startDive, stepDive, whaleDistance, type DiveWorld } from './dive/dive.ts'
+import { depthAt, echoTime, makeFloor, pressureAtm, riverFeel, riverOf, SonarLog, SALINITY, type Floor, type River } from './world/seafloor.ts'
 import { DeepSea } from './dive/deep-sea.ts'
 import { Depth } from './depth/depth.ts'
 import { allQuestions, topics } from './edu/bank.ts'
@@ -149,6 +150,7 @@ async function launch() {
   })
   hudUi.onDive(() => toggleDive())
   hudUi.onPower(() => togglePower())
+  hudUi.onSonar(() => doSonar())
   const focusButton = document.getElementById('focus-button')!
   let focusHeld = false
   // The running mission, or null in free roam and at the menu.
@@ -238,6 +240,7 @@ async function launch() {
     cycleCamera,
     toggleDive,
     togglePower,
+    sonar: () => doSonar(),
   })
   // Quiz cards freeze the sea (not the sound) while they are open.
   const quiz = new QuizCard({
@@ -291,6 +294,37 @@ async function launch() {
   let wasUnder = false
   let whaleSeen = false
   const diveAllowed = () => !session || session.def.needs === 'dive'
+  // The sea floor under this part of the world (12C3): one shape per mission (free roam uses seed 0), read by the sonar and the dive.
+  let floor: Floor = makeFloor(0, 0)
+  let river: River = riverOf(floor)
+  const sonarLog = new SonarLog()
+  let diveSensors: { atm: number; temp: number; salt: number; river: boolean } | null = null
+  let pressureCardShown = false
+  let lastPressureAlarm = -99
+  let lastFloorHint = -99
+  let riverWas = false
+  let riverNear = false
+  function resetFloor(seed: number) {
+    floor = makeFloor(seed, 0)
+    river = riverOf(floor)
+    sonarLog.reset()
+  }
+  const sonarAllowed = () => flow.playing && (diveAllowed() || dive.submerged)
+  /** Send a ping from where the boat is and show the echo and the profile so far (a card that holds the sea still). */
+  function doSonar() {
+    if (!flow.playing || controls.quizOpen) return
+    if (!sonarAllowed()) {
+      toast.push({ id: 'sonar', kind: 'info', text: t('sonar.unavailable'), duration: 3000 })
+      return
+    }
+    const easy = store.value.difficulty === 'mudah'
+    const send = () => {
+      const p = sonarLog.ping(floor, vessel.position.x, vessel.position.z)
+      return { echo: p.echo, depth: easy ? p.depth : null, points: sonarLog.points.map((q) => ({ s: q.s, depth: q.depth })) }
+    }
+    sound.cue('ui')
+    void quiz.showSonar({ ...send(), again: send })
+  }
   function toggleDive() {
     if (!flow.playing || controls.quizOpen) return
     const result = dive.toggle({ speed: vessel.speed, allowed: diveAllowed() })
@@ -314,6 +348,8 @@ async function launch() {
     diveWorld = startDive(vessel.heading)
     diveOrigin = { x: vessel.position.x, z: vessel.position.z }
     whaleSeen = false
+    pressureCardShown = false
+    riverWas = false
     vessel.speed = 0
     vessel.throttle = 0
     vessel.yawRate = 0
@@ -331,7 +367,41 @@ async function launch() {
   function stepUnder(dt: number) {
     const d = diveWorld!
     const helm = diveAuto ? autopilot(d) : controls.sample()
-    if (stepDive(d, helm, dt, dive.phase === 'rising')) dive.surfaced()
+    const wx = () => diveOrigin.x + d.x
+    const wz = () => diveOrigin.z + d.z
+    if (stepDive(d, helm, dt, dive.phase === 'rising', (lx, lz) => depthAt(floor, diveOrigin.x + lx, diveOrigin.z + lz))) dive.surfaced()
+    // The bottom current: cold, salty, dense water running down the slope. It carries the boat with it.
+    const feel = riverFeel(floor, river, wx(), wz(), -d.y)
+    if (feel.inside && dt > 0) {
+      d.x += feel.push.x * dt
+      d.z += feel.push.z * dt
+    }
+    diveSensors = { atm: pressureAtm(-d.y), temp: feel.temperature, salt: feel.salinity, river: feel.inside }
+    const nearRiver = feel.salinity > SALINITY + 0.15
+    if (feel.inside && !riverWas) toast.push({ id: 'river', kind: 'info', text: t('river.in'), duration: 6000 })
+    else if (nearRiver && !feel.inside && !riverNear && !riverWas) toast.push({ id: 'river', kind: 'info', text: t('river.near'), duration: 4000 })
+    riverWas = feel.inside
+    riverNear = nearRiver
+    if (d.pressureLimit && time - lastPressureAlarm > 6) {
+      lastPressureAlarm = time
+      sound.cue('warn')
+      toast.push({ id: 'pressure', kind: 'warn', text: t('pressure.alarm'), duration: 3500 })
+      if (!pressureCardShown) {
+        pressureCardShown = true
+        void quiz.showInfo({
+          icon: '<path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/>',
+          title: t('pressure.title'),
+          text: t('pressure.text'),
+          fact: t('pressure.fact'),
+          check: false,
+        })
+      }
+    }
+    const rest = depthAt(floor, wx(), wz()) - floorClearance
+    if (helm.thrust < 0 && -d.y >= rest - 0.05 && -d.y < 59 && time - lastFloorHint > 8) {
+      lastFloorHint = time
+      toast.push({ id: 'floor', kind: 'info', text: t('floor.near'), duration: 2500 })
+    }
     vessel.position.x = diveOrigin.x + d.x
     vessel.position.z = diveOrigin.z + d.z
     vessel.heading = d.heading
@@ -363,6 +433,7 @@ async function launch() {
       vessel.speedLimit = null
       vessel.slowdown = 0
       fogVeil.style.opacity = '0'
+      resetFloor(0)
       missionWorld.clear()
     }
     if (freeMeters > 0) {
@@ -472,6 +543,7 @@ async function launch() {
       }),
     }
     storm.tempo = 1 + (def.stormier ?? 0)
+    resetFloor(def.number)
     missionWorld.setup(session.runner.markers, session.runner.start)
     // Potato quality keeps the reef rocks and rings but skips the water tint in the sea shader.
     if (hazardList.length || session.kits.length) missionWorld.setHazards(hazardList, session.kits, quality.level !== 'potato')
@@ -690,6 +762,13 @@ async function launch() {
         refreshHud,
         phenomena: () => (session?.pheno?.field.active ?? []).map((p) => ({ kind: p.kind, phase: p.phase, x: p.x, z: p.z, radius: p.radius })),
         phenoSpeed: (k: number) => (phenoSpeed = k),
+        sonar: doSonar,
+        diveY: (y: number) => { if (diveWorld) diveWorld.y = y },
+        seaFloor: () => ({ floor, river, log: sonarLog.points, sensors: diveSensors }),
+        showSonar: () => {
+          for (const u of [0, 60, 120, 180, 240]) sonarLog.ping(floor, vessel.position.x + u * floor.dx, vessel.position.z + u * floor.dz)
+          return quiz.showSonar({ echo: echoTime(40), depth: 40, points: sonarLog.points.map((q) => ({ s: q.s, depth: q.depth })), again: () => null })
+        },
         /** Open a nature info card (for the layout check); resolves when it is closed. */
         showNature: (kind: NatureKind) => {
           const card = alamCards[kind]
@@ -901,6 +980,8 @@ async function launch() {
         visible: flow.playing && diveAllowed(),
         action: dive.action,
         depth: dive.submerged && diveWorld ? depthMeters(diveWorld.y) : null,
+        extra: dive.submerged && diveWorld ? diveSensors : null,
+        sonar: sonarAllowed(),
       },
     })
   }

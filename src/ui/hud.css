@@ -1284,7 +1284,9 @@ canvas.idle {
 #dive-button[hidden],
 #speed[hidden],
 #throttle[hidden],
-#depth[hidden] {
+#depth[hidden],
+#dive-extra[hidden],
+#sonar-button[hidden] {
   display: none;
 }
 #dive-button[data-mode='surface'] {
@@ -1849,4 +1851,42 @@ canvas.idle {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.4s linear;
+}
+
+/* Underwater readings (12C3): pressure, temperature and salinity under the depth. They turn amber in the bottom current. */
+#dive-extra {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 8px;
+  margin-top: 4px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #cfe4f2;
+}
+#dive-extra[data-river='true'] {
+  color: #ffd27a;
+}
+/* The sonar card: a profile of the sea floor drawn from the pings. */
+#quiz .sonar-chart {
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  background: #ffffff10;
+}
+#quiz .sonar-chart .line {
+  fill: none;
+  stroke: #7fd8ff;
+  stroke-width: 2;
+}
+#quiz .sonar-chart .dot {
+  fill: #ffbc74;
+}
+#quiz .sonar-chart text {
+  fill: #cfe4f2;
+  font-size: 9px;
+}
+#quiz .sonar-note {
+  font-size: 12px;
+  opacity: 0.8;
 }

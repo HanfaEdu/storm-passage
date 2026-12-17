@@ -122,9 +122,14 @@ export interface DiveWorld {
   /** The whale circles a point ahead of where the dive began. */
   whaleAngle: number
   whaleCenter: { x: number; z: number }
+  /** True on a step where the boat was held at the 60 m pressure limit while asked to go deeper. */
+  pressureLimit?: boolean
 }
 
-export const diveLimits = { top: -2.2, bottom: -26 }
+/** The boat is rated to 60 m (the pressure gauge's limit); deeper takes a tethered robot (ROV). */
+export const diveLimits = { top: -2.2, bottom: -60 }
+/** Metres the hull keeps above the sea floor. */
+export const floorClearance = 2.5
 export const whale = { radius: 20, depth: -17, ahead: 55, angularSpeed: 0.08, startAngle: -1.2 }
 /** Speeds in m/s: cruising, slowing near the whale, and stopped when too close to touch it. */
 export const diveSpeed = { cruise: 6, near: 1, nearRange: 14, stopRange: 9 }
@@ -155,7 +160,7 @@ export function whaleDistance(d: DiveWorld) {
 }
 
 /** Advance the dive by `dt`. Returns true once a rising boat has reached the surface. */
-export function stepDive(d: DiveWorld, helm: DiveHelm, dt: number, rising = false) {
+export function stepDive(d: DiveWorld, helm: DiveHelm, dt: number, rising = false, floorAt?: (x: number, z: number) => number) {
   d.whaleAngle += dt * whale.angularSpeed
   const w = whalePosition(d)
   const flat = Math.hypot(w.x - d.x, w.z - d.z)
@@ -166,7 +171,11 @@ export function stepDive(d: DiveWorld, helm: DiveHelm, dt: number, rising = fals
   const speed = flat < diveSpeed.stopRange ? 0 : flat < diveSpeed.nearRange ? diveSpeed.near : diveSpeed.cruise
   d.x += Math.sin(d.heading) * speed * dt
   d.z -= Math.cos(d.heading) * speed * dt
-  d.y = Math.max(diveLimits.bottom, Math.min(diveLimits.top, d.y + thrust * dt * 4.5))
+  const wanted = d.y + thrust * dt * 4.5
+  d.pressureLimit = !rising && thrust < 0 && wanted < diveLimits.bottom
+  // The sea floor is a ceiling for how deep the boat goes: never closer than 2.5 m to it.
+  const floor = floorAt ? Math.min(diveLimits.top, -(floorAt(d.x, d.z) - floorClearance)) : -Infinity
+  d.y = Math.max(diveLimits.bottom, floor, Math.min(diveLimits.top, wanted))
   return rising && -d.y <= surfaceDepth
 }
 

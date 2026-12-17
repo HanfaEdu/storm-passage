@@ -55,7 +55,15 @@ export interface HudState {
   /** The mission button: ask for help, call a strike, start or stop counting. */
   action: RunnerAction | null
   /** The Dive / Surface button and the depth gauge. */
-  dive: { visible: boolean; action: 'dive' | 'surface' | null; depth: number | null }
+  dive: {
+    visible: boolean
+    action: 'dive' | 'surface' | null
+    depth: number | null
+    /** Pressure (atm), temperature (°C) and salinity (‰) while under water; `river` when in the bottom current. */
+    extra?: { atm: number; temp: number; salt: number; river: boolean } | null
+    /** Show the Sonar button. */
+    sonar?: boolean
+  }
 }
 
 const pixelsPerDegree = 2
@@ -90,6 +98,8 @@ export class Hud {
   private readonly diveButton = document.getElementById('dive-button') as HTMLButtonElement
   private readonly depth = document.getElementById('depth')!
   private readonly depthValue = document.getElementById('depth-value')!
+  private readonly diveExtra = document.getElementById('dive-extra')!
+  private readonly sonarButton = document.getElementById('sonar-button') as HTMLButtonElement
   private readonly speedBox = document.getElementById('speed')!
   private readonly throttleBox = document.getElementById('throttle')!
   private readonly marker = document.getElementById('marker')!
@@ -128,6 +138,11 @@ export class Hud {
   /** What to do when the Sail / Engine button is pressed. */
   onPower(run: () => void) {
     this.powerButton.addEventListener('click', run)
+  }
+
+  /** What to do when the Sonar button is pressed. */
+  onSonar(run: () => void) {
+    this.sonarButton.addEventListener('click', run)
   }
 
   /** What to do when the Dive / Surface button is pressed. */
@@ -224,6 +239,17 @@ export class Hud {
     this.speedBox.hidden = under
     this.throttleBox.hidden = under
     this.depth.hidden = !under
+    this.sonarButton.hidden = !d.sonar
+    this.diveExtra.hidden = !(under && d.extra)
+    if (under && d.extra) {
+      const e = d.extra
+      this.set('extra', `${e.atm.toFixed(1)}|${e.temp.toFixed(1)}|${e.salt.toFixed(1)}|${e.river}`, () => {
+        this.diveExtra.dataset.river = String(e.river)
+        document.getElementById('dive-atm')!.textContent = `${e.atm.toFixed(1)} ${t('dive.atm')}`
+        document.getElementById('dive-temp')!.textContent = `${Math.round(e.temp)}°C`
+        document.getElementById('dive-salt')!.textContent = `${e.salt.toFixed(1)}‰`
+      })
+    }
     if (d.depth !== null) {
       const meters = d.depth
       this.set('depth', String(meters), () => {
