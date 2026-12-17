@@ -10,6 +10,17 @@ const topics = readdirSync(dir)
   .filter((name) => name.endsWith('.json'))
   .map((name) => ({ name, data: JSON.parse(readFileSync(new URL(name, dir), 'utf8')) }))
 const all = topics.flatMap((t) => t.data.soal)
+const isChoice = (s) => !s.bentuk || s.bentuk === 'pilihan' || s.bentuk === 'benar-salah'
+const choiceOnly = all.filter(isChoice)
+
+/** Right answer for the forms that are not a choice, given what the session shows. */
+function submitRight(session, s, asked) {
+  if (s.bentuk === 'angka') return session.submit(s.jawabAngka)
+  if (s.bentuk === 'arah') return session.submit(s.jawabArah)
+  // urutkan: tap the items in their right order; `order[i]` is the right position of the item shown at place i.
+  const shown = asked.order.map((pos, i) => ({ pos, i })).sort((a, b) => a.pos - b.pos).map((x) => x.i)
+  return session.submit(shown)
+}
 
 // A repeatable "random" source: a small linear congruential generator.
 function seeded(seed) {
@@ -46,13 +57,15 @@ test('bank: the 9 questions of the old branch all came over, unchanged in their 
 
 test('bank: the questions added for the campaign are in their own topics', () => {
   const counts = Object.fromEntries(topics.map((t) => [t.data.topik, t.data.soal.length]))
-  assert.deepEqual(counts, { bintang: 3, kompas: 4, keselamatan: 1, paus: 3, petir: 1, pulang: 2 })
+  // 11C topics (their first questions are kept as written); 12D9 added more of each plus new topic files.
+  for (const [topic, least] of Object.entries({ bintang: 3, kompas: 4, keselamatan: 1, paus: 3, petir: 1, pulang: 2 }))
+    assert.ok(counts[topic] >= least, topic)
 })
 
 test('bank: ids are unique, the right answer exists, every question has a hint and an explanation', () => {
   assert.equal(new Set(all.map((s) => s.id)).size, all.length)
   for (const s of all) {
-    assert.ok(s.pilihan[s.benar], s.id)
+    if (!s.bentuk || s.bentuk === 'pilihan' || s.bentuk === 'benar-salah') assert.ok(s.pilihan[s.benar], s.id)
     assert.ok(s.petunjuk.length > 5, s.id)
     assert.ok(s.pembahasan.length > 5, s.id)
     assert.ok([1, 2, 3].includes(s.tingkat), s.id)
@@ -90,6 +103,10 @@ test('shuffling never breaks the answer, for every question and many shuffles', 
     const session = new QuizSession(all, seeded(seed))
     for (const s of all) {
       const asked = session.ask(s.id)
+      if (!isChoice(s)) {
+        assert.equal(submitRight(session, s, asked).verdict, 'benar', `${s.id} seed ${seed}`)
+        continue
+      }
       assert.deepEqual([...asked.choices].sort(), [...s.pilihan].sort())
       assert.equal(asked.choices[asked.correct], s.pilihan[s.benar], `${s.id} seed ${seed}`)
       assert.equal(session.answer(asked.correct).verdict, 'benar')
@@ -124,12 +141,12 @@ test('a wrong answer gives the hint and allows another try; the right one gives 
 test('summary counts first-try answers and lists the questions to review', () => {
   const session = new QuizSession(all, seeded(11))
   assert.deepEqual(session.summary(), { total: 0, firstTry: 0, wrong: [] })
-  for (const s of all) {
+  for (const s of choiceOnly) {
     const asked = session.ask(s.id)
     if (s.id === 'paus-2' || s.id === 'pulang-2') session.answer((asked.correct + 1) % asked.choices.length)
     session.answer(asked.correct)
   }
-  assert.deepEqual(session.summary(), { total: all.length, firstTry: all.length - 2, wrong: ['paus-2', 'pulang-2'] })
+  assert.deepEqual(session.summary(), { total: choiceOnly.length, firstTry: choiceOnly.length - 2, wrong: ['paus-2', 'pulang-2'] })
   session.reset()
   assert.deepEqual(session.summary(), { total: 0, firstTry: 0, wrong: [] })
 })

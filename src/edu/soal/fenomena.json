@@ -1,0 +1,105 @@
+{
+  "topik": "fenomena",
+  "mapel": "IPAS",
+  "kelas": 6,
+  "soal": [
+    {
+      "id": "fenomena-1",
+      "tingkat": 1,
+      "tanya": "Angin puting beliung berasal dari awan ...",
+      "pilihan": [
+        "kumulonimbus",
+        "sirus",
+        "stratus"
+      ],
+      "benar": 0,
+      "petunjuk": "Awan besar penyebab badai.",
+      "pembahasan": "Puting beliung biasanya terbentuk dari awan kumulonimbus.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "fenomena-2",
+      "tingkat": 2,
+      "tanya": "Cuaca ekstrem seperti puting beliung sering terjadi pada masa ...",
+      "pilihan": [
+        "pancaroba",
+        "tengah musim kemarau yang cerah",
+        "malam bulan purnama"
+      ],
+      "benar": 0,
+      "petunjuk": "Masa peralihan antarmusim.",
+      "pembahasan": "Pada pancaroba cuaca berubah cepat, awan kumulonimbus mudah tumbuh.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "fenomena-3",
+      "tingkat": 2,
+      "tanya": "Saat ada puting beliung, tindakan yang tepat adalah ...",
+      "pilihan": [
+        "berlindung di bangunan yang kokoh",
+        "berdiri di bawah pohon besar",
+        "berlari ke arah angin"
+      ],
+      "benar": 0,
+      "petunjuk": "Jauhi benda yang mudah roboh atau terlempar.",
+      "pembahasan": "Berlindunglah di bangunan kuat; hindari pohon besar, papan reklame, dan benda yang mudah terbang.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "fenomena-4",
+      "tingkat": 2,
+      "tanya": "Pelangi terjadi karena cahaya matahari diuraikan oleh ...",
+      "pilihan": [
+        "tetes-tetes air di udara",
+        "petir",
+        "angin kencang"
+      ],
+      "benar": 0,
+      "petunjuk": "Pelangi muncul setelah atau saat hujan.",
+      "pembahasan": "Tetes air membiaskan dan menguraikan cahaya putih menjadi warna-warna pelangi.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "fenomena-5",
+      "tingkat": 1,
+      "tanya": "Penangkal petir berguna untuk ...",
+      "pilihan": [
+        "menyalurkan muatan listrik petir ke tanah",
+        "menarik awan hujan",
+        "menghentikan angin"
+      ],
+      "benar": 0,
+      "petunjuk": "Listrik harus punya jalan aman.",
+      "pembahasan": "Penangkal petir menyalurkan muatan listrik petir ke tanah agar bangunan aman.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "fenomena-6",
+      "tingkat": 2,
+      "tanya": "Kabut terjadi ketika ...",
+      "pilihan": [
+        "uap air mengembun dekat permukaan",
+        "air laut mendidih",
+        "angin berhenti bertiup"
+      ],
+      "benar": 0,
+      "petunjuk": "Seperti awan, tetapi dekat permukaan.",
+      "pembahasan": "Kabut terbentuk dari uap air yang mengembun menjadi titik-titik air kecil dekat permukaan.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "fenomena-7",
+      "tingkat": 2,
+      "tanya": "Pasang dan surut air laut terutama disebabkan oleh gaya tarik ...",
+      "pilihan": [
+        "Bulan",
+        "gunung laut",
+        "hujan"
+      ],
+      "benar": 0,
+      "petunjuk": "Benda langit yang paling dekat dengan Bumi.",
+      "pembahasan": "Gaya tarik Bulan (dan Matahari) membuat air laut pasang dan surut.",
+      "perluCekGuru": true
+    }
+  ]
+}

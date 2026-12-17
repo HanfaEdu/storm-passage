@@ -41,6 +41,10 @@ export type ObjectiveDef =
    * topic (`pool`) by the player's level. `reward` is the power a right answer gives (else one is picked).
    */
   | { type: 'gate-quiz'; id?: string; pool?: string; reward?: string }
+  /** 12D8: a question whose answer is read from the world (wind vane, compass, radar), made on the spot. */
+  /** 12D7: the Strait Guard: rapid gate questions; each wrong answer calls a big wave, each right one pushes the storm back. */
+  | { type: 'strait-guard'; questions: number }
+  | { type: 'field-quiz'; ask: 'wind' | 'radar' | 'heading' }
   /** 12C4: photograph and identify `count` kinds of sea life during this run. */
   | { type: 'biota-photo'; count: number }
   /** 12C4: finish the 60-second census in `plots` reef plots. */
@@ -82,6 +86,8 @@ export interface MissionDef {
   reefs?: { at: Point; radius: number; health: Health }[]
   /** Floating repair kits (+25 hull). */
   repairKits?: Point[]
+  /** 12D4: message bottles (2–4); each opens a short question from `topic`, a right answer is a Knowledge Card. */
+  bottles?: { topic: string; spots: Point[] }
   /** Natural phenomena (12C2): placed like goals, started at a mission second, never more than two at once. */
   phenomena?: PhenomenonDef[]
   objectives: ObjectiveDef[]
@@ -113,6 +119,8 @@ const quiz = (id: string): ObjectiveDef => ({ type: 'quiz', id })
 /** 12D1: a question on answer gates (the player's level picks it from the topic's pool). */
 const gatePool = (pool: string): ObjectiveDef => ({ type: 'gate-quiz', pool })
 const gateId = (id: string): ObjectiveDef => ({ type: 'gate-quiz', id })
+const guard = (questions = 5): ObjectiveDef => ({ type: 'strait-guard', questions })
+const field = (ask: 'wind' | 'radar' | 'heading'): ObjectiveDef => ({ type: 'field-quiz', ask })
 
 export const missions: MissionDef[] = [
   {
@@ -124,6 +132,7 @@ export const missions: MissionDef[] = [
     // The wind comes from ahead on the port side, 45° off the bow. The second buoy is almost straight
     // into it: the way there is a zig-zag.
     wind: { from: -0.78, speed: 8 },
+    bottles: { topic: 'angin', spots: [{ fwd: 70, right: -50 }, { fwd: 170, right: 70 }, { fwd: 270, right: -20 }] },
     objectives: [buoy(120, 0), buoy(220, -80), buoy(320, 40)],
     script: [
       { at: 1.5, action: { do: 'hint', key: 'hint.throttle' } },
@@ -144,11 +153,13 @@ export const missions: MissionDef[] = [
       { kind: 'current', at: { fwd: 240, right: 170 }, start: 5, heading: Math.PI / 2, speed: 2.5 },
       { kind: 'fog', at: { fwd: 200, right: 200 }, start: 60, radius: 220 },
     ],
+    bottles: { topic: 'skala', spots: [{ fwd: 110, right: 30 }, { fwd: 240, right: 190 }] },
     objectives: [
       coordinate(220, 60),
       gatePool('kompas'),
       coordinate(260, 330),
       gatePool('kompas'),
+      field('heading'),
       coordinate(30, 280),
       gatePool('kompas'),
     ],
@@ -172,8 +183,10 @@ export const missions: MissionDef[] = [
       { kind: 'debris', at: { fwd: 560, right: 80 }, start: 10 },
       { kind: 'pumice', at: { fwd: 1000, right: 110 }, start: 60, radius: 55 },
     ],
+    bottles: { topic: 'fenomena', spots: [{ fwd: 120, right: 20 }, { fwd: 420, right: 40 }, { fwd: 760, right: 70 }] },
     objectives: [
       buoy(150, 60),
+      field('radar'),
       buoy(330, -40),
       buoy(500, 120),
       buoy(700, 20),
@@ -196,6 +209,7 @@ export const missions: MissionDef[] = [
       { type: 'count-thunder', delay: 2 },
       { type: 'count-thunder', delay: 5 },
       quiz('petir-1'),
+      guard(),
     ],
     script: [{ at: 1.5, action: { do: 'hint', key: 'hint.thunder' } }],
     goals: 3,
@@ -217,6 +231,7 @@ export const missions: MissionDef[] = [
       { kind: 'rock', at: { fwd: 815, right: 350 }, radius: 5 },
     ],
     repairKits: [{ fwd: 650, right: 270 }],
+    bottles: { topic: 'laut', spots: [{ fwd: 200, right: 0 }, { fwd: 420, right: 120 }] },
     // A big ship crosses the way to the rafts; fishers' floats lie to one side.
     phenomena: [
       { kind: 'ship', at: { fwd: 450, right: -260 }, start: 20, heading: Math.PI / 2, speed: 7 },
@@ -269,6 +284,7 @@ export const missions: MissionDef[] = [
       { type: 'plan', quizzes: ['pulang-1', 'pulang-2'], distance: 600, speed: 12, margin: 10 },
       { type: 'reach', kind: 'light', at: { fwd: 520, right: 80 }, radius: 40 },
       { type: 'reach', kind: 'harbor', at: { fwd: 620, right: 30 }, radius: 25 },
+      guard(),
     ],
     script: [],
     goals: 3,

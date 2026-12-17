@@ -49,6 +49,31 @@ dan bahasa. Berkas ada di `src/edu/soal/*.json` (lihat juga `?guru=1`).
 | Pulang | `pulang-1..2` | hitungan jarak : kecepatan; batas waktu 60 detik |
 | Keselamatan | `keselamatan-1` | prosedur sinyal darurat |
 | Bintang | `bintang-1..3` | rotasi Bumi dan gerak semu bintang; aturan "panjangkan sumbu Rasi Pari ±4,5 kali" untuk menemukan Selatan; nama "Rasi Pari" / "Waluku" |
+### 12D9: soal draf baru (semua bertanda `"perluCekGuru": true` di berkasnya)
+
+Total soal bertanda: 107. Fakta ditulis konservatif dan perlu dirujuk ke buku IPAS/Matematika Kurikulum Merdeka kelas 6 oleh guru. Kartu Pengetahuan dari Botol Pesan memakai `pembahasan` soal-soal ini; soal lapangan (`lapangan-*`) dibuat saat bermain dan tidak ada di bank.
+
+| Topik | Mapel | Soal bertanda | Yang perlu dicek |
+| --- | --- | --- | --- |
+| angin | IPAS | `angin-1`..`angin-9` (9) | penyebab angin, angin darat/laut, arah asal angin, zig-zag melawan angin |
+| bintang | IPAS | `bintang-4`..`bintang-5` (2) | soal 4–5 (Bintang Utara/rasi) |
+| biota | IPAS | `biota-1`..`biota-9` (9) | golongan hewan, adaptasi, rantai makanan terumbu, hiu paus = ikan |
+| bunyi | IPAS | `bunyi-1`..`bunyi-7` (7) | kecepatan bunyi di air ±1.500 m/detik (nilai bulat, sama dengan permainan), hitungan sonar (angka) |
+| cuaca | IPAS | `cuaca-1`..`cuaca-7` (7) | kumulonimbus, pancaroba, daur air singkat |
+| dasarlaut | IPAS | `dasarlaut-1`..`dasarlaut-7` (7) | bentuk dasar laut, tekanan, air asin lebih rapat (sungai bawah laut) |
+| energi | IPAS | `energi-1`..`energi-7` (7) | perubahan energi, sumber energi terbarukan, hukum kekekalan energi (kelas 6?) |
+| fenomena | IPAS | `fenomena-1`..`fenomena-7` (7) | puting beliung & pancaroba, pelangi, kabut, pasang surut (gaya tarik Bulan) |
+| kecepatan | Matematika | `kecepatan-1`..`kecepatan-7` (7) | rumus dan konversi km/jam ↔ m/detik (jawaban angka) |
+| keselamatan | Umum | `keselamatan-2`..`keselamatan-4` (3) | soal 2–4 |
+| kompas | IPAS | `kompas-5`..`kompas-10` (6) | soal 5–10 (arah, putaran 135°), soal bentuk arah |
+| laut | IPAS | `laut-1`..`laut-7` (7) | rantai makanan, fitoplankton, dampak penangkapan berlebih |
+| lingkungan | IPAS | `lingkungan-1`..`lingkungan-7` (7) | karang memutih (suhu), rumpon, lumba-lumba mamalia, penangkapan merusak |
+| nusantara | IPS | `nusantara-1`..`nusantara-8` (8) | letak selat, Pinisi & UNESCO 2017, rempah Maluku, selat Malaka |
+| paus | IPAS | `paus-4`..`paus-5` (2) | soal 4–5 |
+| petir | IPAS | `petir-2`..`petir-4` (3) | soal 2–4 (kecepatan bunyi 340 m/detik dibulatkan) |
+| pulang | Matematika | `pulang-3`..`pulang-5` (3) | soal 3–5 (hitungan jarak/kecepatan/waktu) |
+| skala | Matematika | `skala-1`..`skala-6` (6) | konversi cm–m–km, hitungan skala (jawaban angka) |
+
  (isi setelah uji)
 
 | Soal / layar | Siswa bingung karena | Usulan |

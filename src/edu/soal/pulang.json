@@ -28,6 +28,48 @@
       "petunjuk": "Hitung waktu tiap pilihan: 600 : kecepatan. Mana yang tidak lebih dari 60 detik?",
       "pembahasan": "600 : 8 = 75 detik (terlambat). 600 : 12 = 50 detik (tepat waktu). 600 : 20 = 30 detik (tepat waktu, tetapi lebih cepat dari yang perlu). Yang paling pelan namun tepat waktu adalah 12 m/s.",
       "tingkat": 3
+    },
+    {
+      "id": "pulang-3",
+      "tingkat": 1,
+      "tanya": "Jarak = kecepatan × waktu. Kapal 10 m/detik selama 20 detik menempuh ...",
+      "pilihan": [
+        "200 m",
+        "30 m",
+        "2 m"
+      ],
+      "benar": 0,
+      "petunjuk": "Kalikan dua angka itu.",
+      "pembahasan": "10 × 20 = 200 m.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "pulang-4",
+      "tingkat": 2,
+      "tanya": "Pelabuhan berjarak 900 m. Kapal berlayar 15 m/detik. Berapa detik sampai?",
+      "pilihan": [
+        "60 detik",
+        "45 detik",
+        "135 detik"
+      ],
+      "benar": 0,
+      "petunjuk": "Waktu = jarak ÷ kecepatan.",
+      "pembahasan": "900 ÷ 15 = 60 detik.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "pulang-5",
+      "tingkat": 3,
+      "tanya": "Badai tiba 80 detik lagi. Pelabuhan 800 m. Kecepatan PALING PELAN yang masih tepat waktu adalah ...",
+      "pilihan": [
+        "10 m/detik",
+        "8 m/detik",
+        "20 m/detik"
+      ],
+      "benar": 0,
+      "petunjuk": "Kecepatan minimal = jarak ÷ waktu yang tersedia.",
+      "pembahasan": "800 ÷ 80 = 10 m/detik.",
+      "perluCekGuru": true
     }
   ]
 }

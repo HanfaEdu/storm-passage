@@ -15,6 +15,48 @@
       "petunjuk": "Kilat dan guntur terjadi bersamaan. Bandingkan cepatnya cahaya dan bunyi.",
       "pembahasan": "Kilat dan guntur terjadi bersamaan. Cahaya merambat sekitar 300.000 km setiap detik, sedangkan bunyi di udara hanya sekitar 340 m setiap detik, jadi cahaya sampai lebih dulu.",
       "tingkat": 1
+    },
+    {
+      "id": "petir-2",
+      "tingkat": 1,
+      "tanya": "Setelah melihat kilat, kita bisa memperkirakan jarak petir dengan ...",
+      "pilihan": [
+        "menghitung detik sampai guntur terdengar",
+        "mengukur panjang kilat",
+        "melihat warna awan"
+      ],
+      "benar": 0,
+      "petunjuk": "Gunakan selisih waktu kilat dan guntur.",
+      "pembahasan": "Selisih waktu kilat-guntur dikali kecepatan bunyi memberi jarak petir.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "petir-3",
+      "tingkat": 2,
+      "tanya": "Kecepatan bunyi di udara sekitar 340 m/detik. Guntur terdengar 2 detik setelah kilat. Jarak petir sekitar ...",
+      "pilihan": [
+        "680 m",
+        "170 m",
+        "340 m"
+      ],
+      "benar": 0,
+      "petunjuk": "Jarak = kecepatan × waktu.",
+      "pembahasan": "340 × 2 = 680 m.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "petir-4",
+      "tingkat": 3,
+      "tanya": "Jarak petir 1.020 m. Guntur terdengar berapa detik setelah kilat (kecepatan bunyi 340 m/detik)?",
+      "pilihan": [
+        "3 detik",
+        "2 detik",
+        "4 detik"
+      ],
+      "benar": 0,
+      "petunjuk": "Waktu = jarak ÷ kecepatan.",
+      "pembahasan": "1.020 ÷ 340 = 3 detik.",
+      "perluCekGuru": true
     }
   ]
 }

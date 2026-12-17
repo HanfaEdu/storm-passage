@@ -1,0 +1,91 @@
+{
+  "topik": "skala",
+  "mapel": "Matematika",
+  "kelas": 6,
+  "soal": [
+    {
+      "id": "skala-1",
+      "tingkat": 1,
+      "tanya": "Skala peta menunjukkan perbandingan antara ...",
+      "pilihan": [
+        "jarak di peta dan jarak sebenarnya",
+        "tinggi gunung dan luas laut",
+        "warna di peta dan di dunia"
+      ],
+      "benar": 0,
+      "petunjuk": "Dua jarak dibandingkan.",
+      "pembahasan": "Skala adalah perbandingan jarak pada peta dengan jarak sebenarnya.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "skala-2",
+      "tingkat": 1,
+      "tanya": "Pada peta berskala 1 : 100.000, jarak 1 cm di peta sama dengan jarak sebenarnya ...",
+      "pilihan": [
+        "1 km",
+        "100 m",
+        "10 km"
+      ],
+      "benar": 0,
+      "petunjuk": "1 cm × 100.000 = 100.000 cm. Ubah ke meter.",
+      "pembahasan": "100.000 cm = 1.000 m = 1 km.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "skala-3",
+      "tingkat": 2,
+      "bentuk": "angka",
+      "tanya": "Skala peta 1 : 50.000. Jarak dua pulau di peta 4 cm. Berapa km jarak sebenarnya?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 2,
+      "toleransi": 0,
+      "satuan": "km",
+      "petunjuk": "4 cm × 50.000 = 200.000 cm. Ubah ke km.",
+      "pembahasan": "4 × 50.000 = 200.000 cm = 2.000 m = 2 km.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "skala-4",
+      "tingkat": 2,
+      "bentuk": "angka",
+      "tanya": "Pada peta, 1 cm mewakili 5 km. Jarak dua pelabuhan di peta 3 cm. Berapa km jarak sebenarnya?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 15,
+      "toleransi": 0,
+      "satuan": "km",
+      "petunjuk": "Kalikan jarak di peta dengan jarak sebenarnya tiap 1 cm.",
+      "pembahasan": "3 × 5 km = 15 km.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "skala-5",
+      "tingkat": 3,
+      "bentuk": "angka",
+      "tanya": "Skala peta 1 : 200.000. Jarak sebenarnya 10 km. Berapa cm jarak di peta?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 5,
+      "toleransi": 0,
+      "satuan": "cm",
+      "petunjuk": "10 km = 1.000.000 cm. Bagi dengan 200.000.",
+      "pembahasan": "10 km = 1.000.000 cm; 1.000.000 ÷ 200.000 = 5 cm.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "skala-6",
+      "tingkat": 3,
+      "tanya": "Pada peta berskala 1 : 1.000.000, setiap 1 cm mewakili ...",
+      "pilihan": [
+        "10 km",
+        "1 km",
+        "100 km"
+      ],
+      "benar": 0,
+      "petunjuk": "1.000.000 cm sama dengan berapa kilometer?",
+      "pembahasan": "1.000.000 cm = 10.000 m = 10 km.",
+      "perluCekGuru": true
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "topik": "biota",
+  "mapel": "IPAS",
+  "kelas": 6,
+  "soal": [
+    {
+      "id": "biota-1",
+      "tingkat": 1,
+      "tanya": "Ikan termasuk hewan ...",
+      "pilihan": [
+        "bertulang belakang (vertebrata)",
+        "tidak bertulang belakang",
+        "berbulu"
+      ],
+      "benar": 0,
+      "petunjuk": "Ikan punya tulang punggung.",
+      "pembahasan": "Ikan adalah vertebrata (hewan bertulang belakang).",
+      "perluCekGuru": true
+    },
+    {
+      "id": "biota-2",
+      "tingkat": 1,
+      "tanya": "Ubur-ubur termasuk hewan ...",
+      "pilihan": [
+        "tidak bertulang belakang (invertebrata)",
+        "bertulang belakang",
+        "mamalia"
+      ],
+      "benar": 0,
+      "petunjuk": "Tubuhnya lunak seperti agar-agar.",
+      "pembahasan": "Ubur-ubur tidak memiliki tulang belakang sehingga termasuk invertebrata.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "biota-3",
+      "tingkat": 2,
+      "tanya": "Penyu termasuk golongan ...",
+      "pilihan": [
+        "reptil",
+        "ikan",
+        "mamalia"
+      ],
+      "benar": 0,
+      "petunjuk": "Penyu bertelur di pantai dan bernapas dengan paru-paru.",
+      "pembahasan": "Penyu adalah reptil: bernapas dengan paru-paru dan bertelur di darat.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "biota-4",
+      "tingkat": 2,
+      "tanya": "Ikan bernapas dengan ...",
+      "pilihan": [
+        "insang",
+        "paru-paru",
+        "kulit tebal"
+      ],
+      "benar": 0,
+      "petunjuk": "Insang mengambil oksigen dari air.",
+      "pembahasan": "Ikan bernapas dengan insang.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "biota-5",
+      "tingkat": 3,
+      "bentuk": "urutkan",
+      "tanya": "Urutkan rantai makanan terumbu karang dari awal.",
+      "pilihan": [
+        "Alga",
+        "Ikan pemakan alga",
+        "Ikan pemangsa"
+      ],
+      "benar": 0,
+      "petunjuk": "Mulai dari produsen.",
+      "pembahasan": "Alga (produsen) dimakan ikan pemakan alga, lalu ikan pemangsa memakan ikan itu.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "biota-6",
+      "tingkat": 2,
+      "tanya": "Produsen adalah makhluk hidup yang ...",
+      "pilihan": [
+        "membuat makanan sendiri",
+        "memakan hewan lain",
+        "hidup di dasar laut saja"
+      ],
+      "benar": 0,
+      "petunjuk": "Contohnya alga dan fitoplankton.",
+      "pembahasan": "Produsen membuat makanannya sendiri (misalnya dengan fotosintesis).",
+      "perluCekGuru": true
+    },
+    {
+      "id": "biota-7",
+      "tingkat": 2,
+      "tanya": "Tubuh ikan yang ramping dan bersirip membantunya ...",
+      "pilihan": [
+        "berenang dengan cepat",
+        "terbang di udara",
+        "berjalan di darat"
+      ],
+      "benar": 0,
+      "petunjuk": "Bentuk tubuh menyesuaikan tempat hidup.",
+      "pembahasan": "Bentuk ramping dan sirip adalah adaptasi untuk bergerak lincah di air.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "biota-8",
+      "tingkat": 1,
+      "tanya": "Saat menyelam, kita sebaiknya ...",
+      "pilihan": [
+        "tidak menyentuh atau menginjak karang",
+        "memetik karang untuk kenang-kenangan",
+        "memberi makan ikan dari tangan"
+      ],
+      "benar": 0,
+      "petunjuk": "Karang mudah rusak dan tumbuh sangat lambat.",
+      "pembahasan": "Karang mudah patah dan lambat tumbuh; menjaga jarak melindungi rumah biota laut.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "biota-9",
+      "tingkat": 3,
+      "bentuk": "benar-salah",
+      "tanya": "Hiu paus adalah ikan.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Meskipun besar, ia bernapas dengan insang.",
+      "pembahasan": "Hiu paus adalah ikan terbesar; ia bernapas dengan insang.",
+      "perluCekGuru": true
+    }
+  ]
+}

@@ -41,6 +41,34 @@
       "petunjuk": "Ingat alat pernapasan paus. Bisakah paru-paru mengambil oksigen dari dalam air?",
       "pembahasan": "Paru-paru tidak bisa mengambil oksigen dari dalam air, jadi paus naik ke permukaan untuk menghirup udara.",
       "tingkat": 2
+    },
+    {
+      "id": "paus-4",
+      "tingkat": 1,
+      "tanya": "Paus menyusui anaknya. Karena itu paus termasuk ...",
+      "pilihan": [
+        "mamalia",
+        "ikan",
+        "reptil"
+      ],
+      "benar": 0,
+      "petunjuk": "Hewan yang menyusui anaknya punya nama golongan sendiri.",
+      "pembahasan": "Hewan yang menyusui anaknya adalah mamalia.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "paus-5",
+      "tingkat": 3,
+      "tanya": "Paus tidak bernapas dengan insang, jadi ia harus ...",
+      "pilihan": [
+        "sesekali naik ke permukaan",
+        "berenang di dasar terus",
+        "keluar dari laut sepenuhnya"
+      ],
+      "benar": 0,
+      "petunjuk": "Paus tetap tinggal di laut.",
+      "pembahasan": "Paus bernapas dengan paru-paru dan harus naik ke permukaan untuk mengambil udara.",
+      "perluCekGuru": true
     }
   ]
 }

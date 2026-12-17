@@ -1,0 +1,106 @@
+{
+  "topik": "laut",
+  "mapel": "IPAS",
+  "kelas": 6,
+  "soal": [
+    {
+      "id": "laut-1",
+      "tingkat": 1,
+      "tanya": "Terumbu karang berfungsi sebagai ...",
+      "pilihan": [
+        "tempat hidup dan berlindung banyak biota laut",
+        "tempat menyimpan minyak",
+        "penahan arus sungai"
+      ],
+      "benar": 0,
+      "petunjuk": "Banyak ikan kecil bersembunyi di sela-sela karang.",
+      "pembahasan": "Terumbu karang adalah rumah, tempat mencari makan, dan tempat berlindung bagi banyak biota laut.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "laut-2",
+      "tingkat": 1,
+      "tanya": "Rantai makanan di laut biasanya dimulai dari ...",
+      "pilihan": [
+        "fitoplankton (produsen)",
+        "hiu",
+        "penyu dewasa"
+      ],
+      "benar": 0,
+      "petunjuk": "Pilih makhluk hidup yang membuat makanannya sendiri.",
+      "pembahasan": "Fitoplankton membuat makanan sendiri dengan bantuan cahaya matahari sehingga menjadi awal rantai makanan.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "laut-3",
+      "tingkat": 2,
+      "bentuk": "urutkan",
+      "tanya": "Urutkan rantai makanan laut dari yang dimakan sampai pemangsa.",
+      "pilihan": [
+        "Fitoplankton",
+        "Ikan kecil",
+        "Ikan besar"
+      ],
+      "benar": 0,
+      "petunjuk": "Panah rantai makanan menunjuk ke arah yang memakan.",
+      "pembahasan": "Fitoplankton dimakan ikan kecil, ikan kecil dimakan ikan besar.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "laut-4",
+      "tingkat": 1,
+      "tanya": "Cara menjaga laut tetap bersih adalah ...",
+      "pilihan": [
+        "tidak membuang sampah ke laut",
+        "membuang sampah ke pantai",
+        "memakai bahan peledak"
+      ],
+      "benar": 0,
+      "petunjuk": "Pilih tindakan yang tidak mencemari.",
+      "pembahasan": "Sampah yang tidak dibuang sembarangan membuat laut dan penghuninya tetap sehat.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "laut-5",
+      "tingkat": 2,
+      "tanya": "Sampah plastik berbahaya bagi penyu karena penyu bisa ...",
+      "pilihan": [
+        "memakannya dan sakit",
+        "tumbuh lebih besar",
+        "berenang lebih cepat"
+      ],
+      "benar": 0,
+      "petunjuk": "Plastik melayang di air mirip makanan.",
+      "pembahasan": "Penyu dapat salah mengira plastik sebagai makanan; plastik di perutnya membuatnya sakit.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "laut-6",
+      "tingkat": 3,
+      "bentuk": "benar-salah",
+      "tanya": "Fitoplankton membuat makanan sendiri dengan bantuan cahaya matahari.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Fitoplankton bekerja seperti tumbuhan hijau.",
+      "pembahasan": "Fitoplankton berfotosintesis: memakai cahaya matahari untuk membuat makanannya.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "laut-7",
+      "tingkat": 2,
+      "tanya": "Yang terjadi bila banyak ikan kecil ditangkap berlebihan adalah ...",
+      "pilihan": [
+        "ikan besar kekurangan makanan",
+        "ikan besar bertambah banyak",
+        "laut menjadi lebih jernih"
+      ],
+      "benar": 0,
+      "petunjuk": "Lihat siapa yang memakan ikan kecil.",
+      "pembahasan": "Rantai makanan saling terhubung: bila ikan kecil habis, pemangsanya kekurangan makanan.",
+      "perluCekGuru": true
+    }
+  ]
+}

@@ -13,9 +13,13 @@ import { depthAt, echoTime, lightZone, makeFloor, pressureAtm, riverFeel, riverO
 import { DeepSea } from './dive/deep-sea.ts'
 import { Depth } from './depth/depth.ts'
 import { allQuestions, topics } from './edu/bank.ts'
-import { QuizSession, type Asked, type Outcome, type Soal } from './edu/quiz.ts'
+import { QuizSession, isoDate, type Asked, type Outcome, type Soal } from './edu/quiz.ts'
 import { Adaptive, pick as pickQuestion, startLevel } from './edu/adaptive.ts'
 import { answerText, gateable } from './edu/forms.ts'
+import { fieldQuestion } from './edu/field.ts'
+import { formatReport, mostMissed, topicStats } from './edu/teacher.ts'
+import { bottlesOf, bottlesWon, cardKey, cardQuestion, reachedBottle, settleBottle, type Bottle } from './game/bottles.ts'
+import { straitPlan, straitPool, straitWaveEta, straitWaveSide, stormBack } from './game/strait.ts'
 import { Combo, type Power as BoostPower } from './game/combo.ts'
 import { GateBoard, layoutGates, letters } from './game/gates.ts'
 import { chooseReward, powerNumbers, wrongGateDamage } from './game/powers.ts'
@@ -52,7 +56,7 @@ import {
   hasProgress,
   loadStoredProgress,
   migrateProgress,
-  recordQuiz, recordNature,
+  recordQuiz, recordNature, recordCombo,
   recordResult,
   isNewRecord,
   bestScore,
@@ -62,7 +66,7 @@ import { mountFps } from './ui/fps.ts'
 import { Hud } from './ui/hud.ts'
 import './ui/hud.css'
 import { needsOnboarding, runOnboarding } from './ui/help.ts'
-import { Menu, type MissionCard, type ResultView, type TeacherTopic } from './ui/menu.ts'
+import { Menu, type MissionCard, type ResultView, type TeacherExtra, type TeacherTopic } from './ui/menu.ts'
 import { QuizCard } from './ui/quiz-card.ts'
 import { dropUrlParam, SettingsPanel } from './ui/settings.ts'
 import { applyStrings, initLang, onLang, t, type StringKey } from './ui/strings.ts'
@@ -191,6 +195,8 @@ async function launch() {
     /** Reefs, rocks and shoals of the mission (12C) and what they do to the boat; null when it has none. */
     hazards: { list: Hazard[]; tracker: HazardTracker } | null
     kits: Kit[]
+    /** 12D4: message bottles of the mission. */
+    bottles: Bottle[]
     waveWatch: WaveWatcher
     /** Last hazard kind announced, so a toast is not repeated every step. */
     lastHazard: string | null
@@ -277,10 +283,30 @@ async function launch() {
   })
   const quizSession = new QuizSession(allQuestions)
   const teacherMode = options.get('guru') === '1'
+  const teacherStats = () => topicStats(topics, progress.edu)
+  const teacherExtra = (): TeacherExtra | undefined => {
+    if (!teacherMode) return undefined
+    const missed = mostMissed(topics, progress.edu, 5).map((m) => t('teacher.missed.line', { id: m.id, n: m.tries, tanya: m.tanya }))
+    const stats = teacherStats()
+    const score = Object.values(progress.best).reduce((sum, b) => sum + (b.score ?? 0), 0)
+    const report = formatReport({
+      game: t('game.name'),
+      date: isoDate(new Date()),
+      score: t('teacher.report.score', { n: score }),
+      combo: t('teacher.report.combo', { n: progress.bestCombo }),
+      topics: stats
+        .filter((s) => s.answered > 0)
+        .map((s) => ({ name: t(`edu.topic.${s.topik}` as StringKey), line: t('teacher.stat', { a: s.firstTry, n: s.answered, total: s.total }) })),
+      missedTitle: t('teacher.report.missed'),
+      missed,
+    })
+    return { missed, report }
+  }
   const teacherList = (): TeacherTopic[] =>
     teacherMode
-      ? topics.map((topic) => ({
+      ? topics.map((topic, i) => ({
           name: t(`edu.topic.${topic.topik}` as StringKey),
+          stat: teacherStats()[i].answered > 0 ? t('teacher.stat', { a: teacherStats()[i].firstTry, n: teacherStats()[i].answered, total: teacherStats()[i].total }) : undefined,
           items: topic.soal.map((q) => ({
             id: q.id,
             tanya: q.tanya,
@@ -676,6 +702,7 @@ async function launch() {
       runIdentified.clear()
       missionWorld.clear()
       gateRun = null
+      strait = null
       storedPowers = []
       tailwindLeft = eagleLeft = 0
     }
@@ -764,6 +791,7 @@ async function launch() {
         : null,
       hazards: hazardList.length ? { list: hazardList, tracker: new HazardTracker(hazardList) } : null,
       kits: kitsOf(def, origin),
+      bottles: bottlesOf(def.bottles?.spots, (fwd, right) => relative(origin, fwd, right)),
       waveWatch: new WaveWatcher(),
       lastHazard: null,
       lastHazardAt: -99,
@@ -799,6 +827,7 @@ async function launch() {
     lastScareAt = -99
     missionWorld.setup(session.runner.markers, session.runner.start)
     // Potato quality keeps the reef rocks and rings but skips the water tint in the sea shader.
+    missionWorld.setBottles(session.bottles)
     if (hazardList.length || session.kits.length) missionWorld.setHazards(hazardList, session.kits, quality.level !== 'potato')
     if (def.needs === 'dive') toast.push({ id: 'dive-hint', kind: 'info', text: t('dive.hint'), duration: 6000 })
     sinceHud = 1
@@ -819,6 +848,8 @@ async function launch() {
   let tailwindLeft = 0
   let eagleLeft = 0
   let waveCalm = false
+  /** 12D7: the Strait Guard round being played (null outside it); `back` pushes the storm away (0..1). */
+  let strait: { total: number; asked: number; right: number; wrong: number; scale: number } | null = null
   interface GateRun {
     asked: Asked
     board: GateBoard | null
@@ -844,6 +875,7 @@ async function launch() {
     storedPowers = []
     tailwindLeft = eagleLeft = 0
     waveCalm = false
+    strait = null
     clearGates()
   }
   function clearGates() {
@@ -901,6 +933,7 @@ async function launch() {
       return
     }
     const r = combo.right(true)
+    if (combo.best > progress.bestCombo) save(recordCombo(progress, combo.best))
     toast.push({ id: 'combo', kind: 'ok', text: `${t('gate.combo', { n: r.level, spirit: combo.spirit })} · ${t('gate.spirit', { n: r.gained })}`, duration: 3200 })
     givePower(reward ? (reward as BoostPower) : chooseReward(rewardContext()))
     if (r.power) {
@@ -983,11 +1016,12 @@ async function launch() {
       combo.wrong()
       sound.cue('wrong')
       missionWorld.markGate(ev.choice, false)
+      if (strait) callStraitWave()
       const damage = wrongGateDamage(session.level)
       if (damage > 0) hull.hit(damage)
       run.note = t('gate.wrong.short', { label })
       run.noteKind = 'wrong'
-      toast.push({ id: 'gate-note', kind: 'warn', text: `${t('gate.wrong', { label, hint: answer.petunjuk ?? '' })}${damage > 0 ? ' ' + t('gate.wrong.hit') : ''}`, duration: 9000 })
+      toast.push({ id: 'gate-note', kind: 'warn', text: `${t('gate.wrong', { label, hint: answer.petunjuk ?? '' })}${damage > 0 ? ' ' + t('gate.wrong.hit') : ''}${strait ? ' ' + t('strait.wave') : ''}`, duration: 9000 })
       return
     }
     sound.cue('checkpoint')
@@ -997,8 +1031,39 @@ async function launch() {
     run.note = t('gate.right.short')
     run.noteKind = 'ok'
     toast.push({ id: 'gate-note', kind: 'ok', text: t('gate.right', { text: answer.pembahasan ?? '' }), duration: 9000 })
-    run.closing = 4.5
+    if (strait) strait.right++
+    run.closing = strait ? 1.5 : 4.5
     afterAnswer(outcome, run.reward)
+  }
+  /** 12D7: a wrong answer in the Strait Guard calls one marked big wave from the side. */
+  function callStraitWave() {
+    if (!strait || !session) return
+    strait.wrong++
+    const peak = 135 * strait.scale
+    events.forceWave(
+      time - startTime,
+      vessel.position.clone().addScaledVector(vessel.course, straitWaveEta),
+      vessel.heading + straitWaveSide(strait.wrong),
+      straitWaveEta,
+      peak,
+    )
+  }
+  /** 12D7: ask the Strait Guard's rapid questions one after another; the caller finishes the objective afterwards. */
+  async function runStrait(questions: number) {
+    if (!session) return
+    const plan = straitPlan(session.level, questions)
+    strait = { total: plan.questions, asked: 0, right: 0, wrong: 0, scale: plan.waveScale }
+    toast.push({ id: 'strait', kind: 'warn', text: t('strait.start', { n: plan.questions }), duration: 5000 })
+    for (let i = 0; i < plan.questions; i++) {
+      if (!session || !strait) return
+      strait.asked = i + 1
+      const soal = [straitPool(i), 'kompas', 'cuaca'].map((p) => fromPool(p)).find((s): s is Soal => !!s && gateable(s))
+      if (!soal) continue
+      toast.push({ id: 'strait', kind: 'info', text: t('strait.question', { n: i + 1, total: plan.questions }), duration: 3500 })
+      await askGates(soal)
+    }
+    if (session && strait) toast.push({ id: 'strait', kind: 'ok', text: t('strait.passed'), duration: 5000 })
+    strait = null
   }
   function powerStep(dt: number) {
     if (eagleLeft > 0) {
@@ -1079,7 +1144,7 @@ async function launch() {
       })
       sound.cue('checkpoint')
       // Questions and counts give their own feedback.
-      if (!['quiz', 'gate-quiz', 'plan', 'count-thunder', 'dive-find', 'biota-photo', 'census'].includes(kind))
+      if (!['quiz', 'gate-quiz', 'field-quiz', 'strait-guard', 'plan', 'count-thunder', 'dive-find', 'biota-photo', 'census'].includes(kind))
         toast.push({ id: 'objective', kind: 'ok', text: t('obj.done', { label: labelFor(kind, n, total) }), duration: 2400 })
     } else if (event.type === 'checkpoint') {
       const cp = session.runner.checkpoint
@@ -1110,6 +1175,26 @@ async function launch() {
       const soal = event.id ? allQuestions.find((q) => q.id === event.id) : fromPool(event.pool ?? '')
       if (!soal) runner.quizDone()
       else void askGates(soal, event.reward).then(() => runner.quizDone())
+    } else if (event.type === 'strait') {
+      const runner = session.runner
+      void runStrait(event.questions).then(() => runner.quizDone())
+    } else if (event.type === 'field-quiz') {
+      const runner = session.runner
+      const target = runner.markers.find((m) => !m.done && !m.hidden)
+      const soal = fieldQuestion(event.kind, event.round, {
+        windFrom: session.sail ? session.sail.wind.from : null,
+        heading: vessel.heading,
+        radar: target ? Math.hypot(target.x - vessel.position.x, target.z - vessel.position.z) : null,
+      })
+      if (!soal) runner.quizDone()
+      else {
+        quizSession.add(soal)
+        usedQuestions.add(soal.id)
+        void askQuestion(soal.id).then((outcome) => {
+          afterAnswer(outcome)
+          runner.quizDone()
+        })
+      }
     } else if (event.type === 'strike') {
       storm.strike(event.distance, event.bearing)
       toast.push({ id: 'thunder', kind: 'info', text: t('thunder.flash'), duration: 2500 })
@@ -1166,11 +1251,12 @@ async function launch() {
     () => ({
       hasProgress: hasProgress(progress),
       missions: cards(),
-      journal: progress.journal.map((key) => t(`journal.${key}` as StringKey)),
+      journal: progress.journal.map(journalLine),
       distance: progress.distance,
       difficulty: store.value.difficulty,
       biota: biotaList.map((b) => ({ id: b.id, name: b.nama, state: progress.biota[b.id]?.identified ? ('known' as const) : progress.biota[b.id]?.seen ? ('seen' as const) : ('unknown' as const) })),
       teacher: teacherList(),
+      teacherExtra: teacherExtra(),
     }),
   )
   // A soft click on every menu, settings and HUD button (the horn has its own sound).
@@ -1290,6 +1376,10 @@ async function launch() {
         }),
         placeBoat: (x: number, z: number, heading: number) => vessel.placeAt(x, z, heading),
         gateReady: () => gateReady(),
+        bottles: () => session?.bottles.map((b) => ({ ...b })) ?? [],
+        strait: (n = 5) => void runStrait(n),
+        waveInfo: () => ({ ...waveSample(), amplitude: events.rogue.amplitude, enabled: events.enabled }),
+        straitState: () => (strait ? { ...strait, calm: weather.value } : null),
         boost: () => useBoost(),
         givePower: (p: BoostPower) => givePower(p),
         stockPower: (p: BoostPower) => storedPowers.push(p),
@@ -1621,6 +1711,41 @@ async function launch() {
       fogVeil.style.opacity = String(fog)
     }
   }
+  /** 12D4: a bottle the boat reaches opens a short question; right = a Knowledge Card in the journal, wrong = the bottle is lost. */
+  function bottleStep() {
+    const s = session
+    if (!s || !s.bottles.length || gateRun || strait || controls.quizOpen) return
+    const i = reachedBottle(s.bottles, vessel.position)
+    if (i < 0) return
+    const topic = s.def.bottles?.topic ?? ''
+    const soal = fromPool(topic)
+    if (!soal) return
+    s.bottles[i].state = 'open'
+    missionWorld.hideBottle(i)
+    sound.cue('checkpoint')
+    toast.push({ id: 'bottle', kind: 'info', text: t('bottle.found'), duration: 2800 })
+    usedQuestions.add(soal.id)
+    void askQuestion(soal.id).then((outcome) => {
+      afterAnswer(outcome)
+      if (session !== s) return
+      const right = outcome.firstTry
+      settleBottle(s.bottles, i, right)
+      if (right) {
+        save(addJournal(progress, cardKey(soal.id)))
+        s.runner.addCollected(1)
+        toast.push({ id: 'bottle', kind: 'ok', text: t('bottle.won', { won: bottlesWon(s.bottles), total: s.bottles.length }), duration: 5000 })
+      } else {
+        toast.push({ id: 'bottle', kind: 'warn', text: t('bottle.lost'), duration: 5000 })
+      }
+    })
+  }
+  /** What the journal shows for one entry: a Knowledge Card shows the explanation of its question. */
+  function journalLine(key: string): string {
+    const id = cardQuestion(key)
+    if (id === null) return t(`journal.${key}` as StringKey)
+    const soal = allQuestions.find((q) => q.id === id)
+    return t('journal.kartu', { text: soal ? soal.pembahasan : id })
+  }
   /** Reefs, rocks, shoals and repair kits (12C): what the boat feels each step. */
   function hazardStep(dt: number) {
     if (!session) return
@@ -1705,6 +1830,7 @@ async function launch() {
       phenomenaStep(dt)
       gateStep(dt)
       powerStep(dt)
+      bottleStep()
       const sample = waveSample()
       for (const w of session.waveWatch.update(dt, sample, { heading: vessel.heading, speed: vessel.speed / speedScale })) {
         if (w.type === 'warning') {
@@ -1783,9 +1909,10 @@ async function launch() {
         requestAnimationFrame(tick)
         return
       }
-      const wantEncounters = session ? session.def.encounters : controls.encounters
+      // The Strait Guard calls big waves, so the sea may carry them even in a mission without encounters.
+      const wantEncounters = (session ? session.def.encounters : controls.encounters) || strait !== null
       if (calmHold !== null) weather.snap(calmHold)
-      else weather.target = wantedCalm({ mission: session?.def ?? null, setting: store.value.weather, stormOver })
+      else weather.target = Math.min(1, wantedCalm({ mission: session?.def ?? null, setting: store.value.weather, stormOver }) + (strait ? stormBack(strait.right, strait.total) * 0.8 : 0))
       weather.update(delta)
       world.uCalm.value = weather.value
       storm.calm = !weather.lightningAllowed

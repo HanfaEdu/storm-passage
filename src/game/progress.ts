@@ -29,12 +29,14 @@ export interface Progress {
   nature: string[]
   /** 12C4: sea life seen, photographed and identified, by biota id. */
   biota: Record<string, BiotaRecord>
+  /** 12D: the highest answer combo reached (shown in teacher mode). */
+  bestCombo: number
 }
 
 export const progressKey = 'storm-passage.progress'
 
 export function emptyProgress(): Progress {
-  return { unlocked: 1, best: {}, journal: [], distance: 0, edu: {}, nature: [], biota: {} }
+  return { unlocked: 1, best: {}, journal: [], distance: 0, edu: {}, nature: [], biota: {}, bestCombo: 0 }
 }
 
 export function sanitizeProgress(raw: unknown): Progress {
@@ -74,6 +76,7 @@ export function sanitizeProgress(raw: unknown): Progress {
     }
   }
   if (Array.isArray(o.nature)) out.nature = o.nature.filter((e): e is string => typeof e === 'string').slice(0, 50)
+  if (typeof o.bestCombo === 'number' && Number.isFinite(o.bestCombo)) out.bestCombo = Math.min(99, Math.max(0, Math.floor(o.bestCombo)))
   if (typeof o.distance === 'number' && Number.isFinite(o.distance)) out.distance = Math.max(0, o.distance)
   if (Array.isArray(o.journal)) out.journal = o.journal.filter((e): e is string => typeof e === 'string').slice(0, 200)
   return out
@@ -121,6 +124,7 @@ export function recordResult(
     edu: p.edu,
     nature: p.nature,
     biota: p.biota,
+    bestCombo: p.bestCombo,
   }
 }
 
@@ -141,6 +145,12 @@ export function addDistance(p: Progress, metres: number): Progress {
 /** Add a discovery once; ignores repeats. */
 export function addJournal(p: Progress, entry: string): Progress {
   return p.journal.includes(entry) ? p : { ...p, journal: [...p.journal, entry] }
+}
+
+/** Keep the highest combo reached; never lowers it. */
+export function recordCombo(p: Progress, level: number): Progress {
+  const n = Math.min(99, Math.max(0, Math.floor(level)))
+  return n > p.bestCombo ? { ...p, bestCombo: n } : p
 }
 
 /** Remember that a phenomenon's info card was shown; ignores repeats. */

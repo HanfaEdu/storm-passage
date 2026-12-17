@@ -41,6 +41,34 @@
       "petunjuk": "Pikirkan benda di langit yang terlihat jelas pada malam yang cerah.",
       "pembahasan": "Pelaut tradisional mengenali arah dari tempat bintang dan rasi bintang terbit dan terbenam, misalnya Rasi Pari di selatan. Pengetahuan itu diwariskan dari pelaut ke pelaut.",
       "tingkat": 2
+    },
+    {
+      "id": "bintang-4",
+      "tingkat": 1,
+      "tanya": "Bintang yang tampak tidak bergeser banyak dan dipakai sebagai petunjuk di belahan Bumi utara disebut ...",
+      "pilihan": [
+        "Bintang Utara",
+        "Bulan",
+        "Matahari"
+      ],
+      "benar": 0,
+      "petunjuk": "Bintang ini ada di dekat arah Utara.",
+      "pembahasan": "Bintang Utara (Polaris) berada hampir tepat di arah Utara di belahan Bumi utara.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "bintang-5",
+      "tingkat": 3,
+      "tanya": "Rasi bintang berguna bagi pelaut karena ...",
+      "pilihan": [
+        "pola bintang yang sama bisa dikenali untuk menentukan arah",
+        "bintang memberi cahaya yang hangat",
+        "bintang menentukan kedalaman laut"
+      ],
+      "benar": 0,
+      "petunjuk": "Pola bintang dihafal turun-temurun.",
+      "pembahasan": "Pelaut mengenali pola rasi bintang untuk memperkirakan arah ketika tidak ada kompas.",
+      "perluCekGuru": true
     }
   ]
 }
