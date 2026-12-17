@@ -45,6 +45,7 @@ const interactive = [
   '#zone-bl #camera-button',
   '#zone-bl #horn-button',
   '#zone-bl #power-button',
+  '#zone-bl #sonar-button',
   '#zone-bl #focus-button',
   '#stick',
   '#zoom',
@@ -521,11 +522,18 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.click('#menu-free')
   await page.waitForSelector('#menu', { state: 'hidden' })
   await page.waitForSelector('#dive-button:not([hidden])')
-  await check(page, 'free roam with dive button', 'dive-button')
+  await check(page, 'free roam with dive button and sonar button', 'dive-button')
+  // 12C3: the sonar card with a profile (pings 60 m apart), then closed again.
+  await page.evaluate(() => { window.__sonar = window.stormPassage.showSonar() })
+  await page.waitForSelector('#quiz:not([hidden]) .sonar-chart')
+  await check(page, 'sonar card with profile', 'sonar-card')
+  await page.click('#quiz .quiz-next:last-of-type')
+  await page.waitForSelector('#quiz', { state: 'hidden' })
   await page.evaluate(() => window.stormPassage.forceDive())
   await page.waitForFunction(() => window.stormPassage.diveState().phase === 'under', null, { timeout: 90000 })
   await page.waitForSelector('#depth:not([hidden])')
-  await check(page, 'under water: depth gauge', 'dive-under')
+  await page.waitForSelector('#dive-extra:not([hidden])')
+  await check(page, 'under water: depth gauge with pressure, temperature and salinity', 'dive-under')
   await page.evaluate((text) => {
     for (const n of [1, 2, 3]) window.stormPassage.toast.push({ text: `${n}. ${text}` })
   }, longText)

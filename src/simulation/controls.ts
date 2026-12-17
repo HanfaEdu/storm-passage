@@ -30,6 +30,8 @@ export interface ControlHooks {
   toggleDive(): void
   /** X or the Sail / Engine button. */
   togglePower(): void
+  /** N or the Sonar button. */
+  sonar(): void
 }
 
 type Pointer = { x: number; y: number }
@@ -146,6 +148,7 @@ export class Controls {
           'KeyC',
           'KeyQ',
           'KeyX',
+          'KeyN',
           'KeyP',
           'Space',
           'ArrowUp',
@@ -191,6 +194,9 @@ export class Controls {
           break
         case 'KeyX':
           hooks.togglePower()
+          break
+        case 'KeyN':
+          hooks.sonar()
           break
         case 'KeyM':
           notify(t(sound.toggle() ? 'sound.on' : 'sound.off'))

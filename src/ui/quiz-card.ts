@@ -149,6 +149,85 @@ export class QuizCard {
     })
   }
 
+  /**
+   * The sonar card (12C3): the latest echo and a profile of the sea floor from the pings so far. `again` sends another
+   * ping from where the boat is. Resolves when closed.
+   */
+  showSonar(view: {
+    echo: number
+    depth: number | null
+    points: { s: number; depth: number }[]
+    again: () => { echo: number; depth: number | null; points: { s: number; depth: number }[] } | null
+  }): Promise<void> {
+    return new Promise((resolve) => {
+      const card = el('section', 'card quiz-card')
+      card.setAttribute('role', 'dialog')
+      card.setAttribute('aria-modal', 'true')
+      const heading = el('h2', undefined, t('sonar.title'))
+      heading.id = 'quiz-sonar-title'
+      card.setAttribute('aria-labelledby', heading.id)
+      const result = el('p', 'quiz-score')
+      const chart = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+      chart.setAttribute('viewBox', '0 0 300 130')
+      chart.setAttribute('class', 'sonar-chart')
+      chart.setAttribute('role', 'img')
+      chart.setAttribute('aria-label', t('sonar.profile'))
+      const draw = (data: typeof view) => {
+        result.replaceChildren()
+        const echo = data.echo.toFixed(3).replace('.', ',')
+        const lines = [t('sonar.echo', { s: echo }), data.depth !== null ? t('sonar.depth', { d: Math.round(data.depth) }) : t('sonar.hint', { s: echo })]
+        result.append(...lines.flatMap((line, i) => (i ? [document.createElement('br'), line] : [line])))
+        chart.replaceChildren()
+        const pts = data.points
+        const maxS = Math.max(100, ...pts.map((p) => p.s))
+        const maxD = Math.max(20, ...pts.map((p) => p.depth))
+        const x = (s: number) => 28 + (s / maxS) * 262
+        const y = (d: number) => 14 + (d / maxD) * 90
+        const ns = 'http://www.w3.org/2000/svg'
+        const label = (text: string, lx: number, ly: number, anchor = 'start') => {
+          const node = document.createElementNS(ns, 'text')
+          node.setAttribute('x', String(lx))
+          node.setAttribute('y', String(ly))
+          node.setAttribute('text-anchor', anchor)
+          node.textContent = text
+          chart.append(node)
+        }
+        label('0 m', 2, 18)
+        label(`${Math.round(maxD)} m`, 2, 108)
+        label(t('sonar.axis'), 160, 124, 'middle')
+        if (pts.length) {
+          const line = document.createElementNS(ns, 'polyline')
+          line.setAttribute('class', 'line')
+          line.setAttribute('points', pts.map((p) => `${x(p.s).toFixed(1)},${y(p.depth).toFixed(1)}`).join(' '))
+          chart.append(line)
+          const last = pts[pts.length - 1]
+          const dot = document.createElementNS(ns, 'circle')
+          dot.setAttribute('class', 'dot')
+          dot.setAttribute('cx', x(last.s).toFixed(1))
+          dot.setAttribute('cy', y(last.depth).toFixed(1))
+          dot.setAttribute('r', '3.5')
+          chart.append(dot)
+        } else label(t('sonar.empty'), 160, 64, 'middle')
+      }
+      draw(view)
+      const again = el('button', 'quiz-next', t('sonar.again'))
+      again.type = 'button'
+      again.addEventListener('click', () => {
+        const next = view.again()
+        if (next) draw({ ...view, ...next })
+      })
+      const close = el('button', 'quiz-next', t('sonar.close'))
+      close.type = 'button'
+      close.addEventListener('click', () => {
+        this.close()
+        resolve()
+      })
+      card.append(heading, result, chart, el('p', 'sonar-note', t('sonar.scale')), el('p', 'sonar-note', t('sonar.formula') + '. ' + t('sonar.tip')), again, close)
+      this.show(card)
+      close.focus({ preventScroll: true })
+    })
+  }
+
   /** The end-of-run screen. Resolves when the student closes it. */
   showSummary(view: SummaryView): Promise<void> {
     const { summary } = view

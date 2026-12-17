@@ -15,16 +15,21 @@ import {
   ShaderMaterial,
   SphereGeometry,
   Vector2,
+  Vector3,
   type WebGLRenderer,
 } from 'three'
 import { deckY, masts } from '../boat/pinisi-geometry.ts'
 import { whalePosition, type DiveWorld } from './dive.ts'
+import { colorsAt } from '../world/seafloor.ts'
 
 const fog = `
+  uniform vec3 uColorLoss;
+  uniform float uDensity;
+  uniform vec3 uFogColor;
   varying vec3 vWorld;
   vec3 fogged(vec3 c) {
-    float f = 1. - exp(-distance(cameraPosition, vWorld) * .017);
-    return mix(c, vec3(.012,.11,.17), f);
+    float f = 1. - exp(-distance(cameraPosition, vWorld) * uDensity);
+    return mix(c * uColorLoss, uFogColor, f);
   }`
 
 export interface BoatParts {
@@ -39,7 +44,13 @@ export class DeepSea {
   private boat = new Group()
   private whale = new Group()
   private tail = new Group()
-  private uniforms = { uTime: { value: 0 } }
+  private uniforms = {
+    uTime: { value: 0 },
+    // Depth tint (12C3): red fades first, then green; the water gets thicker and darker.
+    uColorLoss: { value: new Vector3(1, 1, 1) },
+    uDensity: { value: 0.017 },
+    uFogColor: { value: new Vector3(0.012, 0.11, 0.17) },
+  }
   private time = 0
   private size = new Vector2()
   private owned: { dispose(): void }[] = []
@@ -200,6 +211,12 @@ export class DeepSea {
   place(d: DiveWorld, helm: { thrust: number; turn: number }, dt: number) {
     this.time += dt
     this.uniforms.uTime.value = this.time
+    // Colours by depth: red is gone within a few metres, blue lasts; below 200 m it is twilight, below 1000 m dark.
+    const c = colorsAt(-d.y)
+    this.uniforms.uColorLoss.value.set(0.25 + 0.75 * c.red, 0.35 + 0.65 * c.green, 0.5 + 0.5 * c.blue)
+    const deep = Math.min(1, Math.max(0, (-d.y - 10) / 50))
+    this.uniforms.uDensity.value = 0.017 + 0.012 * deep
+    this.uniforms.uFogColor.value.set(0.012 * (1 - 0.7 * deep), 0.11 * (1 - 0.75 * deep), 0.17 * (1 - 0.6 * deep))
     const w = whalePosition(d)
     this.whale.position.set(w.x, w.y, w.z)
     this.whale.rotation.y = Math.PI - d.whaleAngle
