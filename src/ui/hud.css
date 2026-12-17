@@ -1824,3 +1824,29 @@ canvas.idle {
     animation: none;
   }
 }
+
+/* Nature info card (12C2) shares the quiz card; this is its small icon, fact line and teacher note. */
+#quiz .info-icon {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+#quiz .quiz-fact {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #ffffff14;
+}
+#quiz .quiz-check {
+  font-size: 12px;
+  opacity: 0.75;
+  font-style: italic;
+}
+/* Sea fog (12C2): a white veil over the sea, below the HUD. Its strength is set from the game. */
+#fog-veil {
+  position: fixed;
+  inset: 0;
+  background: #cfd8de;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s linear;
+}

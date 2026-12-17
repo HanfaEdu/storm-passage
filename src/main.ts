@@ -28,6 +28,8 @@ import { detectDevice, isSetting, lighterLevel, resolveQuality, skipFrame } from
 import { Hull, damageLevel } from './game/hull.ts'
 import { MissionWorld } from './world/objects.ts'
 import { HazardTracker, hazardsOf, kitsOf, pickKits, repairKitAmount, type Hazard, type Kit } from './world/hazards.ts'
+import { fogAmount, PhenomenaField, type Kind as NatureKind } from './world/phenomena.ts'
+import { alamCards } from './edu/alam.ts'
 import { throughBonus, WaveWatcher, waveEta, warningSeconds } from './game/wave-warning.ts'
 import { hullAfterRestart, MissionRunner, type Checkpoint, type Origin, type RunnerEvent } from './game/mission-runner.ts'
 import { rulesFor, type Difficulty, type DifficultyRules } from './game/difficulty.ts'
@@ -39,7 +41,7 @@ import {
   hasProgress,
   loadStoredProgress,
   migrateProgress,
-  recordQuiz,
+  recordQuiz, recordNature,
   recordResult,
   isNewRecord,
   bestScore,
@@ -171,6 +173,8 @@ async function launch() {
     /** Last hazard kind announced, so a toast is not repeated every step. */
     lastHazard: string | null
     lastHazardAt: number
+    /** Natural phenomena (12C2) and what the boat is still carrying from them: seconds of engine jam, held by a rope, sail tangled. */
+    pheno: { field: PhenomenaField; jam: number; hold: number; sailPen: number; sailFactor: number } | null
   } | null = null
   // The last restart point of the mission that was played: kept after a failure so the result screen can offer it.
   let lastCheckpoint: { id: string; origin: Origin; cp: Checkpoint } | null = null
@@ -358,6 +362,7 @@ async function launch() {
       session = null
       vessel.speedLimit = null
       vessel.slowdown = 0
+      fogVeil.style.opacity = '0'
       missionWorld.clear()
     }
     if (freeMeters > 0) {
@@ -383,11 +388,16 @@ async function launch() {
       sail.lastLuffHint = time
       toast.push({ id: 'luff', kind: 'info', text: t('wind.zone.luff'), duration: 2800 })
     }
-    return { mode: sail.power.mode, push: push.push, luff: push.luff }
+    const ph = session.pheno
+    return { mode: sail.power.mode, push: push.push * (ph && ph.sailPen > 0 ? ph.sailFactor : 1), luff: push.luff }
   }
   function togglePower() {
     const sail = session?.sail
     if (!sail || !flow.playing) return
+    if (session?.pheno && session.pheno.jam > 0) {
+      toast.push({ id: 'power', kind: 'warn', text: t('pheno.jammed'), duration: 2500 })
+      return
+    }
     const before = sail.power.mode
     const next = sail.power.toggle()
     toast.push({
@@ -439,6 +449,18 @@ async function launch() {
       waveWatch: new WaveWatcher(),
       lastHazard: null,
       lastHazardAt: -99,
+      pheno: def.phenomena?.length
+        ? {
+            field: new PhenomenaField(def.phenomena, origin, {
+              from: origin.heading + (def.wind?.from ?? 0.5),
+              speed: def.wind?.speed ?? 8,
+            }),
+            jam: 0,
+            hold: 0,
+            sailPen: 0,
+            sailFactor: 1,
+          }
+        : null,
       runner: new MissionRunner(def, origin, {
         resume: resume?.cp,
         maxCheckpoints: rules.checkpoints ? rules.maxCheckpoints : 0,
@@ -666,6 +688,19 @@ async function launch() {
         },
         hull,
         refreshHud,
+        phenomena: () => (session?.pheno?.field.active ?? []).map((p) => ({ kind: p.kind, phase: p.phase, x: p.x, z: p.z, radius: p.radius })),
+        phenoSpeed: (k: number) => (phenoSpeed = k),
+        /** Open a nature info card (for the layout check); resolves when it is closed. */
+        showNature: (kind: NatureKind) => {
+          const card = alamCards[kind]
+          return quiz.showInfo({
+            icon: card.icon,
+            title: t(`alam.${kind}.title` as StringKey),
+            text: t(`alam.${kind}.text` as StringKey),
+            fact: t(`alam.${kind}.fact` as StringKey),
+            check: card.perluCekGuru,
+          })
+        },
         forceHud: (state: typeof hudForce) => (hudForce = state),
         view: (yaw: number, tilt: number, range: number) => camera.chase.view(yaw, tilt, range),
         flash: (value: number | null) => (storm.hold = value),
@@ -851,7 +886,12 @@ async function launch() {
               charging: session.sail.power.charging,
             }
           : null,
-      hazards: session?.hazards ? nearHazards(session.hazards.list) : undefined,
+      hazards: session
+        ? [
+            ...(session.hazards ? nearHazards(session.hazards.list) : []),
+            ...(session.pheno ? session.pheno.field.active.filter((p) => p.kind !== 'fog') : []),
+          ]
+        : undefined,
       kits: session ? session.kits.filter((k) => !k.taken) : undefined,
       cargo: null,
       wave: currentWave(),
@@ -863,6 +903,94 @@ async function launch() {
         depth: dive.submerged && diveWorld ? depthMeters(diveWorld.y) : null,
       },
     })
+  }
+  const fogVeil = document.getElementById('fog-veil')!
+  // Test hook: run the phenomena clock faster (the software renderer plays a mission slowly).
+  let phenoSpeed = 1
+  let fogShown = 0
+  /** The first time a kind of phenomenon appears its info card is shown (a full card on Easy, a banner otherwise). */
+  function natureCard(kind: NatureKind) {
+    if (progress.nature.includes(kind)) return
+    save(recordNature(progress, kind))
+    const card = alamCards[kind]
+    const title = t(`alam.${kind}.title` as StringKey)
+    if (store.value.difficulty === 'mudah') {
+      void quiz.showInfo({
+        icon: card.icon,
+        title,
+        text: t(`alam.${kind}.text` as StringKey),
+        fact: t(`alam.${kind}.fact` as StringKey),
+        check: card.perluCekGuru,
+      })
+    } else toast.push({ id: 'alam-' + kind, kind: 'info', text: `${title}: ${t(`alam.${kind}.fact` as StringKey)}`, duration: 7000 })
+  }
+  /** Waterspouts, whirlpools, currents, fog, litter, floats, ships and pumice (12C2). */
+  function phenomenaStep(dt: number) {
+    const ph = session?.pheno
+    if (!session || !ph) return
+    const sail = session.sail
+    ph.jam = Math.max(0, ph.jam - dt)
+    ph.hold = Math.max(0, ph.hold - dt)
+    ph.sailPen = Math.max(0, ph.sailPen - dt)
+    const r = ph.field.update(
+      dt * phenoSpeed,
+      session.runner.elapsed * phenoSpeed,
+      { x: vessel.position.x, z: vessel.position.z, speed: vessel.speed / speedScale, heading: vessel.heading, engine: sail?.power.mode === 'engine' },
+      session.rules,
+    )
+    vessel.position.x += r.effect.push.x * dt
+    vessel.position.z += r.effect.push.z * dt
+    vessel.heading += r.effect.spin * dt
+    if (r.effect.damage > 0) hull.hit(r.effect.damage * dt)
+    vessel.slowdown = Math.max(vessel.slowdown, r.effect.slow, sail?.power.mode === 'engine' ? 1 - r.effect.engine : 0)
+    if (ph.hold > 0) vessel.bump(0, 0)
+    if (ph.jam > 0 && sail?.power.mode === 'engine') sail.power.setMode('sail')
+    for (const kind of r.started) {
+      sound.cue(kind === 'ship' ? 'horn' : 'rumble')
+      toast.push({ id: 'pheno-' + kind, kind: 'warn', text: t(`alam.${kind}.warn` as StringKey), duration: 5000 })
+      natureCard(kind)
+    }
+    for (const shot of r.shots) {
+      switch (shot.type) {
+        case 'fling':
+          vessel.position.x += shot.x
+          vessel.position.z += shot.z
+          vessel.speed = 0
+          sound.cue('bump')
+          toast.push({ id: 'pheno-hit', kind: 'warn', text: t('pheno.caught'), duration: 4000 })
+          break
+        case 'hit':
+          hull.hit(shot.damage)
+          if (shot.from === 'ship') toast.push({ id: 'pheno-ship', kind: 'warn', text: t('pheno.ship'), duration: 3000 })
+          break
+        case 'sail':
+          ph.sailPen = shot.seconds
+          ph.sailFactor = shot.factor
+          break
+        case 'jam':
+          ph.jam = shot.seconds
+          toast.push({ id: 'pheno-jam', kind: 'warn', text: t('pheno.jam'), duration: 3500 })
+          break
+        case 'tangle':
+          ph.hold = shot.seconds
+          session.runner.addBonus(shot.points)
+          toast.push({ id: 'pheno-tangle', kind: 'warn', text: t('pheno.tangle'), duration: 3500 })
+          break
+        case 'collect':
+          session.runner.addBonus(shot.points)
+          session.runner.addCollected(1)
+          sound.cue('checkpoint')
+          toast.push({ id: 'pheno-collect', kind: 'ok', text: t('pheno.collect'), duration: 3000 })
+          break
+        default:
+          break
+      }
+    }
+    const fog = Math.round(fogAmount(r.effect.visibility) * 60) / 100
+    if (fog !== fogShown) {
+      fogShown = fog
+      fogVeil.style.opacity = String(fog)
+    }
   }
   /** Reefs, rocks, shoals and repair kits (12C): what the boat feels each step. */
   function hazardStep(dt: number) {
@@ -943,6 +1071,7 @@ async function launch() {
         session.rules,
       )
       hazardStep(dt)
+      phenomenaStep(dt)
       const sample = waveSample()
       for (const w of session.waveWatch.update(dt, sample, { heading: vessel.heading, speed: vessel.speed / speedScale })) {
         if (w.type === 'warning') {
@@ -1049,6 +1178,7 @@ async function launch() {
         boat.update(vessel, time, renderer)
         placeLights(world, vessel, boat.design)
         const view = session?.runner.viewFrom(vessel.position)
+        if (session?.pheno) missionWorld.updatePhenomena(session.pheno.field.active, ocean.sea, time, dt)
         missionWorld.update(
           time,
           dt,

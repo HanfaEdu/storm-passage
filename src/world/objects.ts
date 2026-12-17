@@ -24,6 +24,7 @@ import type { World } from '../render/world.ts'
 import type { Sea } from '../ocean/spectrum.ts'
 import type { Marker } from '../game/mission-runner.ts'
 import type { Hazard, Kit } from './hazards.ts'
+import type { Kind, Phenomenon } from './phenomena.ts'
 import common from '../render/common.glsl?raw'
 
 // Everything a mission puts on the sea: buoys, checkpoint rings, rafts with
@@ -113,6 +114,10 @@ export class MissionWorld {
   private hazardRings: { mesh: InstancedMesh; list: Hazard[] } | null = null
   private kitObjects: { object: Object3D; kit: Kit; floater: Floater }[] = []
   private ringClock = 0
+  /** Sea-shader slots taken by reefs and shoals; phenomena use the ones after them (at most 8). */
+  private hazardSlots = 0
+  private tint = true
+  private phenomena = new Map<number, { object: Object3D; kind: Kind; children: { o: Object3D; dx: number; dz: number }[]; clock: number }>()
   private readonly world: World
   private readonly shared: Record<string, ShaderMaterial>
 
@@ -125,6 +130,12 @@ export class MissionWorld {
       lampSteady: material(world, { tint: [1, 0.9, 0.6], glow: 6 }),
       wood: material(world, { tint: [0.34, 0.22, 0.12] }),
       stone: material(world, { tint: [0.22, 0.23, 0.25] }),
+      funnel: material(world, { tint: [0.3, 0.32, 0.36], glow: 0.06, additive: true }),
+      litter: material(world, { tint: [0.9, 0.35, 0.3], glow: 0.1 }),
+      litter2: material(world, { tint: [0.3, 0.55, 0.9], glow: 0.1 }),
+      deck: material(world, { tint: [0.6, 0.15, 0.12] }),
+      navRed: material(world, { tint: [1, 0.1, 0.1], glow: 1.2 }),
+      navGreen: material(world, { tint: [0.1, 1, 0.3], glow: 1.2 }),
       surf: material(world, { tint: [0.85, 0.95, 1], glow: 0.5, additive: true }),
       kit: material(world, { tint: [0.95, 0.45, 0.1], glow: 0.7 }),
       ring: material(world, { tint: [1, 0.62, 0.22], glow: 2.2, blink: 1.2, additive: true, alwaysVisible: true }),
@@ -298,6 +309,8 @@ export class MissionWorld {
     }
     const colored = rings.slice(0, 24)
     colored.forEach((h, i) => this.world.uReefs.value[i].set(h.x, h.z, h.radius, h.kind === 'reef' ? 1 : 2))
+    this.hazardSlots = colored.length
+    this.tint = tint
     this.world.uReefCount.value = tint ? colored.length : 0
     for (const kit of kits) {
       const object = new Group()
@@ -313,6 +326,97 @@ export class MissionWorld {
       this.kitObjects.push({ object, kit, floater })
       this.group.add(object)
     }
+  }
+
+  private buildPhenomenon(p: Phenomenon) {
+    const object = new Group()
+    const children: { o: Object3D; dx: number; dz: number }[] = []
+    if (p.kind === 'waterspout') {
+      // A narrow funnel, wide at the cloud and thin at the sea; a short stack of rings is enough.
+      const funnel = this.mesh(new CylinderGeometry(9, 2.2, 80, 20, 1, true), 'funnel')
+      funnel.position.y = 40
+      object.add(funnel)
+    } else if (p.kind === 'ship') {
+      const hull = this.mesh(new BoxGeometry(14, 5, 70), 'deck')
+      hull.position.y = 2
+      const house = this.mesh(new BoxGeometry(10, 8, 12), 'white')
+      house.position.set(0, 8, 22)
+      const boxes = this.mesh(new BoxGeometry(11, 6, 34), 'stone')
+      boxes.position.set(0, 7, -10)
+      const red = this.mesh(new SphereGeometry(0.9, 6, 4), 'navRed')
+      red.position.set(-7.2, 9, -30)
+      const green = this.mesh(new SphereGeometry(0.9, 6, 4), 'navGreen')
+      green.position.set(7.2, 9, -30)
+      object.add(hull, house, boxes, red, green)
+    } else if (p.kind === 'fad') {
+      for (let i = 0; i < 5; i++) {
+        const buoy = this.buoy('lamp')
+        const dx = (i - 2) * (p.radius / 2.2)
+        buoy.position.x = dx
+        object.add(buoy)
+        children.push({ o: buoy, dx, dz: 0 })
+      }
+    } else if (p.kind === 'debris') {
+      const geometry = new BoxGeometry(1.2, 0.35, 0.9)
+      for (let i = 0; i < 14; i++) {
+        const a = i * 2.399
+        const r = p.radius * 0.8 * Math.sqrt((i + 0.5) / 14)
+        const bit = this.mesh(geometry, i % 2 ? 'litter' : 'litter2')
+        const dx = Math.cos(a) * r
+        const dz = Math.sin(a) * r
+        bit.position.set(dx, 0, dz)
+        bit.rotation.y = i
+        object.add(bit)
+        children.push({ o: bit, dx, dz })
+      }
+    }
+    this.group.add(object)
+    const entry = { object, kind: p.kind, children, clock: 1 }
+    this.phenomena.set(p.seed, entry)
+    return entry
+  }
+
+  /**
+   * Draw the phenomena that are up (12C2): a funnel that lowers during its warning, a ship, floats and litter,
+   * and sea-shader rings for whirlpools, currents and pumice. Called every frame with the field's active list.
+   */
+  updatePhenomena(list: readonly Phenomenon[], sea: Sea, time: number, dt: number) {
+    this.group.visible = true
+    const seen = new Set<number>()
+    let slot = this.hazardSlots
+    const limit = Math.min(24, this.hazardSlots + 8)
+    for (const p of list) {
+      seen.add(p.seed)
+      let entry = this.phenomena.get(p.seed) ?? this.buildPhenomenon(p)
+      const o = entry.object
+      o.visible = true
+      entry.clock += dt
+      const base = sea.height(p.x, p.z)
+      o.position.set(p.x, base, p.z)
+      const fade = p.phase === 'tanda' ? p.t / 10 : p.phase === 'reda' ? 1 - Math.min(1, p.t / 8) : 1
+      if (p.kind === 'waterspout') {
+        const f = Math.max(0.02, p.phase === 'tanda' ? Math.min(1, p.t / 10) : fade)
+        o.scale.set(1, f, 1)
+        o.rotation.y = time * 3
+        o.position.y = base - 1
+      } else if (p.kind === 'ship') {
+        o.rotation.y = Math.atan2(-p.vx, -p.vz)
+        o.position.y = base + 1
+      } else if (entry.children.length && entry.clock >= 0.25) {
+        entry.clock = 0
+        for (const c of entry.children) c.o.position.y = sea.height(p.x + c.dx, p.z + c.dz) - base + 0.25
+      }
+      // Sea-shader ring (not for fog, which is a screen veil, nor for the ship).
+      const code = { whirlpool: 3, current: 4, pumice: 5, debris: 6, fad: 7, waterspout: 8 }[p.kind as string]
+      if (code && slot < limit) this.world.uReefs.value[slot++].set(p.x, p.z, p.radius * (p.kind === 'waterspout' ? 1.6 : fade > 0 ? 1 : 0), code)
+    }
+    for (const [seed, entry] of this.phenomena)
+      if (!seen.has(seed)) {
+        this.group.remove(entry.object)
+        entry.object.traverse((n) => (n as Mesh).geometry?.dispose())
+        this.phenomena.delete(seed)
+      }
+    this.world.uReefCount.value = this.tint ? slot : 0
   }
 
   private harbor(x: number, z: number, f: { x: number; z: number }, s: { x: number; z: number }) {
@@ -365,6 +469,8 @@ export class MissionWorld {
     this.floaters = []
     this.hazardRings = null
     this.kitObjects = []
+    this.phenomena.clear()
+    this.hazardSlots = 0
     this.world.uReefCount.value = 0
     this.statics = []
     this.flares = []

@@ -23,12 +23,14 @@ export interface Progress {
   journal: string[]
   distance: number // metres sailed in free roam
   edu: Record<string, EduEntry> // quiz results by question id
+  /** 12C2: kinds of natural phenomena whose info card has been shown (once each). */
+  nature: string[]
 }
 
 export const progressKey = 'storm-passage.progress'
 
 export function emptyProgress(): Progress {
-  return { unlocked: 1, best: {}, journal: [], distance: 0, edu: {} }
+  return { unlocked: 1, best: {}, journal: [], distance: 0, edu: {}, nature: [] }
 }
 
 export function sanitizeProgress(raw: unknown): Progress {
@@ -55,6 +57,7 @@ export function sanitizeProgress(raw: unknown): Progress {
         out.edu[id] = { tries: Math.max(0, Math.floor(v.tries)), firstTry: v.firstTry }
     }
   }
+  if (Array.isArray(o.nature)) out.nature = o.nature.filter((e): e is string => typeof e === 'string').slice(0, 50)
   if (typeof o.distance === 'number' && Number.isFinite(o.distance)) out.distance = Math.max(0, o.distance)
   if (Array.isArray(o.journal)) out.journal = o.journal.filter((e): e is string => typeof e === 'string').slice(0, 200)
   return out
@@ -100,6 +103,7 @@ export function recordResult(
     journal: p.journal,
     distance: p.distance,
     edu: p.edu,
+    nature: p.nature,
   }
 }
 
@@ -120,6 +124,11 @@ export function addDistance(p: Progress, metres: number): Progress {
 /** Add a discovery once; ignores repeats. */
 export function addJournal(p: Progress, entry: string): Progress {
   return p.journal.includes(entry) ? p : { ...p, journal: [...p.journal, entry] }
+}
+
+/** Remember that a phenomenon's info card was shown; ignores repeats. */
+export function recordNature(p: Progress, kind: string): Progress {
+  return p.nature.includes(kind) ? p : { ...p, nature: [...p.nature, kind] }
 }
 
 /** Record a finished question: adds its answers to `tries`, keeps the latest first-try result. */
