@@ -221,7 +221,7 @@ function sail(def, { dt = 1 / 20, limit = 600, heading = 0 } = {}) {
       hull: hull.value,
     })) {
       seen.push(e)
-      if (e.type === 'quiz' || e.type === 'gate-quiz' || e.type === 'field-quiz') run.quizDone()
+      if (e.type === 'quiz' || e.type === 'gate-quiz' || e.type === 'field-quiz' || e.type === 'strait') run.quizDone()
       if (e.type === 'thunder') thunderHeard = true
       if (e.type === 'mission-complete' || e.type === 'mission-failed') result = e
     }

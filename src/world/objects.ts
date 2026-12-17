@@ -150,6 +150,8 @@ export class MissionWorld {
       gateGood: material(world, { tint: [0.15, 1, 0.45], glow: 2.4 }),
       gateBad: material(world, { tint: [1, 0.12, 0.08], glow: 2.4 }),
       eagle: material(world, { tint: [0.4, 0.9, 1], glow: 2.2, additive: true, alwaysVisible: true }),
+      bottle: material(world, { tint: [0.7, 1, 0.95], glow: 1.6, blink: 0.5 }),
+      bottleBeam: material(world, { tint: [0.6, 1, 0.9], glow: 0.9, additive: true, alwaysVisible: true }),
     }
     this.ring = new Mesh(new RingGeometry(0.93, 1, 72), this.shared.ring)
     this.ring.rotation.x = -Math.PI / 2
@@ -476,6 +478,7 @@ export class MissionWorld {
     }
     this.floaters = []
     this.gates = []
+    this.bottles = []
     this.eagle = null
     this.hazardRings = null
     this.kitObjects = []
@@ -498,6 +501,8 @@ export class MissionWorld {
   private gates: { gate: Gate; object: Group; parts: Mesh[]; floaters: Floater[]; label: Sprite; sink: number; state: 'open' | 'good' | 'bad' }[] = []
   /** 12D3: Mata Elang: bright rings drawn around these hazards until `setEagle(null)`. */
   private eagleClock = 0
+  /** 12D4: message bottles on the sea, by their index in the mission's list. */
+  private bottles: { object: Group; floater: Floater }[] = []
   private eagle: { mesh: InstancedMesh; list: { x: number; z: number; radius: number }[] } | null = null
 
   setEagle(list: { x: number; z: number; radius: number }[] | null) {
@@ -515,6 +520,44 @@ export class MissionWorld {
     this.group.add(mesh)
     this.eagle = { mesh, list }
     this.eagleClock = 1
+  }
+
+  /** 12D4: put the message bottles on the sea: a small glass bottle with a cork and a thin light pillar to find it by. */
+  setBottles(list: { x: number; z: number }[] | null) {
+    for (const b of this.bottles) {
+      this.group.remove(b.object)
+      this.floaters = this.floaters.filter((f) => f !== b.floater)
+      b.object.traverse((n) => (n as Mesh).geometry?.dispose())
+    }
+    this.bottles = []
+    if (!list || !list.length) return
+    this.group.visible = true
+    for (const p of list) {
+      const object = new Group()
+      const glass = this.mesh(new CylinderGeometry(0.45, 0.6, 1.8, 10), 'bottle')
+      glass.rotation.z = 1.2
+      glass.position.y = 0.4
+      const neck = this.mesh(new CylinderGeometry(0.2, 0.3, 0.8, 8), 'bottle')
+      neck.rotation.z = 1.2
+      neck.position.set(-1.1, 0.75, 0)
+      const cork = this.mesh(new CylinderGeometry(0.22, 0.22, 0.3, 8), 'deck')
+      cork.rotation.z = 1.2
+      cork.position.set(-1.55, 0.92, 0)
+      const pillar = this.mesh(new CylinderGeometry(0.35, 0.35, 34, 6, 1, true), 'bottleBeam')
+      pillar.position.y = 17
+      object.add(glass, neck, cork, pillar)
+      object.scale.setScalar(1.7)
+      const floater = { object, x: p.x, z: p.z, lift: 0.2 }
+      this.floaters.push(floater)
+      this.bottles.push({ object, floater })
+      this.group.add(object)
+    }
+  }
+
+  /** 12D4: a bottle is taken (or lost): it leaves the sea. */
+  hideBottle(index: number) {
+    const b = this.bottles[index]
+    if (b) b.object.visible = false
   }
 
   /** Put the gates for one question on the sea (or take them away with `null`). */

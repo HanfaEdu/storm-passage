@@ -69,7 +69,14 @@ export interface TeacherItem {
 }
 export interface TeacherTopic {
   name: string
+  /** 12D: how the student did on this topic ("2/3 right on the first try"); empty when nothing is answered yet. */
+  stat?: string
   items: TeacherItem[]
+}
+/** 12D: the teacher's overview: most-missed questions and the text the student copies. */
+export interface TeacherExtra {
+  missed: string[]
+  report: string
 }
 
 export interface MenuData {
@@ -83,6 +90,7 @@ export interface MenuData {
   biota?: { id: string; name: string; state: 'unknown' | 'seen' | 'known' }[]
   /** Empty unless teacher mode is on. */
   teacher: TeacherTopic[]
+  teacherExtra?: TeacherExtra
 }
 
 const star = (on: boolean) => (on ? '★' : '☆')
@@ -181,11 +189,44 @@ export class Menu {
     return wrap
   }
 
-  private teacherList(topics: TeacherTopic[]) {
+  private teacherList(topics: TeacherTopic[], extra?: TeacherExtra) {
     const box = el('details', 'teacher')
     box.append(el('summary', undefined, t('teacher.title')))
+    if (extra) {
+      box.append(el('h4', undefined, t('teacher.missed')))
+      if (extra.missed.length === 0) box.append(el('small', 'teacher-note', t('teacher.missed.none')))
+      else {
+        const ul = el('ul', 'teacher-missed')
+        for (const line of extra.missed) ul.append(el('li', undefined, line))
+        box.append(ul)
+      }
+      const status = el('small', 'teacher-note')
+      status.setAttribute('role', 'status')
+      const copyBox = el('textarea', 'quiz-copy')
+      copyBox.readOnly = true
+      copyBox.hidden = true
+      copyBox.rows = 6
+      copyBox.setAttribute('aria-label', t('summary.copy'))
+      const copy = el('button', 'quiz-next', t('summary.copy'))
+      copy.type = 'button'
+      copy.addEventListener('click', () => {
+        const failed = () => {
+          status.textContent = t('summary.copyfail')
+          copyBox.value = extra.report
+          copyBox.hidden = false
+          copyBox.focus()
+          copyBox.select()
+        }
+        if (!navigator.clipboard?.writeText) return failed()
+        navigator.clipboard.writeText(extra.report).then(() => {
+          copyBox.hidden = true
+          status.textContent = t('summary.copied')
+        }, failed)
+      })
+      box.append(copy, status, copyBox)
+    }
     for (const topic of topics) {
-      box.append(el('h4', undefined, topic.name))
+      box.append(el('h4', undefined, topic.stat ? `${topic.name} · ${topic.stat}` : topic.name))
       const ol = el('ol')
       for (const q of topic.items) {
         const li = el('li')
@@ -232,7 +273,7 @@ export class Menu {
     }
     const title = (text: string, small = false) => add(el(small ? 'h2' : 'h1', small ? 'sub' : 'title', text))
 
-    const { hasProgress, missions, journal, distance, teacher, difficulty, biota } = this.data()
+    const { hasProgress, missions, journal, distance, teacher, teacherExtra, difficulty, biota } = this.data()
     if (screen === 'menu') {
       title(t('game.name'))
       add(el('p', 'tagline', t('game.subtitle')))
@@ -295,7 +336,7 @@ export class Menu {
         if (!m.locked) focus.first ??= card
         list.append(card)
       }
-      if (teacher.length > 0) add(this.teacherList(teacher))
+      if (teacher.length > 0) add(this.teacherList(teacher, teacherExtra))
       add(button(t('missions.back'), () => this.flow.back(), { id: 'missions-back' }))
     } else if (screen === 'briefing') {
       const m = missions.find((x) => x.id === this.flow.missionId)
