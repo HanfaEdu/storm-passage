@@ -304,7 +304,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
     const { flow, menu } = window.stormPassage
     flow.start('mission')
     flow.finish()
-    menu.showResult({ success: true, title: 'Misi 1', time: '01:42', hull: '84%', stars: 2, hasNext: true, goals, score: 2345, record: true, level: 'Normal' })
+    menu.showResult({ success: true, title: 'Misi 1', time: '01:42', hull: '84%', stars: 2, hasNext: true, goals, score: 2345, record: true, level: 'Normal', coins: { earned: 174, total: 12345 } })
   }, demoGoals)
   await check(page, 'result (success)', 'result')
   await page.evaluate(() => {
@@ -414,6 +414,18 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await check(page, 'journal with notebook', 'journal-notebook')
   await page.evaluate(() => window.stormPassage.seedNotebook([]))
   await page.click('#journal-back')
+  // 12E: the shipyard with an empty purse, then rich with every look open and every part maxed.
+  await page.click('#menu-shipyard')
+  await check(page, 'shipyard', 'shipyard')
+  await page.evaluate(() => {
+    window.stormPassage.giveCoins(99999)
+    window.stormPassage.giveStars(30)
+  })
+  for (const part of ['layar', 'lambung', 'baterai', 'lampu']) for (let i = 0; i < 3; i++) await page.click(`#yard-buy-${part}`).catch(() => {})
+  await page.click('#yard-sail-kawung')
+  await page.click('#yard-hull-biru')
+  await check(page, 'shipyard maxed with looks', 'shipyard-rich')
+  await page.click('#yard-back')
   await page.close()
 
   }

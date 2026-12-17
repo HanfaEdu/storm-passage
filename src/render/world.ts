@@ -63,6 +63,9 @@ export function worldUniforms(maps: Awaited<ReturnType<typeof loadMaps>>) {
     uFoam: { value: maps.foam },
     uSteel: { value: maps.steel },
     uSize: { value: new Vector2() },
+    /** 12E sail pattern (0 plain, 1 weave, 2 songket, 3 kawung) and the multiplier on the painted hull colour. */
+    uPattern: { value: 0 },
+    uHullTint: { value: new Vector3(1, 1, 1) },
   }
 }
 export type World = ReturnType<typeof worldUniforms>

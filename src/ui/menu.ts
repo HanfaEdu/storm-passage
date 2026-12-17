@@ -40,6 +40,8 @@ export interface ResultView {
   canResume?: boolean
   /** The level the mission was sailed on, in words. */
   level?: string
+  /** 12E: Keping Rempah earned by this run and the purse after it. */
+  coins?: { earned: number; total: number }
 }
 
 export interface MenuActions {
@@ -57,6 +59,9 @@ export interface MenuActions {
   /** 12C4: open a Biota Card, or the food web, from the Sea Encyclopedia. */
   showBiota(id: string): void
   showWeb(): void
+  /** 12E: buy the next tier of a shipyard part; choose a sail pattern or a hull colour. */
+  buyPart(part: string): void
+  chooseLook(kind: 'sail' | 'hull', id: string): void
 }
 
 /** One question for the teacher's list (`?guru=1`); text is the bank's own. */
@@ -100,6 +105,29 @@ export interface NotebookView {
   report?: string
 }
 
+/** 12E: the shipyard page; every text is already in the player's language. */
+export interface ShipyardView {
+  coins: number
+  stars: number
+  parts: { id: string; name: string; effect: string; tier: number; max: number; price: number | null; canBuy: boolean }[]
+  sails: LookChoice[]
+  hulls: LookChoice[]
+}
+export interface LookChoice {
+  id: string
+  name: string
+  locked: boolean
+  /** Stars still needed when locked. */
+  need: number
+  selected: boolean
+}
+/** 12E: "12/30 cards" and where they come from. */
+export interface CollectionView {
+  have: number
+  total: number
+  parts: { label: string; have: number; total: number }[]
+}
+
 export interface MenuData {
   hasProgress: boolean
   missions: MissionCard[]
@@ -113,6 +141,10 @@ export interface MenuData {
   teacher: TeacherTopic[]
   teacherExtra?: TeacherExtra
   notebook?: NotebookView
+  shipyard?: ShipyardView
+  collection?: CollectionView
+  /** Keping Rempah in the purse, for the menu button. */
+  coins?: number
 }
 
 const star = (on: boolean) => (on ? '★' : '☆')
@@ -383,7 +415,7 @@ export class Menu {
     }
     const title = (text: string, small = false) => add(el(small ? 'h2' : 'h1', small ? 'sub' : 'title', text))
 
-    const { hasProgress, missions, journal, distance, teacher, teacherExtra, difficulty, biota, notebook } = this.data()
+    const { hasProgress, missions, journal, distance, teacher, teacherExtra, difficulty, biota, notebook, shipyard, collection, coins } = this.data()
     if (screen === 'menu') {
       title(t('game.name'))
       add(el('p', 'tagline', t('game.subtitle')))
@@ -400,12 +432,24 @@ export class Menu {
         }),
         button(t('menu.free'), () => this.act.startFree(), { id: 'menu-free', primary: missions.length === 0 }),
         button(t('menu.journal'), () => this.flow.openJournal(), { id: 'menu-journal' }),
+        button(coins !== undefined ? `${t('menu.shipyard')} · ${coins}` : t('menu.shipyard'), () => this.flow.openShipyard(), { id: 'menu-shipyard' }),
         button(t('settings'), () => this.act.openSettings(), { id: 'menu-settings' }),
         button(t('help'), () => this.act.openHelp(), { id: 'menu-help' }),
       )
     } else if (screen === 'journal') {
       title(t('journal.title'), true)
       add(el('p', 'story', t('journal.distance', { km: (distance / 1000).toFixed(1) })))
+      if (collection) {
+        const box = add(el('section', 'collection'))
+        box.append(el('h3', 'sub', t('collection.title', { have: collection.have, total: collection.total })))
+        const ul = el('ul', 'nb-badges')
+        for (const p of collection.parts) {
+          const li = el('li', p.have >= p.total && p.total > 0 ? 'earned' : '')
+          li.append(el('strong', undefined, p.label), el('span', undefined, t('nb.badge.have', { a: p.have, n: p.total })))
+          ul.append(li)
+        }
+        box.append(ul)
+      }
       if (journal.length === 0) add(el('p', 'story', t('journal.empty')))
       else {
         const ul = add(el('ul', 'objectives'))
@@ -427,6 +471,43 @@ export class Menu {
       }
       if (notebook) add(this.notebookPage(notebook))
       add(button(t('missions.back'), () => this.flow.back(), { id: 'journal-back' }))
+    } else if (screen === 'shipyard' && shipyard) {
+      title(t('yard.title'), true)
+      const purse = add(el('p', 'yard-coins'))
+      purse.id = 'yard-coins'
+      purse.append(el('span', 'clove', '✿'), el('strong', undefined, String(shipyard.coins)), el('span', undefined, ' ' + t('coins.name')))
+      add(el('p', 'story', t('yard.intro')))
+      const list = add(el('div', 'yard-parts'))
+      for (const part of shipyard.parts) {
+        const card = el('article', 'yard-part')
+        card.dataset.part = part.id
+        const dots = Array.from({ length: part.max }, (_, i) => (i < part.tier ? '●' : '○')).join(' ')
+        const head = el('h4', undefined, part.name)
+        const tier = el('span', 'yard-tier', dots)
+        tier.setAttribute('aria-label', t('yard.tier', { n: part.tier, max: part.max }))
+        head.append(tier)
+        card.append(head, el('small', undefined, part.effect))
+        const buyButton = button(part.price === null ? t('yard.full') : t('yard.buy', { price: part.price }), () => this.act.buyPart(part.id), {
+          disabled: !part.canBuy,
+          id: `yard-buy-${part.id}`,
+        })
+        card.append(buyButton)
+        list.append(card)
+      }
+      const looks = (heading: string, kind: 'sail' | 'hull', items: LookChoice[]) => {
+        add(el('h3', 'sub', heading))
+        const row = add(el('div', 'buttons yard-looks'))
+        for (const it of items) {
+          const b = button(it.locked ? t('yard.locked', { name: it.name, stars: it.need }) : it.name, () => this.act.chooseLook(kind, it.id), { disabled: it.locked, id: `yard-${kind}-${it.id}` })
+          b.setAttribute('aria-pressed', String(it.selected))
+          if (it.selected) b.classList.add('selected')
+          row.append(b)
+        }
+      }
+      add(el('p', 'story', t('yard.stars', { n: shipyard.stars })))
+      looks(t('yard.sails'), 'sail', shipyard.sails)
+      looks(t('yard.hulls'), 'hull', shipyard.hulls)
+      add(button(t('missions.back'), () => this.flow.back(), { id: 'yard-back' }))
     } else if (screen === 'missions') {
       title(t('missions.title'), true)
       const list = add(el('div', 'cards'))
@@ -489,6 +570,7 @@ export class Menu {
         this.countUp(value, r.score)
       }
       if (r.level) stat(t('result.level'), r.level)
+      if (r.coins) stat(t('coins.name'), t('result.coins', { n: r.coins.earned, total: r.coins.total }))
       if (r.success) {
         const s = el('p', 'stars big')
         s.setAttribute('aria-label', t('missions.stars', { n: r.stars }))

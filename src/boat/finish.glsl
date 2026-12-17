@@ -1,4 +1,5 @@
 uniform sampler2D uSteel;
+uniform vec3 uHullTint;
 varying vec3 vTint, vFinish, vNormal, vWorld, vLocal, vAxis;
 
 // Microfacet lobe with Schlick Fresnel, Trowbridge-Reitz distribution and
@@ -60,7 +61,9 @@ void main() {
   vec3 perturb = (dFdx(relief)*r1 + dFdy(relief)*r2) / max(.0000001,abs(det));
   n = normalize(n - sign(det)*clamp(perturb,vec3(-.19),vec3(.19)));
   float edge = fifth(1.-sat(dot(n,view)));
-  vec3 base = vTint * (.39 + patina*1.12)*(.71+.31*run)*(1.-weathering*.75);
+  // The shipyard's hull colour tints only the painted sides, never the masts and rigging.
+  vec3 tint = mix(vTint, vTint * uHullTint, paint);
+  vec3 base = tint * (.39 + patina*1.12)*(.71+.31*run)*(1.-weathering*.75);
   base += vec3(.093,.051,.022)*smoothstep(.58,1.,weathering)*(.38+.45*metal);
   base *= 1.-.55*pooled;
   base = mix(base,vec3(.245,.237,.183)*(.51+patina),.64*paint*chips);

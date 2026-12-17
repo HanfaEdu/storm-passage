@@ -22,6 +22,8 @@ export interface SailView {
   zone: SailZone
   /** The difficulty's wind assist, 0..1 (sizes the red arc). */
   assist: number
+  /** Radians off the dead zone from the shipyard's Woven Sail (12E). */
+  trim?: number
   mode: 'sail' | 'engine'
   /** 0..1 */
   battery: number
@@ -221,6 +223,10 @@ export class Hud {
     this.last.shift = ''
   }
 
+  /** Radar range in metres (12E). */
+  setRadarRange(metres: number) {
+    this.radar.range = metres
+  }
   setPlaying(on: boolean) {
     this.root.classList.toggle('playing', on)
   }
@@ -418,8 +424,8 @@ export class Hud {
       this.wind.dataset.engine = String(sail.mode === 'engine')
       this.wind.setAttribute('aria-label', `${t('wind.label')}: ${t(`wind.zone.${sail.zone}` as StringKey)}`)
     })
-    this.set('windarc', sail.assist.toFixed(2), () => {
-      const dead = deadAngle(sail.assist)
+    this.set('windarc', `${sail.assist.toFixed(2)}|${(sail.trim ?? 0).toFixed(3)}`, () => {
+      const dead = deadAngle(sail.assist, sail.trim ?? 0)
       document.getElementById('wind-dead')!.setAttribute('d', arc(-dead, dead))
       document.getElementById('wind-fast-r')!.setAttribute('d', arc(Math.PI / 3, (2 * Math.PI) / 3))
       document.getElementById('wind-fast-l')!.setAttribute('d', arc((-2 * Math.PI) / 3, -Math.PI / 3))

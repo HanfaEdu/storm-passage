@@ -18,6 +18,10 @@ import { Adaptive, pick as pickQuestion, startLevel } from './edu/adaptive.ts'
 import { answerText, gateable, nearestDirection } from './edu/forms.ts'
 import { fieldQuestion } from './edu/field.ts'
 import { formatReport, mostMissed, topicStats } from './edu/teacher.ts'
+import { collection } from './edu/collection.ts'
+import { gearOf, maxTier, nextPrice, partIds, perTier, type PartId } from './game/upgrades.ts'
+import { bottleCoins, comboCoins, comboLevel, missionCoins } from './game/coins.ts'
+import { hullLooks, hullUnlocked, resolveLook, sailLooks, sailUnlocked, totalStars } from './game/cosmetics.ts'
 import { amend, badges, conclude, judge, newEntry, predict, record, type CycleKind, type Entry } from './edu/notebook.ts'
 import { conclusionQuestion } from './edu/science-questions.ts'
 import { bottlesOf, bottlesWon, cardKey, cardQuestion, reachedBottle, settleBottle, type Bottle } from './game/bottles.ts'
@@ -58,7 +62,7 @@ import {
   hasProgress,
   loadStoredProgress,
   migrateProgress,
-  recordQuiz, recordNature, recordCombo,
+  recordQuiz, recordNature, recordCombo, addCoins, buyUpgrade, chooseLook,
   recordResult,
   isNewRecord,
   bestScore,
@@ -68,7 +72,8 @@ import { mountFps } from './ui/fps.ts'
 import { Hud } from './ui/hud.ts'
 import './ui/hud.css'
 import { needsOnboarding, runOnboarding } from './ui/help.ts'
-import { Menu, type MissionCard, type NotebookView, type ResultView, type TeacherExtra, type TeacherTopic } from './ui/menu.ts'
+import { baseRadarRange } from './ui/radar.ts'
+import { Menu, type CollectionView, type MissionCard, type NotebookView, type ShipyardView, type ResultView, type TeacherExtra, type TeacherTopic } from './ui/menu.ts'
 import { QuizCard } from './ui/quiz-card.ts'
 import { dropUrlParam, SettingsPanel } from './ui/settings.ts'
 import { applyStrings, initLang, onLang, t, type StringKey } from './ui/strings.ts'
@@ -305,6 +310,49 @@ async function launch() {
     return { missed, report }
   }
   const dirText = (d: string) => t(`dir.${d}` as StringKey)
+  // ── 12E: the shipyard, the sail and hull looks, and the collection ──
+  const bottleTotal = missionList.reduce((n, mission) => n + (mission.bottles?.spots.length ?? 0), 0)
+  const stars = () => totalStars(progress.best)
+  const shipyardView = (): ShipyardView => {
+    const effectText = (id: PartId) =>
+      t(`yard.${id}.effect` as StringKey, {
+        gain: Math.round(perTier.layar.gain * 100),
+        dead: perTier.layar.deadDegrees,
+        damage: Math.round(perTier.lambung.damage * 100),
+        capacity: Math.round(perTier.baterai.capacity * 100),
+        charge: Math.round(perTier.baterai.charge * 100),
+        radar: perTier.lampu.radar,
+        eagle: perTier.lampu.eagle,
+      })
+    const total = stars()
+    return {
+      coins: progress.coins,
+      stars: total,
+      parts: partIds.map((id) => {
+        const price = nextPrice(progress.upgrades, id)
+        return { id, name: t(`yard.${id}.name` as StringKey), effect: effectText(id), tier: progress.upgrades[id], max: maxTier, price, canBuy: price !== null && progress.coins >= price }
+      }),
+      sails: sailLooks.map((l) => ({ id: l.id, name: t(`yard.sail.${l.id}` as StringKey), locked: !sailUnlocked(l, total), need: Math.max(0, l.stars - total), selected: resolveLook(progress.cosmetics, total).sail.id === l.id })),
+      hulls: hullLooks.map((l) => ({ id: l.id, name: t(`yard.hull.${l.id}` as StringKey), locked: !hullUnlocked(l, total), need: Math.max(0, l.stars - total), selected: resolveLook(progress.cosmetics, total).hull.id === l.id })),
+    }
+  }
+  const collectionView = (): CollectionView => {
+    const c = collection({
+      journal: progress.journal,
+      nature: progress.nature,
+      biotaKnown: biotaList.filter((b) => progress.biota[b.id]?.identified).length,
+      bottleTotal,
+      biotaTotal: biotaList.length,
+      natureTotal: Object.keys(alamCards).length,
+    })
+    return { have: c.have, total: c.total, parts: c.parts.map((p) => ({ label: t(`collection.part.${p.id}` as StringKey), have: p.have, total: p.total })) }
+  }
+  /** The chosen sail pattern and hull colour go to the shaders (a locked choice shows the plain look). */
+  function applyLook() {
+    const look = resolveLook(progress.cosmetics, stars())
+    world.uPattern.value = look.sail.pattern
+    world.uHullTint.value.set(...look.hull.tint)
+  }
   /** 12D10: the notebook page (and, in teacher mode, the plain text to copy for class discussion). */
   const notebookView = (): NotebookView => {
     const dir = (b: string | null) => (b ? dirText(b) : '')
@@ -772,7 +820,8 @@ async function launch() {
       tailwindLeft -= dt
       sail.wind = { from: wrapPi(vessel.heading + Math.PI), speed: Math.max(sail.wind.speed, windRef), gust: 0 }
     }
-    const push = sailPush(sail.wind, vessel.heading, session.rules.windAssist)
+    const gear = gearOf(progress.upgrades)
+    const push = sailPush(sail.wind, vessel.heading, session.rules.windAssist, { gain: gear.sailGain, trim: gear.deadTrim })
     sail.view = push
     if (dt > 0 && sail.power.update(dt, { load: vessel.engineLoad, calm: weather.value }) === 'empty') {
       toast.push({ id: 'power', kind: 'warn', text: t('power.empty'), duration: 4500 })
@@ -813,7 +862,10 @@ async function launch() {
     resumeNext = false
     if (!resume) lastCheckpoint = null
     const level = store.value.difficulty
-    const rules = rulesFor(level)
+    const gear = gearOf(progress.upgrades)
+    const base = rulesFor(level)
+    // 12E: the Ulin Hull takes less damage from everything that uses the difficulty's damage factor.
+    const rules = { ...base, hullDamage: base.hullDamage * gear.hullDamage }
     hull.reset()
     if (resume) {
       hull.restore(hullAfterRestart(resume.cp))
@@ -833,7 +885,7 @@ async function launch() {
               speed: def.wind.speed,
               shifts: def.wind.shifts,
             }),
-            power: new Power(resume ? 0.6 : 1),
+            power: Object.assign(new Power(resume ? 0.6 : 1), { capacity: gear.batteryCapacity, charge: gear.solarCharge }),
             view: null,
             wind: { from: origin.heading + def.wind.from, speed: def.wind.speed, gust: 0 },
             lastLuffHint: -99,
@@ -883,6 +935,7 @@ async function launch() {
     if (hazardList.length || session.kits.length) missionWorld.setHazards(hazardList, session.kits, quality.level !== 'potato')
     if (def.needs === 'dive') toast.push({ id: 'dive-hint', kind: 'info', text: t('dive.hint'), duration: 6000 })
     sinceHud = 1
+    hudUi.setRadarRange(baseRadarRange + gear.radarBonus)
   }
   /** Show one question; its result goes into the saved progress. Used by the quiz missions (11C). */
   async function askQuestion(id: string) {
@@ -892,6 +945,8 @@ async function launch() {
   }
   // ── 12D: answer gates, combo, crew spirit and powers ──
   let combo = new Combo()
+  /** 12E: the combo-of-5 coins are paid once per run. */
+  let comboPaid = false
   let adaptive = new Adaptive(2)
   /** Questions already asked in this mission, and whether a spaced-repetition question was given. */
   const usedQuestions = new Set<string>()
@@ -921,6 +976,7 @@ async function launch() {
   let demoBoost = false
   function resetPlayState() {
     combo = new Combo()
+    comboPaid = false
     adaptive = new Adaptive(startLevel(session?.level ?? 'normal'))
     usedQuestions.clear()
     reviewGiven = false
@@ -955,7 +1011,7 @@ async function launch() {
     else if (p === 'mata-elang') {
       const near = (s.hazards?.list ?? []).filter((h) => Math.hypot(h.x - vessel.position.x, h.z - vessel.position.z) < powerNumbers.eagleRadius)
       missionWorld.setEagle(near)
-      eagleLeft = powerNumbers.eagle
+      eagleLeft = powerNumbers.eagle + gearOf(progress.upgrades).eagleBonus
     } else if (p === 'penenang-ombak') waveCalm = true
   }
   const rewardContext = () => ({
@@ -986,6 +1042,11 @@ async function launch() {
     }
     const r = combo.right(true)
     if (combo.best > progress.bestCombo) save(recordCombo(progress, combo.best))
+    if (r.level >= comboLevel && !comboPaid) {
+      comboPaid = true
+      save(addCoins(progress, comboCoins))
+      toast.push({ id: 'combo-coins', kind: 'ok', text: t('coins.combo', { n: comboCoins }), duration: 3500 })
+    }
     toast.push({ id: 'combo', kind: 'ok', text: `${t('gate.combo', { n: r.level, spirit: combo.spirit })} · ${t('gate.spirit', { n: r.gained })}`, duration: 3200 })
     givePower(reward ? (reward as BoostPower) : chooseReward(rewardContext()))
     if (r.power) {
@@ -1005,7 +1066,7 @@ async function launch() {
       distance: 150,
       spacing: 40,
       windFrom: wind?.from,
-      dead: wind ? deadAngle(session.rules.windAssist) : undefined,
+      dead: wind ? deadAngle(session.rules.windAssist, gearOf(progress.upgrades).deadTrim) : undefined,
     })
     run.board = new GateBoard(gates, run.asked.correct)
     run.waitLeft = 0
@@ -1069,7 +1130,7 @@ async function launch() {
       sound.cue('wrong')
       missionWorld.markGate(ev.choice, false)
       if (strait) callStraitWave()
-      const damage = wrongGateDamage(session.level)
+      const damage = wrongGateDamage(session.level) * gearOf(progress.upgrades).hullDamage
       if (damage > 0) hull.hit(damage)
       run.note = t('gate.wrong.short', { label })
       run.noteKind = 'wrong'
@@ -1171,6 +1232,12 @@ async function launch() {
       view.record = isNewRecord(progress, def.id, event.score)
     }
     sound.cue(won ? 'complete' : 'fail')
+    if (won) {
+      // 12E: Keping Rempah for the stars and the score.
+      const earned = missionCoins(event.stars, event.score)
+      save(addCoins(progress, earned))
+      view.coins = { earned, total: progress.coins }
+    }
     if (won)
       save(recordResult(progress, def.id, unlockAfter(def.id) - 1, event.stars, event.time, { score: event.score, goals: event.goals }))
     // A finished mission has nothing to start again from.
@@ -1299,6 +1366,18 @@ async function launch() {
         const rec = progress.biota[id]
         void quiz.showBiota({ id, photos: rec?.photos ?? 0, depth: rec?.depth, icon: iconOf(id) })
       },
+      buyPart: (part) => {
+        const next = buyUpgrade(progress, part as PartId)
+        if (next === progress) return
+        save(next)
+        sound.cue('checkpoint')
+        menu.render()
+      },
+      chooseLook: (kind, id) => {
+        save(chooseLook(progress, kind, id))
+        applyLook()
+        menu.render()
+      },
       showWeb: () => void quiz.showWeb({ pool: biotaList.filter((b) => progress.biota[b.id]?.identified).map((b) => b.id) }),
     },
     () => ({
@@ -1311,6 +1390,9 @@ async function launch() {
       teacher: teacherList(),
       teacherExtra: teacherExtra(),
       notebook: notebookView(),
+      shipyard: shipyardView(),
+      collection: collectionView(),
+      coins: progress.coins,
     }),
   )
   // A soft click on every menu, settings and HUD button (the horn has its own sound).
@@ -1319,6 +1401,7 @@ async function launch() {
     if (!button || button.id === 'horn-button' || !store.value.uiSounds) return
     if (button.closest('#menu, #settings-sheet, #help, #hud')) sound.cue('ui')
   })
+  applyLook()
   const fpsMeter = mountFps(store.value.showFps)
   let onboarded = false
   flow.on((f, from) => {
@@ -1433,6 +1516,23 @@ async function launch() {
         bottles: () => session?.bottles.map((b) => ({ ...b })) ?? [],
         /** 12D10 test hooks: the notebook cycle state, and a notebook filled from outside. */
         concludeLab: () => concludeLab(),
+        /** 12E test hooks: coins and stars given from outside. */
+        giveCoins: (n: number) => {
+          save(addCoins(progress, n))
+          menu.render()
+        },
+        giveStars: (stars: number) => {
+          const best: Record<string, { stars: number; time: number }> = {}
+          let left = stars
+          for (const m of missionList) {
+            const s = Math.min(3, left)
+            if (s > 0) best[m.id] = { stars: s, time: 100 }
+            left -= s
+          }
+          save({ ...progress, best: { ...progress.best, ...best } })
+          applyLook()
+          menu.render()
+        },
         lab: () => (lab ? { ...lab.entry, tested: lab.tested } : null),
         seedNotebook: (entries: Entry[]) => {
           progress = { ...progress, notebook: entries }
@@ -1606,7 +1706,7 @@ async function launch() {
   function nearHazards(list: Hazard[]) {
     const out: { x: number; z: number }[] = []
     for (const h of list)
-      if (Math.hypot(h.x - vessel.position.x, h.z - vessel.position.z) < 600) out.push(h)
+      if (Math.hypot(h.x - vessel.position.x, h.z - vessel.position.z) < 600 + gearOf(progress.upgrades).radarBonus) out.push(h)
     return out
   }
   /** The big wave coming for the boat, for the screen sign (only while a mission runs and under 6 s away). */
@@ -1658,6 +1758,7 @@ async function launch() {
               rel: wrapPi(session.sail.wind.from - vessel.heading),
               zone: session.sail.view.zone,
               assist: session.rules.windAssist,
+              trim: gearOf(progress.upgrades).deadTrim,
               mode: session.sail.power.mode,
               battery: session.sail.power.battery,
               charging: session.sail.power.charging,
@@ -1860,9 +1961,9 @@ async function launch() {
       const right = outcome.firstTry
       settleBottle(s.bottles, i, right)
       if (right) {
-        save(addJournal(progress, cardKey(soal.id)))
+        save(addCoins(addJournal(progress, cardKey(soal.id)), bottleCoins))
         s.runner.addCollected(1)
-        toast.push({ id: 'bottle', kind: 'ok', text: t('bottle.won', { won: bottlesWon(s.bottles), total: s.bottles.length }), duration: 5000 })
+        toast.push({ id: 'bottle', kind: 'ok', text: t('bottle.won', { won: bottlesWon(s.bottles), total: s.bottles.length, coins: bottleCoins }), duration: 5000 })
       } else {
         toast.push({ id: 'bottle', kind: 'warn', text: t('bottle.lost'), duration: 5000 })
       }
