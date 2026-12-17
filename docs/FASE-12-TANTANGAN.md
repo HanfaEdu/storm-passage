@@ -1,6 +1,6 @@
 # Fase 12 — Tantangan & Keseruan
 
-> Dokumen kerja untuk dieksekusi Sonnet per sub-fase (12A → 12G). Satu sub-fase = satu cabang + satu PR draf.
+> Dokumen kerja untuk dieksekusi Sonnet per sub-fase (12A → 12B → 12C → 12C2 → 12D → 12E → 12F → 12G). Satu sub-fase = satu cabang + satu PR draf.
 > Bahasa UI: Indonesia (dengan padanan `?lang=en` di `src/ui/strings.ts`). Sasaran: siswa kelas 6, HP kelas menengah-bawah.
 
 ## 0. Masalah yang mau diselesaikan
@@ -138,6 +138,67 @@ Normal/Sulit: lambung tidak pulih sendiri. Pemulihan lewat **kotak perbaikan** m
 
 ---
 
+## 12C2 — Fenomena Alam & Rintangan Hidup
+
+**Tujuan:** laut terasa hidup dan tidak bisa ditebak. Setiap fenomena mengajarkan satu hal tentang alam, dan yang mengajarkan adalah laut itu sendiri, bukan kartu soal.
+
+### Aturan setiap fenomena
+1. **Ada tanda peringatan** yang bisa dikenali 6–12 detik sebelum berbahaya. Siswa belajar *membaca alam*.
+2. **Akibatnya jelas dan terasa**, tetapi tidak langsung menggagalkan misi. Misi gagal hanya lewat lambung habis atau muatan habis.
+3. **Kartu Info Alam** muncul saat pertama kali ditemui: 2–3 kalimat, ikon SVG, satu fakta "tahukah kamu", lalu masuk Jurnal (12E). Di Mudah laut berhenti sebentar; di Normal/Sulit cukup spanduk tanpa berhenti. Kartu yang sama tidak muncul lagi.
+4. **Ada 2–4 soal di bank** untuk tiap fenomena (D9). Soal itu boleh muncul *langsung setelah* fenomena dilewati. Contoh: "Barusan kamu melihat puting beliung. Ia terbentuk dari awan apa?"
+5. **Hemat:** maksimal 2 fenomena aktif sekaligus. Di tingkat potato, efek dikurangi menjadi satu mesh sederhana tanpa partikel tambahan.
+
+### Mesin bersama — `src/world/phenomena.ts` (murni, dites)
+```ts
+type Kind = 'waterspout' | 'whirlpool' | 'current' | 'fog' | 'debris' | 'fad' | 'ship' | 'pumice'
+interface Phenomenon { kind: Kind; x: number; z: number; radius: number; vx: number; vz: number;
+  phase: 'tanda' | 'aktif' | 'reda'; t: number; seed: number }
+interface Effect { push: { x: number; z: number }; spin: number; damage: number; slow: number;
+  visibility: number; engineJam?: number; solarOff?: number; cargo?: number; fling?: { x: number; z: number } }
+export function step(p: Phenomenon, dt: number, wind: Wind): Phenomenon
+export function effectOn(p: Phenomenon, boat: { x: number; z: number; speed: number; heading: number }, rules: DifficultyRules): Effect
+```
+`Vessel` mendapat `applyEffect(e: Effect, dt)` untuk mendorong, memutar, dan melempar dengan batas aman (kapal tidak boleh keluar dari air atau menembus pulau). Pengali kerusakan memakai `rules.hullDamage`. `MissionDef.phenomena?: PhenomenonDef[]` berisi posisi relatif dan detik mulai, seperti `script`.
+
+### Daftar fenomena
+
+| # | Fenomena | Tanda peringatan | Akibat jika kena | Cara menghindar / keputusan | Pelajaran (kartu & soal) |
+|---|---|---|---|---|---|
+| 1 | **Puting beliung laut** (*waterspout*) | Awan kumulonimbus menghitam di satu titik, corong turun perlahan (10 s), lingkaran buih berputar di permukaan, angin berbelok ke arahnya | Kapal tersedot dan berputar 2–3 s, lalu **terlempar 80–150 m** menjauh dengan arah acak. Lambung −15 (Mudah −6), muatan −30, layar kusut sehingga gaya layar −50% selama 8 s | Puting beliung bergerak 3–6 m/s mengikuti angin. Berlayar **tegak lurus terhadap arah geraknya**, jangan mendekat. Radius bahaya 25 m, tarikan mulai 60 m | Terbentuk dari awan kumulonimbus; sering terjadi di musim pancaroba; berlangsung singkat (menit); peringatan cuaca dari BMKG; menghindar tegak lurus arah gerak; jangan mendekat untuk memotret |
+| 2 | **Pusaran arus** di selat sempit | Air berputar dengan pola buih melingkar dan riak berbeda warna | Arus melingkar menarik kapal ke tengah. Di pusat kapal berputar dan lambung −4/s | Mesin penuh bisa lolos; mode layar saja sulit, jadi pemain perlu memutuskan kapan memakai baterai. Lewati pinggirnya searah putaran untuk dapat tambahan laju | Arus pasang-surut menguat di selat sempit; air laut bergerak karena pasang-surut (gaya tarik bulan) |
+| 3 | **Sabuk arus laut** | Pita panjang dengan garis buih dan warna air berbeda; panah kecil di radar setelah dilihat | Kapal terdorong menyamping 2–4 m/s | Searah arus: lebih cepat sampai. Melawan arus: lambat. Ini keputusan rute | Arus laut; Indonesia dilalui arus besar antarsamudra, yaitu Arus Lintas Indonesia (*perluCekGuru*) |
+| 4 | **Kabut laut** | Cakrawala memutih, suara terompet kabut kapal lain dari kejauhan | Jarak pandang turun menjadi 60–120 m (pakai uniform kabut yang ada), penanda tujuan memudar | Andalkan kompas, radar, dan suara | Kabut adalah awan yang menyentuh permukaan; alasan kapal membunyikan terompet saat berkabut |
+| 5 | **Sampah plastik & jaring hanyut** | Bercak warna-warni mengapung, burung berputar di atasnya | Mode mesin: **baling-baling terlilit**, mesin mati 5 s | Lewati pelan dengan layar untuk **memungut sampah** (+poin "Penjaga Laut", +koin). Ini sisi positif, bukan sekadar rintangan | Sampah plastik membahayakan penyu dan ikan; plastik terurai sangat lama; mengurangi sampah |
+| 6 | **Rumpon & jaring nelayan** | Bendera kecil dan pelampung berderet | Menabrak tali: kapal tertahan 3 s, nelayan "marah" (teks), skor −50 | Lewati memutar di luar deretan pelampung | Rumpon adalah alat bantu nelayan mengumpulkan ikan; menghormati wilayah tangkap nelayan |
+| 7 | **Kapal kargo/tanker** di jalur pelayaran | Klakson panjang, lampu navigasi (merah di kiri, hijau di kanan), garis jalur di radar | Ombak buritan besar (pakai sistem *rogue* kecil). Tabrakan: lambung −40 | Kapal besar tidak bisa berhenti mendadak. Menyeberang **di belakangnya**, jangan memotong di depan | Aturan sederhana di laut: kapal kecil mengalah, arti lampu merah/hijau kapal |
+| 8 | **Petir dekat tiang** | Selang kilat-guntur < 3 s (pakai hitungan di `edu/thunder.ts`) | Bila layar masih terkembang: panel surya padam 20 s (baterai tidak mengisi), layar −30% sebentar | Gulung layar dan jalan dengan mesin sebentar, atau menjauh | Petir menyambar benda tinggi; fungsi penangkal petir; menghitung jarak petir (lanjutan misi 4) |
+| 9 | **Rakit batu apung** dari gunung api bawah laut (langka, bab 3) | Hamparan abu-abu mengapung dan bau belerang (teks), langit berkabut abu | Kecepatan −50% di atasnya, saringan mesin tersumbat sehingga mesin −30% sampai keluar | Cari celah atau putari | Indonesia di Cincin Api; batu apung mengapung karena berpori (*perluCekGuru*) |
+
+### Kejadian baik (supaya laut tidak hanya menakutkan)
+- **Lumba-lumba pemandu:** sekawanan muncul di sisi kapal. Mengikuti mereka 20 s membawa kapal ke jalur aman atau botol pesan, ditambah koin. Kartu: lumba-lumba bernapas dengan paru-paru (mamalia).
+- **Plankton berpendar** (malam, misi 12): jejak kapal bercahaya biru. Kartu tentang bioluminesensi.
+- **Burung laut** terbang ke satu arah sore hari, petunjuk daratan dekat (navigasi tradisional pelaut Nusantara, *perluCekGuru*).
+- **Pelangi** setelah badai reda. Soal: pembiasan dan penguraian cahaya matahari oleh titik air.
+
+### Sengaja tidak dibuat sebagai rintangan
+- **Tsunami**: terlalu menakutkan dan sensitif bagi siswa di daerah yang pernah terdampak. Cukup menjadi **Kartu Siaga Bencana** di Jurnal (tanda: gempa kuat lalu air laut surut tiba-tiba, maka segera ke tempat tinggi). Guru yang memutuskan apakah kartu ini ditampilkan (`?guru=1` → pengaturan).
+- **Hewan berbahaya yang menyerang** (hiu dan sejenisnya): menanamkan rasa takut yang keliru. Hewan hanya muncul sebagai pengetahuan.
+
+### Visual (tetap ringan)
+- **Puting beliung:** satu `CylinderGeometry` meruncing (24 segmen) dengan shader noise berputar dan transparan, ditambah cincin semprotan dari sistem `spray.ts` yang ada, ditambah penggelapan awan lokal lewat uniform di `sky.ts`. Potato: silinder saja, tanpa semprotan.
+- **Pusaran, arus, batu apung, sampah:** digambar di shader permukaan laut lewat array uniform (maks 8 entri: posisi, radius, jenis) yang berbagi slot dengan karang 12C. Tidak ada mesh baru selain sampah (InstancedMesh kecil).
+- **Kapal kargo:** satu mesh kotak bertingkat rendah-poli (< 400 segitiga) dengan lampu navigasi emissive.
+- **Lumba-lumba:** pakai ulang pola `jellyfish`/`whale` (vertex animation) dengan mesh kecil.
+
+### Kriteria selesai
+- Tes `phenomena.test.ts`: tarikan puting beliung naik saat makin dekat; lemparan menjauh dari pusat dan dibatasi 150 m; menghindar tegak lurus 6 s sebelum tiba berarti lolos; arus searah mempercepat dan berlawanan memperlambat; baling-baling terlilit hanya dalam mode mesin; tidak pernah lebih dari 2 fenomena aktif.
+- Kartu Info Alam hanya sekali per jenis (tersimpan di `Progress`).
+- `bench:quality` di potato dengan puting beliung aktif: ≥ 30 fps.
+- `check:layout` dengan Kartu Info Alam terbuka di 4 ukuran.
+
+---
+
 ## 12D — Alur Soal yang Seru ⭐ (inti permintaan pemilik)
 
 **Tujuan:** menjawab soal terasa seperti bagian petualangan dan berpengaruh di laut. Kartu soal yang membekukan laut tetap ada untuk soal panjang, tapi bukan satu-satunya cara.
@@ -202,6 +263,8 @@ Target **≥ 60 soal** kelas 6 di `src/edu/soal/*.json`, setiap soal baru diberi
 | `laut.json` | IPAS | ekosistem terumbu karang, rantai makanan laut, menjaga laut dari sampah |
 | `skala.json` | Matematika | skala peta (1 cm = … m), jarak sebenarnya |
 | `kecepatan.json` | Matematika | kecepatan = jarak ÷ waktu, satuan km/jam ↔ m/detik (bentuk `angka`) |
+| `fenomena.json` | IPAS | puting beliung (awan kumulonimbus, pancaroba, cara menghindar), pusaran & arus pasang-surut, kabut, pelangi, petir & penangkal petir |
+| `lingkungan.json` | IPAS | sampah plastik di laut, terumbu karang, rumpon & nelayan, lumba-lumba sebagai mamalia |
 | `nusantara.json` | IPS/IPAS | pulau & selat besar, Pinisi (Bugis–Makassar, Warisan Budaya Takbenda UNESCO 2017), jalur rempah |
 Tambah juga 2–3 soal per berkas lama agar kolam adaptif (D6) cukup (min. 3 soal per tingkat per topik yang dipakai misi). Semua fakta harus bisa dirujuk ke buku IPAS Kurikulum Merdeka kelas 6; bila ragu, jangan tulis.
 
@@ -250,16 +313,16 @@ Kampanye jadi **3 bab × 4 misi + bonus**, setiap bab diakhiri babak penentu. Mi
 1. `lepas-tambat` — tutorial gas/belok/layar, zig-zag (12B).
 2. `cari-pelampung` — koordinat + gerbang soal `kompas` (pool adaptif).
 3. `jalur-suar` — ladang karang (12C) + botol pesan.
-4. `jarak-petir` — hitung petir + **Penjaga Selat** (D7) topik petir/cuaca.
+4. `jarak-petir` — hitung petir + petir dekat tiang (12C2) + **puting beliung pertama** muncul di tengah misi + **Penjaga Selat** (D7) topik petir/cuaca.
 
 **Bab 2 — Laut yang Hidup** (ekosistem & keselamatan)
 5. `sinyal-darurat` — rakit di antara batu, pendekatan pelan.
 6. `jejak-paus` — menyelam + soal laut.
-7. **BARU** `antar-rempah` — bawa muatan rapuh (12C) dari pulau A ke B, jalur pendek berkarang vs jalur jauh berombak. Bonus: muatan ≥ 80.
-8. `tembok-air` — ombak bertanda bertubi-tubi + soal kilat benar-salah di sela ombak.
+7. **BARU** `antar-rempah` — bawa muatan rapuh (12C) dari pulau A ke B: jalur pendek lewat selat berpusaran vs jalur jauh menyusuri sabuk arus dan rumpon nelayan, dengan kapal kargo melintas. Bonus: muatan ≥ 80. Lumba-lumba pemandu muncul sekali.
+8. `tembok-air` — ombak bertanda bertubi-tubi + **dua puting beliung** bergerak melintang + soal kilat benar-salah di sela ombak. Sampah hanyut di awal misi (pungut = bonus).
 
 **Bab 3 — Pulang ke Nusantara** (perencanaan & navigasi)
-9. **BARU** `kabut-malam` — kabut tebal, penanda tujuan mati, hanya kompas + penunjuk angin; soal arah (bentuk `arah`).
+9. **BARU** `kabut-malam` — kabut laut (12C2) dengan terompet kapal kargo yang harus dihindari hanya dari suara & radar, penanda tujuan mati, hanya kompas + penunjuk angin; soal arah (bentuk `arah`).
 10. **BARU** `lomba-pinisi` — lomba waktu melawan **kapal hantu** (rekaman jalur terbaik pemain sendiri, atau jalur bawaan bila belum ada; simpan maks 1 rekaman, sampel 2 Hz, di `localStorage`). Soal kecepatan (bentuk `angka`).
 11. `pulang-sebelum-badai` — perencanaan + **Penjaga Selat** akhir.
 12. `bintang-penunjuk` — bonus malam cerah (11G).
@@ -313,10 +376,13 @@ Petunjuk & cerita singkat: tokoh **Nakhoda Daeng** (pemandu, teks saja, tanpa ga
 **12C**
 > Baca `docs/FASE-12-TANTANGAN.md` bagian 12C. Kerjakan **12C** (karang/batu/gosong dengan InstancedMesh, tabrakan, ombak besar bertanda, muatan rapuh, kotak perbaikan, lambung tidak pulih sendiri di Normal/Sulit). Pasang ke misi 3 dan 5 seperti tertulis. Tes koridor bebas wajib. PR draf.
 
+**12C2**
+> Baca `docs/FASE-12-TANTANGAN.md` bagian 12C2 dan "Aturan kerja". Pastikan 12A–12C sudah ada di `main`. Buat mesin fenomena murni `src/world/phenomena.ts` beserta tesnya, lalu kerjakan puting beliung, pusaran, sabuk arus, kabut, sampah & jaring, rumpon, kapal kargo, petir dekat tiang, dan batu apung, ditambah kejadian baik (lumba-lumba, plankton berpendar, burung laut, pelangi) dan Kartu Info Alam. Jangan buat tsunami atau hewan penyerang sebagai rintangan. Maksimal 2 fenomena aktif. Ukur `bench:quality` potato dengan puting beliung aktif dan tulis angkanya di PR. Boleh dibagi dua PR: (1) mesin + puting beliung + pusaran + arus + kartu; (2) sisanya. PR draf.
+
 **12D (dua sesi)**
 > Sesi 1 — Baca `docs/FASE-12-TANTANGAN.md` bagian 12D. Kerjakan **D1, D2, D3, D5, D6** (gerbang jawaban, kombo & semangat kru, kekuatan, bentuk soal baru, soal adaptif). Laut tidak membeku untuk gerbang. Tambah status "gate-quiz terbuka" ke `check:layout`. PR draf.
 >
-> Sesi 2 — Kerjakan **D4, D7, D8, D9** dan perluasan mode guru: botol pesan, Penjaga Selat, soal lapangan, dan bank soal ≥ 60 dengan `"perluCekGuru": true`. Hanya tulis fakta yang sesuai buku IPAS/Matematika Kurikulum Merdeka kelas 6; tandai yang ragu. Daftar semua soal baru di `docs/RILIS.md` bagian 4. PR draf.
+> Sesi 2 — Kerjakan **D4, D7, D8, D9** (termasuk `fenomena.json` dan `lingkungan.json`) dan perluasan mode guru: botol pesan, Penjaga Selat, soal lapangan, dan bank soal ≥ 60 dengan `"perluCekGuru": true`. Hanya tulis fakta yang sesuai buku IPAS/Matematika Kurikulum Merdeka kelas 6; tandai yang ragu. Daftar semua soal baru di `docs/RILIS.md` bagian 4. PR draf.
 
 **12E**
 > Baca `docs/FASE-12-TANTANGAN.md` bagian 12E. Kerjakan Keping Rempah, Galangan (4 bagian × 3 tingkat dari satu tabel data), kosmetik layar prosedural, dan halaman Jurnal/koleksi. Progres lama harus tetap terbaca (tes). PR draf.
