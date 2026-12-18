@@ -202,7 +202,7 @@ Sub-fase ini kecil dan harus selesai **sebelum** Fase 12 dideploy. Tanpa perbaik
     `diveSpeed.calm` di mode foto cukup menjadi batas atas.
   - HUD selam menulis kedalaman, **jarak ke dasar** ("dasar 6 m di bawah"), dan tanda bila jarak ke dasar < 3 m.
   - Kamera selam bisa diputar dan di-zoom (lihat 13-0). Laci memuat tombol **"Lihat ke bawah"** untuk memiringkan kamera 45° ke dasar.
-  - Papan ketik: W/S naik/turun, A/D belok, R/F naik/turun satu takik kecepatan. Gamepad: stik kiri untuk naik/turun dan belok, R2/L2 untuk takik kecepatan.
+  - Papan ketik: W/S naik/turun, A/D belok, `[` dan `]` turun/naik satu takik kecepatan (R dan F sudah dipakai untuk reset kamera dan layar penuh). Gamepad: stik kiri untuk naik/turun dan belok, R2/L2 untuk takik kecepatan.
   - Logika murni `diveHelm(stick, notch)` menghasilkan `{ forward, vertical, turn }`. `DiveHelm` dan `stepDive` diperluas dengan `forward`
     (bawaan 1 untuk kompatibilitas tes lama). Tes: takik Diam menghasilkan laju 0, stik dilepas menahan kedalaman, dan belok tetap bisa saat Muncul.
 - **Tombol Aksi utama** adalah satu tombol besar (minimal 64×64 px) dengan ikon dan **label teks**. Isinya mengikuti keadaan,
