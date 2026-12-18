@@ -10,6 +10,12 @@ export type BonusDef =
   | { kind: 'collect'; n: number }
   /** 12C4: not one animal was frightened by the boat. */
   | { kind: 'no-scare' }
+  /** 12F: the fragile cargo arrives with at least `min` of 100 left. */
+  | { kind: 'cargo'; min: number }
+  /** 12F: the sonar profile has at least `min` separate readings. */
+  | { kind: 'pings'; min: number }
+  /** 12F: the run is quicker than the ghost ship's. */
+  | { kind: 'beat-ghost' }
 
 /** What a finished run looked like. */
 export interface RunStats {
@@ -29,6 +35,10 @@ export interface RunStats {
   bonus?: number
   /** 12C4: times the boat frightened sea life. */
   scares?: number
+  /** 12F: cargo left (0..100), separate sonar readings, and whether the ghost was beaten. */
+  cargo?: number
+  pings?: number
+  ghostBeaten?: boolean
 }
 
 export type Goals = [boolean, boolean, boolean]
@@ -49,6 +59,12 @@ export function bonusMet(bonus: BonusDef, s: RunStats): boolean {
       return s.collected >= bonus.n
     case 'no-scare':
       return (s.scares ?? 0) === 0
+    case 'cargo':
+      return (s.cargo ?? 0) >= bonus.min
+    case 'pings':
+      return (s.pings ?? 0) >= bonus.min
+    case 'beat-ghost':
+      return s.ghostBeaten === true
   }
 }
 

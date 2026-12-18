@@ -10,8 +10,8 @@ import { initLang, t } from '../src/ui/strings.ts'
 const origin = { x: 0, z: 0, heading: 0 }
 const boat = (over = {}) => ({ x: 0, z: 0, speed: 10, heading: 0, hull: 100, ...over })
 
-test('Mission data: numbered 1..10, unique ids, text in both languages', () => {
-  assert.deepEqual(missions.map((m) => m.number), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+test('Mission data: sixteen missions with their own numbers, unique ids, text in both languages', () => {
+  assert.deepEqual(missions.map((m) => m.number).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])
   assert.equal(new Set(missions.map((m) => m.id)).size, missions.length)
   for (const lang of ['id', 'en']) {
     initLang(new URLSearchParams(`lang=${lang}`), null)
@@ -31,8 +31,9 @@ test('Mission data: numbered 1..10, unique ids, text in both languages', () => {
   initLang(new URLSearchParams(), null)
   assert.equal(nextMission('lepas-tambat').id, 'cari-pelampung')
   assert.equal(nextMission('pulang-sebelum-badai').id, 'bintang-penunjuk')
-  assert.equal(nextMission('bintang-penunjuk').id, 'sensus-terumbu')
-  assert.equal(nextMission('sensus-terumbu'), undefined)
+  assert.equal(nextMission('bintang-penunjuk').id, 'peta-gema')
+  assert.equal(nextMission('sensus-terumbu').id, 'antar-rempah')
+  assert.equal(nextMission('turun-ke-palung'), undefined)
   assert.equal(missionById('nope'), undefined)
 })
 
@@ -161,6 +162,10 @@ test('Heading into the rogue wave: bow-on passes, broadside is missed, two misse
   const bow = new MissionRunner(def, origin)
   const good = sail(bow, 0.2, [-300, -50, -1, 1])
   assert.ok(good.some((e) => e.type === 'objective-done' && e.index === 0))
+  // 12F: a true/false lightning question comes between the wave and the long wait.
+  assert.equal(bow.current.kind, 'quiz')
+  bow.quizDone()
+  bow.update(0.1, boat())
   assert.equal(bow.current.kind, 'survive')
 
   const beam = new MissionRunner(def, origin)
@@ -298,16 +303,16 @@ test('The campaign: the whale mission is playable now that diving is built', () 
   assert.equal(nextMission('sinyal-darurat').id, 'jejak-paus')
   assert.equal(unlockAfter('sinyal-darurat'), 6)
   assert.equal(unlockAfter('lepas-tambat'), 2)
-  assert.equal(unlockAfter('pulang-sebelum-badai'), 9)
-  assert.equal(unlockAfter('bintang-penunjuk'), 10)
+  assert.equal(unlockAfter('pulang-sebelum-badai'), 13)
+  assert.equal(unlockAfter('bintang-penunjuk'), 14)
 })
 
 test('Without the dive feature the whale mission shows "coming soon" and is skipped', () => {
   features.dive = false
   try {
     assert.equal(isPlayable(missionById('jejak-paus')), false)
-    assert.equal(nextMission('sinyal-darurat').id, 'tembok-air')
-    assert.equal(unlockAfter('sinyal-darurat'), 7)
+    assert.equal(nextMission('sinyal-darurat').id, 'antar-rempah')
+    assert.equal(unlockAfter('sinyal-darurat'), 8)
   } finally {
     features.dive = true
   }
@@ -543,7 +548,7 @@ test('Progress migration keeps finished missions open by id, in the new order', 
   features.dive = false
   try {
     const gated = recordResult(emptyProgress(), 'sinyal-darurat', unlockAfter('sinyal-darurat') - 1, 3, 100)
-    assert.equal(gated.unlocked, 7, 'with diving missing, the one after the whale mission opens')
+    assert.equal(gated.unlocked, 8, 'with diving missing, the one after the whale mission opens')
   } finally {
     features.dive = true
   }

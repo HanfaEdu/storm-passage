@@ -57,6 +57,34 @@
       "petunjuk": "Waktu = jarak ÷ kecepatan.",
       "pembahasan": "1.020 ÷ 340 = 3 detik.",
       "perluCekGuru": true
+    },
+    {
+      "id": "petir-5",
+      "tingkat": 1,
+      "bentuk": "benar-salah",
+      "tanya": "Kilat dan guntur terjadi pada saat yang sama, tetapi kilat terlihat lebih dulu.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Cahaya merambat jauh lebih cepat daripada bunyi.",
+      "pembahasan": "Kilat dan guntur terjadi bersamaan. Cahaya sampai ke mata hampir seketika, sedangkan bunyi merambat sekitar 340 m/detik, jadi guntur terdengar belakangan.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "petir-6",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Saat ada petir di laut, tempat paling aman di kapal adalah berdiri di dek terbuka dekat tiang.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 1,
+      "petunjuk": "Petir menyambar benda yang paling tinggi dan terbuka.",
+      "pembahasan": "Berdiri di tempat terbuka dekat tiang berbahaya. Masuklah ke bagian dalam kapal dan jauhi tiang dan benda logam yang tinggi.",
+      "perluCekGuru": true
     }
   ]
 }

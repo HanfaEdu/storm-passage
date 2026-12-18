@@ -150,6 +150,7 @@ export class MissionWorld {
       gateGood: material(world, { tint: [0.15, 1, 0.45], glow: 2.4 }),
       gateBad: material(world, { tint: [1, 0.12, 0.08], glow: 2.4 }),
       eagle: material(world, { tint: [0.4, 0.9, 1], glow: 2.2, additive: true, alwaysVisible: true }),
+      ghost: material(world, { tint: [0.45, 0.8, 1], glow: 0.45, additive: true }),
       bottle: material(world, { tint: [0.7, 1, 0.95], glow: 1.6, blink: 0.5 }),
       bottleBeam: material(world, { tint: [0.6, 1, 0.9], glow: 0.9, additive: true, alwaysVisible: true }),
     }
@@ -480,6 +481,7 @@ export class MissionWorld {
     this.gates = []
     this.bottles = []
     this.eagle = null
+    this.ghost = null
     this.hazardRings = null
     this.kitObjects = []
     this.phenomena.clear()
@@ -499,6 +501,40 @@ export class MissionWorld {
 
   /** 12D1: the answer gates up now: two buoys and a letter for each, and how long a wrong one has been sinking. */
   private gates: { gate: Gate; object: Group; parts: Mesh[]; floaters: Floater[]; label: Sprite; sink: number; state: 'open' | 'good' | 'bad' }[] = []
+  /** 12F: the ghost ship of the race: a pale hull and sail that floats where the best run was. */
+  private ghost: Group | null = null
+
+  setGhost(on: boolean) {
+    if (this.ghost) {
+      this.group.remove(this.ghost)
+      this.ghost.traverse((n) => (n as Mesh).geometry?.dispose())
+      this.ghost = null
+    }
+    if (!on) return
+    const g = new Group()
+    const hull = this.mesh(new BoxGeometry(1.8, 0.8, 6.5), 'ghost')
+    hull.position.y = 0.3
+    const mast = this.mesh(new CylinderGeometry(0.07, 0.07, 6, 6), 'ghost')
+    mast.position.y = 3.6
+    const sail = this.mesh(new ConeGeometry(1.6, 5, 3), 'ghost')
+    sail.position.set(0, 3.8, 0.3)
+    g.add(hull, mast, sail)
+    g.renderOrder = 5
+    this.ghost = g
+    this.group.add(g)
+    this.group.visible = true
+  }
+
+  /** Put the ghost at a place on the sea, facing `heading` (0 is north, to starboard is positive). */
+  moveGhost(x: number, z: number, heading: number, sea: Sea) {
+    if (!this.ghost) return
+    // A lane's width to starboard, so the ghost does not sit inside the boat at the start.
+    const gx = x + Math.cos(heading) * 7
+    const gz = z + Math.sin(heading) * 7
+    this.ghost.position.set(gx, sea.height(gx, gz) + 0.3, gz)
+    this.ghost.rotation.set(0, -heading, 0)
+  }
+
   /** 12D3: Mata Elang: bright rings drawn around these hazards until `setEagle(null)`. */
   private eagleClock = 0
   /** 12D4: message bottles on the sea, by their index in the mission's list. */

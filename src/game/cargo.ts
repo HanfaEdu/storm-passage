@@ -11,6 +11,13 @@ export class Cargo {
     this.value = 100
   }
 
+  /** Spoil `points` of the cargo outright (a collision, a whirlpool's shaking); returns what was lost. */
+  lose(points: number) {
+    const lost = Math.min(this.value, Math.max(0, points))
+    this.value -= lost
+    return lost
+  }
+
   /** A slam of 0..1 from the vessel; returns the points lost. */
   hit(slam: number) {
     const lost = Math.min(this.value, cargoLoss(slam))

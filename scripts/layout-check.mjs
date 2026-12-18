@@ -73,6 +73,10 @@ const demoMissions = [1, 2, 3].map((n) => ({
   bestGoals: n === 2 ? [true, true, false] : undefined,
   bestScore: n === 2 ? 1234 : 0,
   locked: n === 3,
+  // 12F: chapter headings, a closed mission's reason and Nakhoda Daeng's line, all at their longest.
+  chapter: n === 1 ? 'Bab 1 · Belajar Berlayar dan Membaca Angin dengan Teliti' : n === 3 ? 'Bab 4 · Rahasia Dasar Laut yang Sangat Dalam dan Gelap' : undefined,
+  note: n === 3 ? 'Selesaikan semua misi Bab 2 untuk membukanya, lalu lanjutkan dengan misi berikutnya.' : undefined,
+  guide: 'Nakhoda Daeng: "Layar tidak bisa menghadap angin, jadi belajarlah berkelok-kelok sampai tujuan tercapai dengan selamat."',
 }))
 const demoGoals = [
   { label: 'Selesaikan misi', done: true },
@@ -545,6 +549,22 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
     await page.close()
   }
   }
+  // ── L. 12F missions: the cargo bar, the surface sonar, the race question and the foggy-night hint ──
+  for (const [id, label] of [['antar-rempah', 'cargo'], ['peta-gema', 'sonar'], ['kabut-malam', 'fog']]) {
+    page = await tab()
+    await page.evaluate((m) => window.stormPassage.flow.launch(m), id)
+    await page.waitForSelector('#objective:not([hidden])')
+    await page.waitForFunction(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.length > 100), null, { timeout: 120000 })
+    if (id === 'antar-rempah' && (await page.evaluate(() => document.getElementById('cargo').hidden))) fail('the cargo bar should show in Antar Rempah')
+    if (id === 'peta-gema' && (await page.evaluate(() => document.getElementById('sonar-button').hidden))) fail('the sonar button should show at the surface in Peta Gema')
+    await check(page, `12F mission: ${label} (${id})`, `f-${label}`)
+    await page.close()
+  }
+  page = await tab()
+  await page.evaluate(() => window.stormPassage.flow.launch('lomba-pinisi'))
+  await page.waitForSelector('#quiz:not([hidden]) .quiz-card')
+  await check(page, 'race: the first question, before the clock', 'race-question')
+  await page.close()
   // ── J. Dive mode: button under the radar, depth gauge and the surface button ──
   page = await tab()
   await page.click('#menu-free')

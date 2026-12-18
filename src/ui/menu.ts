@@ -21,6 +21,11 @@ export interface MissionCard {
   locked: boolean
   /** Locked because the feature it needs is not built yet. */
   soon?: boolean
+  /** 12F: the chapter's name (a heading above its first card), and what a closed mission waits for. */
+  chapter?: string
+  note?: string
+  /** 12F: Nakhoda Daeng's opening line, shown in the briefing. */
+  guide?: string
 }
 
 export interface ResultView {
@@ -511,7 +516,12 @@ export class Menu {
     } else if (screen === 'missions') {
       title(t('missions.title'), true)
       const list = add(el('div', 'cards'))
+      let lastChapter = ''
       for (const m of missions) {
+        if (m.chapter && m.chapter !== lastChapter) {
+          lastChapter = m.chapter
+          list.append(el('h3', 'chapter', m.chapter))
+        }
         const card = el('button', 'card-button')
         card.type = 'button'
         card.dataset.mission = m.id
@@ -521,7 +531,7 @@ export class Menu {
         const stars = el('span', 'stars', m.locked ? '🔒' : [0, 1, 2].map((i) => star(i < m.stars)).join(''))
         stars.setAttribute('aria-label', m.locked ? t(m.soon ? 'missions.soon' : 'missions.locked') : t('missions.stars', { n: m.stars }))
         head.append(stars)
-        card.append(head, el('small', undefined, m.soon ? t('missions.soon') : m.summary))
+        card.append(head, el('small', undefined, m.soon ? t('missions.soon') : m.locked && m.note ? m.note : m.summary))
         card.addEventListener('click', () => {
           if (!m.locked) this.flow.brief(m.id)
         })
@@ -534,6 +544,7 @@ export class Menu {
       const m = missions.find((x) => x.id === this.flow.missionId)
       title(m?.title ?? '', true)
       add(el('p', 'story', m?.story ?? ''))
+      if (m?.guide) add(el('p', 'guide', m.guide))
       add(el('h3', undefined, t('briefing.objectives')))
       const ul = add(el('ul', 'objectives'))
       for (const o of m?.objectives ?? []) ul.append(el('li', undefined, o))

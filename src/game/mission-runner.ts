@@ -32,6 +32,13 @@ export interface BoatState {
   /** 12C4: kinds of sea life photographed and identified in this run, and reef plots counted. */
   lifeFound?: number
   plotsDone?: number
+  /** 12F: depth in metres while diving (0 at the surface), and whether the boat is inside the undersea river. */
+  depth?: number
+  inRiver?: boolean
+  /** 12F: the sonar profile so far: separate readings and the depth range they cover. */
+  profile?: { points: number; relief: number }
+  /** 12F: the fragile cargo left, 0..100. */
+  cargo?: number
 }
 
 /**
@@ -64,6 +71,8 @@ export interface RunnerOptions {
   /** Questions answered right first time, and the longest streak of them. */
   quizStats?: () => { firstTry: number; combo: number }
   difficulty?: Difficulty
+  /** 12F: seconds the ghost ship took (the player beats it by finishing sooner). */
+  ghostTime?: number
 }
 
 export type FailReason = 'time' | 'hull' | 'wave'
@@ -389,7 +398,9 @@ export class MissionRunner {
     const events: RunnerEvent[] = []
     if (this.done) return events
     // The Strait Guard's questions are not part of the sailing time (12D7).
-    if (this.goals[this.index]?.def.type !== 'strait-guard') this.elapsed += dt
+    // In a race the first question comes before the clock starts, so it is not part of the time either.
+    const untimed = this.goals[this.index]?.def.type === 'strait-guard' || (this.def.ghost !== undefined && this.goals[this.index]?.def.type === 'quiz')
+    if (!untimed) this.elapsed += dt
     this.lastHeading = s.heading
     events.push(...this.queue)
     this.queue = []
@@ -430,6 +441,12 @@ export class MissionRunner {
         }
       } else if (o.type === 'biota-photo') met = (s.lifeFound ?? 0) >= o.count
       else if (o.type === 'census') met = (s.plotsDone ?? 0) >= o.plots
+      else if (o.type === 'depth-reach') met = (s.depth ?? 0) >= o.meters
+      else if (o.type === 'sonar-profile') met = (s.profile?.points ?? 0) >= o.points && (s.profile?.relief ?? 0) >= o.relief
+      else if (o.type === 'river-ride') {
+        this.diveHold = s.inRiver ? this.diveHold + dt : 0
+        met = this.diveHold >= o.hold
+      }
       else if (o.type === 'dive-find') {
         const near = s.whaleDistance !== undefined && s.whaleDistance !== null && s.whaleDistance < (o.range ?? 14)
         this.diveHold = near ? this.diveHold + dt : 0
@@ -480,6 +497,9 @@ export class MissionRunner {
         collected: this.collected,
         bonus: this.bonus,
         scares: this.scares,
+        cargo: s.cargo,
+        pings: s.profile?.points,
+        ghostBeaten: this.options.ghostTime !== undefined && time < this.options.ghostTime,
       }
       const goals = evaluateGoals(this.def, stats)
       const score = scoreFor(this.def, stats, this.options.difficulty ?? defaultDifficulty, { fromCheckpoint: !!this.options.resume })
