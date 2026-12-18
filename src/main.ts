@@ -908,7 +908,7 @@ async function launch() {
       vessel.placeAt(resume.cp.x, resume.cp.z, resume.cp.heading)
     } else quizSession.reset()
     const origin = resume?.origin ?? { x: vessel.position.x, z: vessel.position.z, heading: vessel.heading }
-    const hazardList = hazardsOf(def, origin)
+    const hazardList = hazardsOf(def, origin, base.hazardDensity)
     const ghost = ghostOf(def, origin)
     session = {
       def,
