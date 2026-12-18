@@ -118,6 +118,8 @@ export interface ObjectiveView {
   /** For a coordinate goal: where it is, and where the boat is, in metres from the start. */
   coord: Offset | null
   here: Offset | null
+  /** 13-0: a name that replaces the goal's label on the card ("Terumbu A"), set by the game for reef plots. */
+  place?: string
 }
 
 export interface Marker {
@@ -128,6 +130,8 @@ export interface Marker {
   done: boolean
   /** A coordinate goal the player has not asked help for: keep it off the screen and radar. */
   hidden: boolean
+  /** 13-0: a letter drawn beside the radar blip (reef plots: A, B). */
+  label?: string
 }
 
 const TAU = Math.PI * 2

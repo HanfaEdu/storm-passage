@@ -164,7 +164,8 @@ export function stepDive(d: DiveWorld, helm: DiveHelm, dt: number, rising = fals
   d.whaleAngle += dt * whale.angularSpeed
   const w = whalePosition(d)
   const flat = Math.hypot(w.x - d.x, w.z - d.z)
-  const turn = rising ? 0 : helm.turn
+  // 13-0: only the climb is forced while rising; the helm still steers.
+  const turn = helm.turn
   const thrust = rising ? 1 : helm.thrust
   d.heading += turn * dt * 0.8
   // Keep clear of the whale: slow down, then stop, before touching it.

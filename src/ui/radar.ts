@@ -3,7 +3,11 @@ import { radarPoint } from '../game/nav.ts'
 export interface RadarItem {
   x: number
   z: number
-  kind: 'goal' | 'next' | 'done' | 'creature' | 'hazard' | 'kit'
+  kind: 'goal' | 'next' | 'done' | 'creature' | 'hazard' | 'kit' | 'reef'
+  /** The letter beside a reef plot's ring. */
+  label?: string
+  /** A reef plot whose census is done: drawn faint. */
+  faint?: boolean
 }
 
 /** Radar range in metres; the shipyard's Lamps and Radar add to it (12E). */
@@ -58,6 +62,22 @@ export class Radar {
       const x = mid + b.x * rim
       const y = mid + b.y * rim
       const r = (item.kind === 'goal' ? 4.5 : 3.2) * this.ratio
+      if (item.kind === 'reef') {
+        // A ring with its letter: a reef plot to dive on (13-0).
+        g.strokeStyle = item.faint ? '#7fe0d060' : '#7fe0d0'
+        g.lineWidth = 1.6 * this.ratio
+        g.beginPath()
+        g.arc(x, y, 5.6 * this.ratio, 0, Math.PI * 2)
+        g.stroke()
+        g.fillStyle = item.faint ? '#7fe0d070' : '#d9fff7'
+        g.font = `bold ${Math.round(8 * this.ratio)}px sans-serif`
+        g.textAlign = 'center'
+        g.textBaseline = 'middle'
+        g.fillText(item.label ?? '', x, y + 0.5 * this.ratio)
+        g.lineWidth = this.ratio
+        g.strokeStyle = '#ffffff2e'
+        continue
+      }
       g.fillStyle =
         item.kind === 'goal'
           ? '#ffbc74'

@@ -63,7 +63,7 @@ const question = { id: 'touch-demo', tanya: 'Berapa banyak sisi segitiga?', pili
 
 /** Answer the open card rightly and close it. */
 async function closeCard() {
-  const right = await page.evaluate((id) => window.stormPassage.quiz.answerOf(id), question.id)
+  const right = question.pilihan[question.benar]
   await page.click(`.quiz-choice:has-text("${right}") >> nth=0`)
   await page.waitForSelector('.quiz-feedback .quiz-next')
   await page.click('.quiz-feedback .quiz-next')

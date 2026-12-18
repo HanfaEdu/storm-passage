@@ -20,14 +20,34 @@ export interface Floor {
   /** 12F: where the shelf begins (the boat's start in a mission); 0, 0 in free roam. */
   ox: number
   oz: number
+  /** 13-0: mission reef plots. The floor rises to a lit shelf of 8-15 m round each one (see `reefShelf`). */
+  reefs: ReefSite[]
 }
+
+/** A mission reef plot as the floor needs it (the same shape as a `Patch`). */
+export interface ReefSite {
+  x: number
+  z: number
+  radius: number
+  health: 'sehat' | 'memutih'
+}
+
+/** Depth of the reef shelf, metres: living coral needs light, so it grows in shallow water (healthy 10 m, bleached 13 m). */
+export const reefDepth = { sehat: 10, memutih: 13 } as const
+/** Metres beyond the plot's edge over which the floor climbs from its natural depth to the shelf. */
+export const reefFringe = 40
 
 export const shelfDepth = 38
 export const plainDepth = 1900
 export const trenchExtra = 2600
 export const seamountPeak = 45
 
-export function makeFloor(seed: number, heading = 0, origin: { x: number; z: number } = { x: 0, z: 0 }): Floor {
+export function makeFloor(
+  seed: number,
+  heading = 0,
+  origin: { x: number; z: number } = { x: 0, z: 0 },
+  options: { reefs?: readonly ReefSite[] } = {},
+): Floor {
   const rand = randomStream(seed * 31 + 7)
   // The deep lies roughly ahead of the starting heading, a little to one side.
   const angle = heading + (rand() - 0.5) * 0.8
@@ -48,6 +68,7 @@ export function makeFloor(seed: number, heading = 0, origin: { x: number; z: num
     seamount: { x: origin.x + dx * (shelfEnd + 700) + px * side, z: origin.z + dz * (shelfEnd + 700) + pz * side, radius: 260 },
     ox: origin.x,
     oz: origin.z,
+    reefs: (options.reefs ?? []).map((r) => ({ x: r.x, z: r.z, radius: r.radius, health: r.health })),
   }
 }
 
@@ -58,6 +79,22 @@ const smooth = (a: number, b: number, x: number) => {
 
 /** Distance along the shelf-to-deep direction. */
 export const along = (f: Floor, x: number, z: number) => (x - f.ox) * f.dx + (z - f.oz) * f.dz
+
+/**
+ * The floor under a mission reef plot (13-0): inside the plot it lies at `reefDepth` (with a gentle ripple of under a
+ * metre), and over `reefFringe` metres beyond the edge it blends into the natural depth, so the slope is smooth.
+ */
+export function reefShelf(f: Floor, x: number, z: number, natural: number): number {
+  let d = natural
+  for (const r of f.reefs) {
+    const away = Math.hypot(x - r.x, z - r.z)
+    if (away >= r.radius + reefFringe) continue
+    const keep = smooth(r.radius, r.radius + reefFringe, away)
+    const shelf = reefDepth[r.health] + 0.7 * Math.sin(x * 0.09 + z * 0.07)
+    d = d * keep + shelf * (1 - keep)
+  }
+  return d
+}
 
 /** Depth of the sea floor below the surface, metres (positive). */
 export function depthAt(f: Floor, x: number, z: number): number {
@@ -72,7 +109,7 @@ export function depthAt(f: Floor, x: number, z: number): number {
   // The seamount: a smooth cone rising from the plain.
   const r = Math.hypot(x - f.seamount.x, z - f.seamount.z) / f.seamount.radius
   if (r < 1) d = Math.min(d, seamountPeak + (d - seamountPeak) * smooth(0, 1, r))
-  return Math.max(2, d)
+  return Math.max(2, reefShelf(f, x, z, d))
 }
 
 export function landformAt(f: Floor, x: number, z: number): Landform {
