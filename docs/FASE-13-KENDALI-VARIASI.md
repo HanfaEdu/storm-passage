@@ -1,7 +1,7 @@
 # Fase 13 — Kendali Nyaman, Soal Selalu Baru, Tangkap Layar, Biota Lebih Ramai
 
 Rencana ini ditulis dari kode `main` di commit `8543f6d` (Fase 12A–12G sudah masuk). Pelaksana: Sonnet,
-satu sub-fase per sesi, berurutan **13A → 13B → 13C → 13D → 13E → 13F → 13G**.
+satu sub-fase per sesi, berurutan **13-0 (perbaikan cepat) → 13A → 13B → 13C → 13D → 13E → 13F → 13G**.
 
 Ada empat keluhan pemilik:
 
@@ -9,6 +9,8 @@ Ada empat keluhan pemilik:
 2. Setelah tamat, soalnya itu-itu saja sehingga membosankan.
 3. Fitur "Salin hasil/laporan/catatan" untuk guru terasa seperti tugas formal. Ganti dengan **tombol tangkap layar**.
 4. Jumlah biota laut saat menyelam perlu dicek.
+5. Laporan uji di HP: zoom kadang tidak berfungsi, joystick kadang hanya bisa maju dan tidak bisa belok,
+   kontrol saat menyelam membingungkan, dan di misi Sensus Terumbu **tidak terlihat terumbu karang**.
 
 ---
 
@@ -80,6 +82,82 @@ Penyebab utamanya:
 
 Simulasi bisa diulang dengan skrip di 13F (`scripts/biota-census.mjs`).
 
+### 0.5 Laporan uji di HP: zoom, joystick macet, dan terumbu tidak terlihat
+
+| Gejala | Penyebab di kode | Pasti / dugaan |
+|---|---|---|
+| **Terumbu karang tidak terlihat** di Sensus Terumbu | (1) Kamera selam (`deep-sea.ts` `render`) dipasang **tetap** 11 m di belakang dan 5,4 m di atas kapal, dan **menatap lurus ke depan, sedikit ke atas** (`lookAt(... d.y + 1.8 ...)`). Dasar laut di bawah kapal tidak masuk bingkai. (2) Petak terumbu misi ditaruh tanpa memeriksa kedalaman. Dengan `floorSeed` misi 10, dasarnya **±31 m** (petak sehat) dan **±42 m** (petak memutih). Kapal mulai menyelam di −3 m, dan kabut air (`uDensity` 0,017) membuat benda 30–40 m jauhnya pudar 40–50%. (3) Tidak ada penanda petak terumbu di radar atau di permukaan. Pemain tidak tahu harus ke mana. Tangkapan layar 12C4 sendiri (`docs/screenshots/12c4/1-terumbu-sensus.webp`) menunjukkan "Petak terumbu: sensus 60 detik" tanpa satu karang pun di layar. | **Pasti** (dicek dengan simulasi kedalaman dan dibaca dari kode) |
+| **Zoom tidak berfungsi** | (1) Saat menyelam, kamera tetap, sehingga zoom dan geser kamera **diabaikan**, padahal penggeser zoom tetap tampil dan bisa digeser. (2) Pada kamera **Sinematik**, jarak kamera diatur otomatis (`cinematicRange`), sehingga zoom tidak berpengaruh. (3) Cubit dua jari hanya bekerja bila **kedua** jari di kanvas. Bila satu jempol sedang di joystick, cubit dibaca sebagai geser kamera. | **Pasti** |
+| **Joystick hanya maju, tidak bisa belok** | (1) Saat menekan **Muncul** setelah menyelam, `stepDive` memaksa `turn = 0` dan `thrust = 1` sampai kapal tiba di permukaan. Belok dimatikan sepenuhnya, tanpa keterangan di layar. (2) `drag()` di `touch.ts` mengabaikan sentuhan baru selama `pointer !== null`. Bila `pointerup` jari sebelumnya tidak pernah sampai, joystick "membeku" pada nilai terakhir (misalnya maju penuh) dan sentuhan berikutnya diabaikan. Ini bisa terjadi saat kartu soal atau menu muncul ketika jempol masih di joystick, karena menu membuat `#touch` `visibility: hidden`. `touch.helm` juga **tidak** di-nol-kan saat kartu soal atau menu dibuka. `Controls.clear()` hanya dipanggil pada resize, blur, dan ganti tab. | (1) **pasti**, (2) **dugaan kuat**, harus dibuktikan dengan uji Playwright |
+| **Kontrol selam membingungkan** | Di bawah air, kecepatan maju selalu otomatis 6 m/s. Kapal tidak bisa berhenti atau melayang di tempat (kecuali di mode foto). Joystick ke atas berarti naik, padahal di permukaan berarti maju. Kamera tidak bisa diputar untuk melihat ke bawah. | **Pasti** |
+
+---
+
+## 13-0 — Perbaikan Cepat (kerjakan lebih dulu, sebelum 13A)
+
+Sub-fase ini kecil dan harus selesai **sebelum** Fase 12 dideploy. Tanpa perbaikan ini, misi Sensus Terumbu tidak bisa dimainkan dengan wajar.
+
+### 0-1. Terumbu karang terlihat dan mudah ditemukan
+
+- **Petak terumbu misi harus berada di air dangkal.** Karang hidup butuh cahaya, jadi letaknya di sekitar 5–20 m. Ini sekaligus benar secara sains.
+  - Tambah `reefShelf` di `src/world/seafloor.ts`: di sekitar setiap petak terumbu misi, dalam radius petak + 40 m,
+    dasar diangkat halus ke **8–15 m** (petak sehat ±10 m, petak memutih ±13 m), dengan transisi ke dasar sekitarnya.
+  - `depthAt` menerima daftar petak lewat `makeFloor(..., { reefs })`, sehingga sonar, tabrakan dasar, dan biota memakai dasar yang sama.
+  - Tes: untuk semua misi yang punya `reefs`, kedalaman di pusat petak ada di 6–16 m, untuk berbagai heading awal.
+- **Penanda petak terumbu:**
+  - Petak tampil di radar dan sebagai penanda sasaran di permukaan ("Terumbu A · 140 m").
+  - Petak juga dimasukkan ke `runner.markers`, atau ke penanda khusus yang ikut digambar radar.
+  - Saat menyelam, tampilkan penunjuk arah ke petak terdekat yang belum disensus.
+  - Bila kapal berada di atas petak, HUD selam menulis "Terumbu di bawahmu · dasar 11 m".
+- **Kamera selam melihat ke bawah:**
+  - Sudut pandang bawaan diturunkan 15–25° bila dasar ada dalam jarak 25 m.
+  - Kamera mengikuti kedalaman, supaya dasar dan karang masuk bingkai.
+- Tombol **"Mulai sensus" hanya aktif** bila kapal di atas petak **dan** cukup dekat ke dasar, yaitu ≤ 8 m di atas karang.
+  Bila belum memenuhi, tombol menulis "Turun mendekati karang (masih 14 m)".
+- Ganti `hint.census` menjadi langkah bernomor:
+  1. Ikuti penanda Terumbu A.
+  2. Tekan Selam.
+  3. Turun sampai karang terlihat.
+  4. Foto 5 biota.
+  5. Mulai sensus.
+- `check:layout` mendapat status "sensus di atas petak". Tangkapan layar di status itu harus menunjukkan karang. Periksa dengan melihat gambarnya sendiri, dan lampirkan di PR.
+
+### 0-2. Zoom yang selalu bekerja (atau jelas kenapa tidak)
+
+- Saat menyelam, kamera boleh **diputar** (geser di kanvas: memutar kamera mengelilingi kapal dan miring naik/turun) dan **di-zoom**
+  (jarak 6–25 m, lewat cubit atau +/−).
+- Kamera Sinematik: zoom menggeser jarak dasar sinematik (`range ± zoom`), sehingga zoom tetap terasa.
+- Kalau ada mode yang memang tidak bisa di-zoom, penggeser zoom **disembunyikan** atau dibuat redup dengan tulisan "Zoom tidak tersedia di mode ini".
+  Jangan biarkan penggeser bergerak tanpa efek.
+- Cubit tetap bekerja walau satu jempol di joystick: hitung cubit dari **dua jari terakhir di kanvas** saja. Jari di `#touch` tidak dihitung, dan ini memang sudah dipisah.
+  Bila hanya satu jari di kanvas, perilakunya tetap geser kamera. Pastikan tidak ada lompatan saat jari kedua masuk atau keluar: tetapkan ulang titik awal.
+
+### 0-3. Joystick tidak pernah macet
+
+- Saat kartu soal, menu, pengaturan, bantuan, atau Mode Foto **dibuka**, panggil `controls.clear()`. Ini mengosongkan `touch.helm`,
+  melepaskan pointer capture (`releasePointerCapture`), dan mengatur ulang `pointer = null` di `drag()`.
+- `drag()` dibuat tahan macet:
+  - Bila `pointerdown` datang padahal `pointer` masih terisi, tetapi jari lama sudah tidak ada (`!element.hasPointerCapture(pointer)`), **ambil alih** jari baru.
+    Jangan mengabaikannya.
+  - Tambah batas aman: bila tidak ada `pointermove` atau `pointerup` dari jari itu selama 1,5 s dan capture sudah hilang, lakukan reset.
+- Saat **Muncul**: kemudi tetap bisa dipakai. Hapus `turn = rising ? 0 : ...`, karena hanya laju naik yang perlu dipaksa.
+  Tampilkan juga toast singkat "Naik ke permukaan…" supaya jelas kenapa kapal naik sendiri.
+- **Uji Playwright** (`scripts/touch-check.mjs` atau di dalam `check:layout`), dengan emulasi sentuh (`hasTouch`, CDP `Input.dispatchTouchEvent`):
+  1. Tahan joystick ke atas, lalu buka kartu soal dan lepas jari di atas kartu. Setelah kartu ditutup, `helm` = 0 dan sentuhan baru ke kiri menghasilkan `turn < 0`.
+  2. Jempol di joystick dan dua jari lain mencubit kanvas. Hasilnya `zoomRatio` berubah.
+  3. Saat menyelam, geser kanvas memutar kamera, dan cubit mengubah jarak.
+  4. Saat Muncul, `turn` dari joystick masih menggerakkan haluan.
+- Tulis di PR mana yang terbukti sebagai penyebab "hanya bisa maju" (dari uji 1 dan 4).
+
+### Kriteria selesai 13-0
+
+- `npm test`, `npm run build`, `npm run check:layout`, dan uji sentuh baru lulus.
+- Tangkapan layar di `docs/screenshots/13-0/`:
+  - Penanda Terumbu A di permukaan.
+  - Karang terlihat jelas saat menyelam di atas petak, di tingkat Sangat Hemat.
+  - Sensus berjalan.
+- Perubahan kecil saja: jangan mulai mengerjakan tuas gas (13A) di sini.
+
 ---
 
 ## 13A — Kendali Gerak Baru: "Tuas Gas + Kemudi"
@@ -113,8 +191,20 @@ Simulasi bisa diulang dengan skrip di 13F (`scripts/biota-census.mjs`).
   - Setiap takik memberi getar pendek, `navigator.vibrate(12)`, bila pengaturan `vibrate` menyala. Takik juga diberi bunyi "klik" UI.
   - Label takik ditulis kecil di samping tuas, beserta kecepatan saat ini dalam knot.
   - Mode Layar memakai takik yang sama dengan arti **bukaan layar**: Gulung, ¼, ½, ¾, Penuh. Angin tetap menentukan laju (lihat 12B).
-- Saat **menyelam**, tuas gas berubah menjadi **tuas kedalaman** (Naik, Tahan, Turun, Turun cepat), dan labelnya
-  ikut berganti dengan animasi 200 ms. Kemudi tetap untuk belok. Ini menghapus kebingungan sumbu Y.
+- **Saat menyelam**, kontrol berubah bentuk. Bentuknya tetap mirip dan diberi label jelas:
+  - **Kiri: stik selam dua arah.** Geser ke kiri/kanan untuk belok, ke atas untuk **Naik**, dan ke bawah untuk **Turun**.
+    Saat dilepas, stik kembali ke tengah: kapal **menahan kedalaman** dan berjalan lurus. Di permukaan, bagian yang sama hanya
+    bergerak kiri-kanan (kemudi). Saat menyelam, ia melebar menjadi stik, dengan label ▲ Naik dan ▼ Turun yang tampil di tepinya
+    (animasi 200 ms). Dengan begitu sumbu atas/bawah **tidak pernah** berarti maju.
+  - **Kanan: tuas kecepatan selam** dengan takik Diam (melayang), Pelan (1,2 m/s), Sedang (3 m/s), dan Cepat (6 m/s, laju yang sekarang).
+    Tuas **tetap** di posisinya. Bawaannya **Pelan** saat mulai menyelam, supaya biota tidak kabur dan karang sempat terlihat.
+    **Diam** dipakai untuk foto dan sensus: kapal melayang di tempat.
+    `diveSpeed.calm` di mode foto cukup menjadi batas atas.
+  - HUD selam menulis kedalaman, **jarak ke dasar** ("dasar 6 m di bawah"), dan tanda bila jarak ke dasar < 3 m.
+  - Kamera selam bisa diputar dan di-zoom (lihat 13-0). Laci memuat tombol **"Lihat ke bawah"** untuk memiringkan kamera 45° ke dasar.
+  - Papan ketik: W/S naik/turun, A/D belok, R/F naik/turun satu takik kecepatan. Gamepad: stik kiri untuk naik/turun dan belok, R2/L2 untuk takik kecepatan.
+  - Logika murni `diveHelm(stick, notch)` menghasilkan `{ forward, vertical, turn }`. `DiveHelm` dan `stepDive` diperluas dengan `forward`
+    (bawaan 1 untuk kompatibilitas tes lama). Tes: takik Diam menghasilkan laju 0, stik dilepas menahan kedalaman, dan belok tetap bisa saat Muncul.
 - **Tombol Aksi utama** adalah satu tombol besar (minimal 64×64 px) dengan ikon dan **label teks**. Isinya mengikuti keadaan,
   dengan urutan prioritas:
   1. Jawab gerbang (bila gerbang siap)
@@ -171,7 +261,7 @@ Simulasi bisa diulang dengan skrip di 13F (`scripts/biota-census.mjs`).
 ### Kriteria selesai 13A
 
 - Di 390×844 dan 1280×720: tidak ada tombol yang bertumpuk dengan toast, radar, kartu sasaran, atau kartu soal.
-  Tambahkan status ke `check:layout`: "tuas+kemudi", "laci terbuka", "selam", dan "kidal".
+  Tambahkan status ke `check:layout`: "tuas+kemudi", "laci terbuka", "selam (stik + tuas kecepatan)", dan "kidal".
 - Ukuran sentuh minimal 48×48 px, kecuali takik yang memang bagian dari tuas.
 - `npm test`, `npm run build`, dan `npm run check:layout` lulus. Bot `bench:balance` masih bisa menyelesaikan semua misi
   karena bot memakai `Helm`, bukan UI.
@@ -486,8 +576,11 @@ Batas kerja sub-fase ini: **jangan** membuat sistem misi baru. Pakai `MissionDef
 **Prompt 0 — rencana**
 > Repo HanfaEdu/storm-passage. Ada PR draf berisi `docs/FASE-13-KENDALI-VARIASI.md`. Baca dokumennya. Bila tidak ada konflik, tandai PR siap (`ready_for_review`) lalu merge ke `main`. Jangan ubah isi rencana tanpa menyebutkannya di PR.
 
+**13-0 (perbaikan cepat, kerjakan sebelum 13A dan sebelum deploy Fase 12)**
+> Baca `docs/FASE-13-KENDALI-VARIASI.md` bagian 0.5 dan 13-0. Kerjakan **13-0** saja, di repo HanfaEdu/storm-passage, dengan cabang dari `main` terbaru. (1) Terumbu: `reefShelf` di `seafloor.ts` supaya petak terumbu misi berada di dasar 8–15 m (tes untuk semua misi ber-`reefs` dan berbagai heading), penanda Terumbu A/B di radar dan permukaan, penunjuk arah saat menyelam, kamera selam miring ke bawah bila dasar dekat, tombol sensus aktif hanya bila ≤ 8 m di atas karang, dan petunjuk bernomor. (2) Zoom: kamera selam bisa diputar dan di-zoom, zoom berpengaruh di mode Sinematik, penggeser disembunyikan atau diredupkan bila tidak berfungsi, dan cubit tetap bekerja walau jempol di joystick. (3) Joystick: `controls.clear()` saat kartu soal, menu, pengaturan, bantuan, atau mode foto dibuka; `drag()` mengambil alih bila pointer lama hilang; belok tetap bisa saat Muncul. Tulis uji sentuh Playwright untuk 4 skenario di dokumen dan laporkan di PR penyebab "hanya bisa maju" yang terbukti. Lihat sendiri tangkapan layar karang saat sensus di tingkat Sangat Hemat, lalu simpan di `docs/screenshots/13-0/`. PR draf, jangan deploy.
+
 **13A**
-> Baca `docs/FASE-13-KENDALI-VARIASI.md` bagian 0.1, 13A, dan "Aturan kerja". Kerjakan **13A** saja: tuas gas bertakik yang tetap di posisi, kemudi yang kembali lurus, Tombol Aksi utama kontekstual (`src/simulation/action.ts`), laci "⋯" ber-label, penghapusan penggeser zoom, tuas kedalaman saat menyelam, pengaturan Gaya kontrol/kidal/ukuran/transparansi, papan ketik bertakik, gamepad opsional, dan tutorial misi 1. Logika di `src/simulation/throttle.ts` ditulis dengan tes lebih dulu. Tambah status `check:layout` (tuas+kemudi, laci terbuka, selam, kidal). Ukur `bench:quality` potato sebelum/sesudah. Buat cabang dari `main` terbaru, lalu PR draf dengan tangkapan layar di `docs/screenshots/13a/`. Jangan deploy.
+> Pastikan 13-0 sudah ada di `main`. Baca `docs/FASE-13-KENDALI-VARIASI.md` bagian 0.1, 0.5, 13A, dan "Aturan kerja". Kerjakan **13A** saja: tuas gas bertakik yang tetap di posisi, kemudi yang kembali lurus, Tombol Aksi utama kontekstual (`src/simulation/action.ts`), laci "⋯" ber-label, penghapusan penggeser zoom, stik selam dua arah + tuas kecepatan selam (Diam/Pelan/Sedang/Cepat, `diveHelm` murni + tes), pengaturan Gaya kontrol/kidal/ukuran/transparansi, papan ketik bertakik, gamepad opsional, dan tutorial misi 1. Logika di `src/simulation/throttle.ts` ditulis dengan tes lebih dulu. Tambah status `check:layout` (tuas+kemudi, laci terbuka, selam, kidal). Ukur `bench:quality` potato sebelum/sesudah. Buat cabang dari `main` terbaru, lalu PR draf dengan tangkapan layar di `docs/screenshots/13a/`. Jangan deploy.
 
 **13B**
 > Baca `docs/FASE-13-KENDALI-VARIASI.md` bagian 0.3, 13B, dan "Aturan kerja". Pastikan 13A sudah ada di `main`. Hapus semua fitur Salin (Salin hasil, Salin laporan, Salin catatan, `formatResult`, `formatReport`, string terkait). Tampilan `?guru=1` tetap ada tanpa tombol salin. Buat tombol 📷 Tangkap Layar: Mode Foto (jeda, HUD hilang, kamera bebas, jepret), penjepretan tanpa `preserveDrawingBuffer` (toBlob tepat setelah render), bingkai Polos/Kartu Pelayaran/Kartu Biota di kanvas 2D (`src/ui/snapshot.ts`, tata letak murni + tes), serta Bagikan (Web Share files) atau Simpan (unduh), dengan cadangan untuk iOS. Kolom opsional "nama kapal" di Pengaturan; tanpa data pribadi. Uji di Playwright bahwa hasil jepret JPEG tidak hitam dan > 20 KB, termasuk di potato. PR draf, jangan deploy.
