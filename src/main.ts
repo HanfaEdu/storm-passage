@@ -733,6 +733,8 @@ async function launch() {
       deep.setPlankton(quality.plankton)
       deep.setSeabed(quality.seabed)
     }
+    // The mission hint (the numbered reef steps) belongs to the surface: it would cover the census panel.
+    toast.dismiss('hint')
     diveCam.reset()
     diveCam.locked = false
     camera.dive = diveCam
@@ -1859,7 +1861,8 @@ async function launch() {
     const goal = reefGoal(session?.runner.viewFrom(vessel.position) ?? null)
     controls.refreshZoom(camera.zoomAvailable)
     // A two-line goal card and the mission button leave room for one toast, not two.
-    toast.limit(goal?.coord || session?.runner.action ? 1 : 2)
+    // The census panel sits above the round buttons, in the toasts' way: one toast there too.
+    toast.limit(goal?.coord || session?.runner.action || censusView() ? 1 : 2)
     const surviveSeconds = session?.def.objectives.reduce((a, o) => (o.type === 'survive' ? o.seconds : a), 0) ?? 0
     hudUi.update({
       boat: {
