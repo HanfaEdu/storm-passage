@@ -293,7 +293,7 @@ const defs: MissionDef[] = [
   {
     id: 'tembok-air',
     number: 7,
-    par: 150,
+    par: 190,
     bonus: { kind: 'hull', min: 70 },
     encounters: true,
     // Floating debris from the start (picking it up scores), then two waterspouts crossing one after the other.

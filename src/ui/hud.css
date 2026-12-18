@@ -701,7 +701,7 @@ canvas.idle {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 7px 12px;
   border-radius: 12px;
   background: #0613213d;
@@ -717,14 +717,15 @@ canvas.idle {
 }
 #objective-arrow {
   flex: none;
-  width: 1.2em;
+  width: 1em;
   text-align: center;
   color: #ffbf6b;
   font-size: 18px;
 }
 #objective-text {
   flex: 1;
-  min-width: 0;
+  /* The longest word never spills under the distance and the timer beside it (it wrapped to "Pelampung" over "135 m"). */
+  min-width: min-content;
   white-space: pre-line; /* a coordinate goal shows the boat's position on a second line */
 }
 /* The one mission button (navigation help, call a strike, start/stop counting). */

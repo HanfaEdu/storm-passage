@@ -1,16 +1,23 @@
 # Catatan rilis dan rollback — Nusantara X
 
-Dokumen ini **hanya catatan**. Tidak ada langkah di sini yang sudah dijalankan: deploy produksi dan
-pengaturan Vercel sengaja **tidak disentuh** oleh pekerjaan Fase 11 (aturan proyek: jangan deploy
-ke produksi dan jangan ubah pengaturan Vercel tanpa persetujuan pemilik). Pemilik repositori yang
-menjalankan langkah di bawah ini.
+Dokumen ini **hanya catatan**. Pekerjaan Fase 12 (12A–12G) tidak melakukan deploy produksi dan tidak mengubah
+pengaturan Vercel (aturan proyek: keputusan rilis ada pada pemilik repositori). Langkah di bawah dijalankan pemilik.
+
+## 0. Keadaan produksi saat ini (dicatat saat 12G selesai)
+
+- Tautan produksi: `https://nusantara-x-eight.vercel.app` (proyek Vercel `nusantara-x`).
+- Yang tayang sekarang adalah build dari **PR #20** (Fase 11 + perbaikan HUD portrait), deployment `dpl_89V3hrRHUTdBEMbaMufKr4K9JgpL`.
+- **Fase 12A–12G belum tayang.** Semuanya sudah ada di `main`; tidak satu pun dideploy.
+- Deployment lama yang masih tersimpan untuk rollback (terbaru ke terlama):
+  `dpl_89V3hrRHUTdBEMbaMufKr4K9JgpL` (sekarang), `dpl_Fx1F9t6zqqF5BkuHBp2BBptjhRxk`,
+  `dpl_4jM3m5T2MmJzQUUbhrPbFNdsd1Lx`, `dpl_77XEoqicHdXGArmiGCdo4u1FZ6HQ`, `dpl_CMRfCraAzHghdhosmCFHXbewu2ns`.
 
 ## 1. Sebelum rilis (semua harus tercentang)
 
-- [ ] `main` memuat Fase 11A–11H (cek riwayat PR #2–#17 dan seterusnya sudah ter-*merge*).
+- [ ] `main` memuat Fase 11A–11H dan 12A–12G (PR #21–#31 dan PR 12G sudah ter-*merge*).
 - [ ] Di `main`: `npm ci`, `npm test`, `npm run build`, `npm run check:layout` semuanya lulus.
 - [ ] `dist/index.html` dibuka langsung dari berkas (tanpa server) dan menu tampil.
-- [ ] **Uji di HP sungguhan** (belum dilakukan oleh pengembang): kampanye misi 1–9 sampai selesai
+- [ ] **Uji di HP sungguhan** (belum dilakukan oleh pengembang): kampanye (16 misi, 4 bab; bab Dasar Laut terbuka setelah bab 2 selesai) sampai selesai
   di tingkat **Hemat** dan **Sangat Hemat**, minimal di satu HP kelas Redmi Note 10 Pro. Catat
   bingkai/detik, apakah layar menghitam, dan apakah kapal bisa dikendalikan dengan joystick.
 - [ ] **Uji bersama 2–3 siswa kelas 6**. Catat soal yang membingungkan (id soal, kata yang
@@ -51,7 +58,7 @@ dan bahasa. Berkas ada di `src/edu/soal/*.json` (lihat juga `?guru=1`).
 | Bintang | `bintang-1..3` | rotasi Bumi dan gerak semu bintang; aturan "panjangkan sumbu Rasi Pari ±4,5 kali" untuk menemukan Selatan; nama "Rasi Pari" / "Waluku" |
 ### 12D9: soal draf baru (semua bertanda `"perluCekGuru": true` di berkasnya)
 
-Total soal bertanda: 107. Fakta ditulis konservatif dan perlu dirujuk ke buku IPAS/Matematika Kurikulum Merdeka kelas 6 oleh guru. Kartu Pengetahuan dari Botol Pesan memakai `pembahasan` soal-soal ini; soal lapangan (`lapangan-*`) dibuat saat bermain dan tidak ada di bank.
+Total soal bertanda: 109 dari 123 soal di bank (sisanya, 14 soal, adalah soal awal Fase 11 yang sudah dibahas di tabel di atas), ditambah 11 dari 25 entri `biota.json` dan 2 kartu info alam di `alam.ts`. Fakta ditulis konservatif dan perlu dirujuk ke buku IPAS/Matematika Kurikulum Merdeka kelas 6 oleh guru. Kartu Pengetahuan dari Botol Pesan memakai `pembahasan` soal-soal ini; soal lapangan (`lapangan-*`) dibuat saat bermain dan tidak ada di bank.
 
 | Topik | Mapel | Soal bertanda | Yang perlu dicek |
 | --- | --- | --- | --- |
@@ -70,7 +77,7 @@ Total soal bertanda: 107. Fakta ditulis konservatif dan perlu dirujuk ke buku IP
 | lingkungan | IPAS | `lingkungan-1`..`lingkungan-7` (7) | karang memutih (suhu), rumpon, lumba-lumba mamalia, penangkapan merusak |
 | nusantara | IPS | `nusantara-1`..`nusantara-8` (8) | letak selat, Pinisi & UNESCO 2017, rempah Maluku, selat Malaka |
 | paus | IPAS | `paus-4`..`paus-5` (2) | soal 4–5 |
-| petir | IPAS | `petir-2`..`petir-4` (3) | soal 2–4 (kecepatan bunyi 340 m/detik dibulatkan) |
+| petir | IPAS | `petir-2`..`petir-6` (5) | soal 2–4 (kecepatan bunyi 340 m/detik dibulatkan); `petir-5` (dipakai misi Tembok Air) dan `petir-6` ditambah di 12F |
 | pulang | Matematika | `pulang-3`..`pulang-5` (3) | soal 3–5 (hitungan jarak/kecepatan/waktu) |
 | skala | Matematika | `skala-1`..`skala-6` (6) | konversi cm–m–km, hitungan skala (jawaban angka) |
 
@@ -78,8 +85,47 @@ Total soal bertanda: 107. Fakta ditulis konservatif dan perlu dirujuk ke buku IP
 
 Pertanyaan kesimpulan (`science-questions.ts`) dibuat saat bermain dari data siswa sendiri; teksnya Bahasa Indonesia. Pernyataan yang dianggap "didukung data" hanya dibuat bila data benar-benar mendukungnya (gerak searah angin dalam 45°; kapal lurus tanpa belok). Panduan diskusi per fenomena ada di `docs/PANDUAN-GURU-SAINS.md` dan memuat butir bertanda **[perlu dicek guru]**: musim pancaroba di wilayah sekolah, perilaku pusaran arus, dan penjelasan batu apung.
 
- (isi setelah uji)
+ ## 5. Hasil uji bersama siswa (diisi pemilik)
+
+Isi setelah uji dengan 2–3 siswa kelas 6. Pertanyaan yang dicari jawabannya ada di `docs/FASE-12-TANTANGAN.md`, bagian "Uji dengan siswa".
 
 | Soal / layar | Siswa bingung karena | Usulan |
 | --- | --- | --- |
 | | | |
+
+## 6. Keseimbangan misi (bot uji, 12G)
+
+Jalankan: `npm run bench:balance` (Node murni, kurang dari 1 detik; `-- --check` keluar dengan kode 1 bila sasaran meleset;
+`-- peta-gema` memainkan satu misi saja). Bot memakai `Vessel`, medan angin dan layar, baterai, bahaya (sebaran dan
+kepadatan sama dengan permainan), lambung, dan `MissionRunner` asli. Dua pilot: **mahir** (membuka layar penuh, menjauhi
+bahaya, zig-zag yang tepat, memakai mesin di zona mati) dan **pemula** (layar 70 %, pandangan pendek, merencanakan ulang tiap 4 detik, lambat menjawab).
+
+Hasil terakhir (pilot mahir, laut datar): **16/16 misi selesai di ketiga tingkat, semuanya di bawah par** (bintang 2 mungkin
+di semua misi di Mudah; Normal dan Sulit selesai semua). Pilot pemula juga selesai 16/16 di semua tingkat, tetapi
+melewati par di **Lepas Tambat** pada Normal (223 s dari 120 s) dan Sulit (171 s): tutorial zig-zag memang butuh latihan.
+Bot tidak membedakan Sulit dari Normal selain kerusakan: di **Sinyal Darurat** lambung mahir turun ke 85 / 75 / 65 %
+(Mudah / Normal / Sulit) sehingga bintang 3 ("lambung min. 70 %") lolos di Mudah dan Normal tetapi hilang di Sulit.
+
+**Yang ditemukan dan diperbaiki lewat bot:**
+- `hazardDensity` di aturan tingkat (Mudah 0,6, Sulit 1,3) tidak pernah dipakai; semua tingkat memakai jumlah bahaya yang sama. Kini `hazardsOf(def, origin, density)` mengalikan jumlah sebaran (bahaya tetap tidak berubah). Bahaya Mudah adalah awalan dari Normal, dan koridor bebas tetap dijamin di semua tingkat (tes).
+- **Tembok Air**: par 150 s sama dengan waktu bertahan 150 s, jadi bintang waktu mustahil. Par menjadi 190 s (tes baru: par harus lebih panjang dari waktu tunggu misi + 20 s).
+
+**Batas bot (jangan dibaca lebih dari ini):** laut datar (tanpa hantaman ombak, ombak besar, fenomena alam), jawaban soal
+selalu benar setelah waktu tetap, dan bagian selam (kedalaman, sungai, paus, foto biota, sensus) berjalan pada kecepatan
+yang diasumsikan, bukan disimulasikan. Sonar permukaan (Peta Gema) disimulasikan sungguhan dengan lantai laut misi.
+Angka waktu manusia yang sebenarnya hanya bisa didapat dari uji dengan siswa.
+
+## 7. Ukuran dan kinerja (12G)
+
+- `dist/index.html`: **2.200,38 kB** (gzip 1.178,39 kB; 1 kB = 1000 byte) = 2,10 MiB. Sasaran "≤ 2,2 MB" tercapai bila MB = MiB, dan **pas di batas** bila MB = 1.000.000 byte (lebih 0,4 kB). 12G tidak menambah aset; sejak 12E ukuran naik hanya dari kode dan teks.
+- `npm run bench:quality` (Chromium tanpa GPU, software GL, jadi hanya untuk membandingkan, bukan angka perangkat sebenarnya), 10 detik, 1280×720: free roam potato 2,7 fps / low 1,2 / medium 0,7 / high 0,6; misi 1 potato 3,2 / low 1,4 / medium 0,7 / high 0,6; misi Jalur Suar (18 bahaya) potato 2,1 / high 0,5. Pembanding Fase 12C: free roam potato 2,0–2,5 fps di mesin yang sama. **Angka di atas belum membuktikan ≥ 30 fps di HP**; itu hanya bisa diukur di HP sungguhan (bagian 1).
+- Tangkapan layar HP (390×844, DPR 2) ada di `docs/screenshots/fase-12/`.
+
+## 8. Yang belum ada atau belum teruji (jujur)
+
+- Belum diuji di HP sungguhan dan bersama siswa (bagian 1 dan 5).
+- Dari rencana Fase 12 yang belum dibuat: lumba-lumba pemandu, ROV/biota berpendar/ventilasi hidrotermal, siklus penuh buku catatan di Sungai Dasar, klakson berarah dan baling-baling angin di Kabut Malam, titik radar kapal hantu.
+- Misi **Sungai Dasar**: penyelesaiannya (soal "urutkan" setelah naik) hanya diuji lewat tes unit; uji otomatis di peramban berhenti di kartu itu.
+- Kapal hantu di Lomba Pinisi tampak besar bila dekat kamera saat start.
+- Bot keseimbangan belum mewakili ombak, fenomena alam, atau siswa sungguhan (bagian 6).
+- Deploy produksi dan pengaturan Vercel: tidak disentuh.

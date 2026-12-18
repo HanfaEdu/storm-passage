@@ -72,13 +72,17 @@ export function hazardsOf(
     objectives: readonly unknown[]
   },
   origin: Origin,
+  /** The level's `hazardDensity`: it scales how many scattered hazards there are (fixed ones stay). */
+  density = 1,
 ): Hazard[] {
   const fixed = placeHazards(def.hazards ?? [], origin)
   if (!def.hazardField) return fixed
   const legs = legsFor(origin, def as { objectives: any[] })
   // Repair kits are kept clear too: a kit is a reward, not a trap.
   const kits: Hazard[] = (def.repairKits ?? []).map((k) => ({ kind: 'shoal', radius: 14, ...relative(origin, k.fwd, k.right) }))
-  return [...fixed, ...scatter(def.hazardField, origin, legs, [...fixed, ...kits])]
+  // The scatter is drawn in order from the seed, so a lower density keeps the first hazards of a higher one.
+  const field = density === 1 ? def.hazardField : { ...def.hazardField, count: Math.max(0, Math.round(def.hazardField.count * density)) }
+  return [...fixed, ...scatter(field, origin, legs, [...fixed, ...kits])]
 }
 
 /** The kits of a mission in world coordinates. */
