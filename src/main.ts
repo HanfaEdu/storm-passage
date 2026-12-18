@@ -1649,6 +1649,14 @@ async function launch() {
         flash: (value: number | null) => (storm.hold = value),
         /** Hold the boat in a pose between surface (0) and closed (1); null hands it back to the dive. */
         dive: (amount: number | null) => (diveHold = amount),
+        /** What the input layer holds (13-0 touch test): the sampled helm, the joystick, the heading and the camera zoom. */
+        input: () => ({
+          helm: { ...controls.helm },
+          touch: controls.touchHelm,
+          quizOpen: controls.quizOpen,
+          heading: diveWorld ? diveWorld.heading : vessel.heading,
+          zoom: camera.zoomRatio,
+        }),
         diveState: () => ({ phase: dive.phase, amount: dive.amount, depth: diveWorld ? -diveWorld.y : null, whale: diveWorld ? whaleDistance(diveWorld) : null }),
         diveAuto: (on: boolean) => (diveAuto = on),
         /** Hold the sky at a clearing between 0 (storm) and 1 (stars); null hands it back. */

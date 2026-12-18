@@ -74,6 +74,11 @@ export class Controls {
     return Boolean(this.touch)
   }
 
+  /** What the on-screen joystick holds right now (null without a touch screen). For tests. */
+  get touchHelm() {
+    return this.touch ? { ...this.touch.helm } : null
+  }
+
   constructor(
     canvas: HTMLCanvasElement,
     camera: CameraRig,
