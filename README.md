@@ -10,7 +10,7 @@ Tautan bermain akan dicantumkan di sini setelah pemilik merilisnya ke produksi (
 
 **Tujuan.** Menjadi permainan belajar untuk siswa **kelas 6 SD**. Rencananya soal-soal IPAS (arah mata angin, cahaya dan bunyi, makhluk laut) dan matematika (kecepatan, jarak, waktu) menyatu dengan misi, tanpa server dan tanpa akun. Bahasa utama Indonesia; bahasa Inggris tersedia di Pengaturan. Rincian ada di [docs/FASE-11-NUSANTARA.md](docs/FASE-11-NUSANTARA.md).
 
-**Status.** Fase 11A–11H selesai di sisi kode: identitas, bank soal, misi edukasi (9 misi), kapal Pinisi-X, mode menyelam, tingkat grafis Sangat Hemat, langit berbintang dengan misi Bintang Penunjuk, dan catatan rilis. **Belum dilakukan:** deploy produksi (sengaja tidak disentuh), uji di HP sungguhan, dan uji bersama siswa; semuanya ada di daftar periksa [docs/RILIS.md](docs/RILIS.md).
+**Status.** Fase 11A–11H dan 12A–12G selesai di sisi kode: identitas, bank soal, kampanye 16 misi dalam 4 bab (angin dan layar, karang dan bahaya, fenomena alam, dasar laut dan sonar, biota, gerbang jawaban, galangan kapal, kapal hantu), tingkat kesulitan, tingkat grafis Sangat Hemat, bot uji keseimbangan (`npm run bench:balance`), dan catatan rilis. **Belum dilakukan:** deploy produksi (sengaja tidak disentuh), uji di HP sungguhan, dan uji bersama siswa; semuanya ada di daftar periksa [docs/RILIS.md](docs/RILIS.md).
 
 ## Preview
 
