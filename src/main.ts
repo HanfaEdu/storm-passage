@@ -9,7 +9,7 @@ import { Spray } from './atmosphere/spray.ts'
 import { makeBoat } from './boat/boat.ts'
 import { masts, pinisiHull, pinisiMast } from './boat/pinisi-geometry.ts'
 import { autopilot, depthMeters, DiveController, diveSpeed, floorClearance, startDive, stepDive, whaleDistance, whalePosition, type DiveWorld } from './dive/dive.ts'
-import { depthAt, echoTime, lightZone, makeFloor, pressureAtm, riverFeel, riverOf, SonarLog, SALINITY, type Floor, type River } from './world/seafloor.ts'
+import { depthAt, echoTime, lightZone, makeFloor, pressureAtm, profileStats, riverFeel, riverOf, SonarLog, SALINITY, type Floor, type River } from './world/seafloor.ts'
 import { DeepSea } from './dive/deep-sea.ts'
 import { Depth } from './depth/depth.ts'
 import { allQuestions, topics } from './edu/bank.ts'
@@ -55,6 +55,9 @@ import { throughBonus, WaveWatcher, waveEta, warningSeconds } from './game/wave-
 import { hullAfterRestart, MissionRunner, type Checkpoint, type Origin, type RunnerEvent } from './game/mission-runner.ts'
 import { rulesFor, type Difficulty, type DifficultyRules } from './game/difficulty.ts'
 import { longestStreak, type BonusDef } from './game/scoring.ts'
+import { chapterOf, chapters, isOpen, legacyOrder, slotOf, waitsFor } from './game/campaign.ts'
+import { Cargo, slamLimit } from './game/cargo.ts'
+import { faster, ghostAt, ghostKey, loadTrack, pathAlong, Recorder, type Track } from './game/ghost.ts'
 import { isPlayable, missionById, missions as missionList, nextMission, unlockAfter, type MissionDef } from './game/missions.ts'
 import {
   addDistance,
@@ -159,6 +162,8 @@ async function launch() {
   let progress = migrateProgress(
     loadStoredProgress(),
     missionList.map((m) => ({ id: m.id, unlocks: unlockAfter(m.id) })),
+    undefined,
+    legacyOrder,
   )
   const hull = new Hull()
   const missionWorld = new MissionWorld(world)
@@ -210,6 +215,11 @@ async function launch() {
     lastHazardAt: number
     /** Natural phenomena (12C2) and what the boat is still carrying from them: seconds of engine jam, held by a rope, sail tangled. */
     pheno: { field: PhenomenaField; wind: { from: number; speed: number }; jam: number; hold: number; sailPen: number; sailFactor: number } | null
+    /** 12F: fragile cargo (null when the mission carries none) and the time of the last slam it counted. */
+    cargo: Cargo | null
+    lastSlamAt: number
+    /** 12F: the ghost ship of a race: the path it follows and the recorder of this run. */
+    ghost: { track: Track; recorder: Recorder } | null
   } | null = null
   // The last restart point of the mission that was played: kept after a failure so the result screen can offer it.
   let lastCheckpoint: { id: string; origin: Origin; cp: Checkpoint } | null = null
@@ -238,13 +248,22 @@ async function launch() {
         return t('bonus.no-engine')
       case 'no-assist':
         return t('bonus.no-assist')
+      case 'cargo':
+        return t('bonus.cargo', { min: b.min })
+      case 'pings':
+        return t('bonus.pings', { min: b.min })
+      case 'beat-ghost':
+        return t('bonus.beat-ghost')
     }
   }
   const cards = (): MissionCard[] =>
     demoCards ??
     missionList.map((m) => ({
       id: m.id,
-      number: m.number,
+      number: slotOf(m.id),
+      chapter: t(`chapter.${chapters[chapterOf(m.id)].id}` as StringKey),
+      note: waitsFor(m.id, progress) === 'chapter' ? t('chapter.waits') : undefined,
+      guide: t(`daeng.${m.id}` as StringKey),
       title: t(`m${m.number}.title` as StringKey),
       summary: t(`m${m.number}.summary` as StringKey),
       story: t(`m${m.number}.story` as StringKey),
@@ -253,7 +272,7 @@ async function launch() {
       goalNames: goalNames(m),
       bestGoals: progress.best[m.id]?.goals,
       bestScore: bestScore(progress, m.id),
-      locked: m.number > progress.unlocked || !isPlayable(m),
+      locked: !isOpen(m.id, progress) || !isPlayable(m),
       soon: !isPlayable(m),
     }))
   function cycleCamera() {
@@ -452,12 +471,12 @@ async function launch() {
   let lastFloorHint = -99
   let riverWas = false
   let riverNear = false
-  function resetFloor(seed: number) {
-    floor = makeFloor(seed, 0)
+  function resetFloor(seed: number, origin?: { x: number; z: number; heading: number }) {
+    floor = makeFloor(seed, origin?.heading ?? 0, origin)
     river = riverOf(floor)
     sonarLog.reset()
   }
-  const sonarAllowed = () => flow.playing && (diveAllowed() || dive.submerged)
+  const sonarAllowed = () => flow.playing && (diveAllowed() || dive.submerged || !!session?.def.sonar)
   /** Send a ping from where the boat is and show the echo and the profile so far (a card that holds the sea still). */
   function doSonar() {
     if (!flow.playing || controls.quizOpen) return
@@ -852,6 +871,23 @@ async function launch() {
     })
     refreshHud()
   }
+  /** 12F: the path the ghost follows: the best saved run of this mission, or the mission's own default. */
+  function ghostOf(def: MissionDef, origin: Origin): { track: Track; recorder: Recorder } | null {
+    if (!def.ghost) return null
+    const saved = loadTrack((k) => {
+      try {
+        return localStorage.getItem(k)
+      } catch {
+        return null
+      }
+    })
+    const points = def.ghost.path.map((p) => {
+      const w = relative(origin, p.fwd, p.right)
+      return { x: w.x - origin.x, z: w.z - origin.z }
+    })
+    const track = saved && saved.mission === def.id ? saved : pathAlong(def.id, points, def.ghost.speed)
+    return { track, recorder: new Recorder() }
+  }
   function beginSession() {
     endSession()
     stormOver = false
@@ -873,6 +909,7 @@ async function launch() {
     } else quizSession.reset()
     const origin = resume?.origin ?? { x: vessel.position.x, z: vessel.position.z, heading: vessel.heading }
     const hazardList = hazardsOf(def, origin)
+    const ghost = ghostOf(def, origin)
     session = {
       def,
       rules,
@@ -897,6 +934,9 @@ async function launch() {
       waveWatch: new WaveWatcher(),
       lastHazard: null,
       lastHazardAt: -99,
+      cargo: def.cargo ? new Cargo() : null,
+      lastSlamAt: -99,
+      ghost,
       pheno: def.phenomena?.length
         ? {
             field: new PhenomenaField(def.phenomena, origin, {
@@ -914,6 +954,7 @@ async function launch() {
         resume: resume?.cp,
         maxCheckpoints: rules.checkpoints ? rules.maxCheckpoints : 0,
         difficulty: level,
+        ghostTime: ghost?.track.time,
         quizStats: () => {
           const flags = quizSession.firstTryFlags()
           return { firstTry: flags.filter(Boolean).length, combo: longestStreak(flags) }
@@ -923,7 +964,7 @@ async function launch() {
     storm.tempo = 1 + (def.stormier ?? 0)
     if (!resume) resetPlayState()
     else clearGates()
-    resetFloor(def.number)
+    resetFloor(def.floorSeed ?? def.number, origin)
     reefs = (def.reefs ?? []).map((r) => ({ ...relative(origin, r.at.fwd, r.at.right), radius: r.radius, health: r.health }))
     runIdentified.clear()
     lab = null
@@ -932,6 +973,7 @@ async function launch() {
     missionWorld.setup(session.runner.markers, session.runner.start)
     // Potato quality keeps the reef rocks and rings but skips the water tint in the sea shader.
     missionWorld.setBottles(session.bottles)
+    missionWorld.setGhost(!!session.ghost)
     if (hazardList.length || session.kits.length) missionWorld.setHazards(hazardList, session.kits, quality.level !== 'potato')
     if (def.needs === 'dive') toast.push({ id: 'dive-hint', kind: 'info', text: t('dive.hint'), duration: 6000 })
     sinceHud = 1
@@ -947,6 +989,8 @@ async function launch() {
   let combo = new Combo()
   /** 12E: the combo-of-5 coins are paid once per run. */
   let comboPaid = false
+  /** 12F: Nakhoda Daeng cheers once per run when the combo is high. */
+  let guideCheered = false
   let adaptive = new Adaptive(2)
   /** Questions already asked in this mission, and whether a spaced-repetition question was given. */
   const usedQuestions = new Set<string>()
@@ -977,6 +1021,7 @@ async function launch() {
   function resetPlayState() {
     combo = new Combo()
     comboPaid = false
+    guideCheered = false
     adaptive = new Adaptive(startLevel(session?.level ?? 'normal'))
     usedQuestions.clear()
     reviewGiven = false
@@ -1046,6 +1091,10 @@ async function launch() {
       comboPaid = true
       save(addCoins(progress, comboCoins))
       toast.push({ id: 'combo-coins', kind: 'ok', text: t('coins.combo', { n: comboCoins }), duration: 3500 })
+    }
+    if (r.level >= comboLevel && !guideCheered) {
+      guideCheered = true
+      toast.push({ id: 'daeng', kind: 'info', text: t('daeng.combo'), duration: 3600 })
     }
     toast.push({ id: 'combo', kind: 'ok', text: `${t('gate.combo', { n: r.level, spirit: combo.spirit })} · ${t('gate.spirit', { n: r.gained })}`, duration: 3200 })
     givePower(reward ? (reward as BoostPower) : chooseReward(rewardContext()))
@@ -1217,7 +1266,7 @@ async function launch() {
     const view: ResultView = {
       success: won,
       title: t(`m${def.number}.title` as StringKey),
-      reason: won ? undefined : t(`result.reason.${event.reason}` as StringKey),
+      reason: won ? undefined : `${t(`result.reason.${event.reason}` as StringKey)} ${t('daeng.fail')}`,
       time: minutes(event.time),
       hull: `${Math.round(hull.value)}%`,
       stars: won ? event.stars : 0,
@@ -1240,6 +1289,23 @@ async function launch() {
     }
     if (won)
       save(recordResult(progress, def.id, unlockAfter(def.id) - 1, event.stars, event.time, { score: event.score, goals: event.goals }))
+    // 12F: the quickest run of a race is kept (one recording) and becomes the next ghost.
+    if (won && session.ghost) {
+      const run = session.ghost.recorder.finish(def.id, event.time)
+      const old = loadTrack((k) => {
+        try {
+          return localStorage.getItem(k)
+        } catch {
+          return null
+        }
+      })
+      const best = faster(old, run)
+      try {
+        localStorage.setItem(ghostKey, JSON.stringify(best))
+      } catch {
+        // Private mode: the race still works, it just forgets.
+      }
+    }
     // A finished mission has nothing to start again from.
     if (won) lastCheckpoint = null
     // The last storm of the campaign is over: the sky clears behind the result screen.
@@ -1477,6 +1543,8 @@ async function launch() {
         phenoSpeed: (k: number) => (phenoSpeed = k),
         sonar: doSonar,
         diveY: (y: number) => { if (diveWorld) diveWorld.y = y },
+        /** Put the diving boat at world (x, z). */
+        diveAt: (x: number, z: number) => { if (diveWorld) { diveWorld.x = x - diveOrigin.x; diveWorld.z = z - diveOrigin.z } },
         seaFloor: () => ({ floor, river, log: sonarLog.points, sensors: diveSensors }),
         /** Sea life near the boat (dive-local metres) and the reef plot the boat is over. */
         life: () => ({
@@ -1771,7 +1839,7 @@ async function launch() {
           ]
         : undefined,
       kits: session ? session.kits.filter((k) => !k.taken) : undefined,
-      cargo: null,
+      cargo: session?.cargo ? Math.round(session.cargo.value) : null,
       wave: currentWave(),
       ...hudForce,
       action: session?.runner.action ?? null,
@@ -1873,6 +1941,25 @@ async function launch() {
     toast.push({ id: 'lab', kind: 'ok', text: t('lab.concluded'), duration: 3000 })
   }
   /** Waterspouts, whirlpools, currents, fog, litter, floats, ships and pumice (12C2). */
+  /** 12F: a hard slam spoils fragile cargo (at most once every 0.6 s, like the hull's vibration). */
+  function cargoStep() {
+    const c = session?.cargo
+    if (!session || !c || vessel.slam <= slamLimit || time - session.lastSlamAt < 0.6) return
+    session.lastSlamAt = time
+    const lost = c.hit(vessel.slam)
+    if (lost > 0) toast.push({ id: 'cargo', kind: 'warn', text: t('cargo.spoiled', { n: Math.round(c.value) }), duration: 2500 })
+  }
+  /** 12F: record this run and move the ghost ship along its path. */
+  function ghostStep(dt: number) {
+    const g = session?.ghost
+    if (!session || !g) return
+    g.recorder.push(dt, vessel.position.x, vessel.position.z)
+    const o = session.runner.start
+    const at = ghostAt(g.track, session.runner.elapsed)
+    const ahead = ghostAt(g.track, session.runner.elapsed + 1)
+    const heading = Math.atan2(ahead.x - at.x, -(ahead.z - at.z))
+    missionWorld.moveGhost(o.x + at.x, o.z + at.z, Number.isFinite(heading) && !(ahead.x === at.x && ahead.z === at.z) ? heading : o.heading, ocean.sea)
+  }
   function phenomenaStep(dt: number) {
     const ph = session?.pheno
     if (!session || !ph) return
@@ -1890,6 +1977,8 @@ async function launch() {
     vessel.position.z += r.effect.push.z * dt
     vessel.heading += r.effect.spin * dt
     if (r.effect.damage > 0) hull.hit(r.effect.damage * dt)
+    // A whirlpool shakes the cargo as it shakes the boat.
+    if (session.cargo && Math.abs(r.effect.spin) > 0.05) session.cargo.lose(5 * dt)
     vessel.slowdown = Math.max(vessel.slowdown, r.effect.slow, sail?.power.mode === 'engine' ? 1 - r.effect.engine : 0)
     if (ph.hold > 0) vessel.bump(0, 0)
     if (ph.jam > 0 && sail?.power.mode === 'engine') sail.power.setMode('sail')
@@ -1910,6 +1999,7 @@ async function launch() {
           break
         case 'hit':
           hull.hit(shot.damage)
+          session.cargo?.lose(20)
           if (shot.from === 'ship') toast.push({ id: 'pheno-ship', kind: 'warn', text: t('pheno.ship'), duration: 3000 })
           break
         case 'sail':
@@ -2038,6 +2128,9 @@ async function launch() {
         whaleDistance: diveWorld ? whaleDistance(diveWorld) : null,
         lifeFound: runIdentified.size,
         plotsDone: plotsDone(censusTable),
+        depth: diveWorld ? depthMeters(diveWorld.y) : 0,
+        inRiver: diveSensors?.river ?? false,
+        profile: session.def.sonar ? profileStats(sonarLog.points) : undefined,
       })
       for (const event of found) handle(event)
       return
@@ -2058,6 +2151,8 @@ async function launch() {
       )
       hazardStep(dt)
       phenomenaStep(dt)
+      cargoStep()
+      ghostStep(dt)
       gateStep(dt)
       powerStep(dt)
       bottleStep()
@@ -2080,6 +2175,8 @@ async function launch() {
         heading: vessel.heading,
         hull: hull.value,
         rogue: { bearing: Math.atan2(wave.nx, -wave.nz), d, active: crest },
+        cargo: session.cargo?.value,
+        profile: session.def.sonar ? profileStats(sonarLog.points) : undefined,
       })
       for (const event of found) handle(event)
       if (hull.value < 25 && hull.value > 0) sound.cue('warn')

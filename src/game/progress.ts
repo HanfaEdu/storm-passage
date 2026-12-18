@@ -43,18 +43,25 @@ export interface Progress {
   upgrades: Upgrades
   /** 12E: the sail pattern and hull colour chosen. */
   cosmetics: Look
+  /** 12F: which campaign order `unlocked` counts along (1 = before the chapters, 2 = the four chapters). */
+  order: number
 }
+
+/** The campaign order new progress is written in. */
+export const campaignVersion = 2
 
 export const progressKey = 'storm-passage.progress'
 
 export function emptyProgress(): Progress {
-  return { unlocked: 1, best: {}, journal: [], distance: 0, edu: {}, nature: [], biota: {}, bestCombo: 0, notebook: [], coins: 0, upgrades: noUpgrades(), cosmetics: defaultLook() }
+  return { unlocked: 1, best: {}, journal: [], distance: 0, edu: {}, nature: [], biota: {}, bestCombo: 0, notebook: [], coins: 0, upgrades: noUpgrades(), cosmetics: defaultLook(), order: campaignVersion }
 }
 
 export function sanitizeProgress(raw: unknown): Progress {
   const out = emptyProgress()
   if (!raw || typeof raw !== 'object') return out
   const o = raw as Record<string, unknown>
+  // Saved before 12F has no marker: it counts along the old order.
+  out.order = typeof o.order === 'number' && Number.isFinite(o.order) ? Math.floor(o.order) : 1
   if (typeof o.unlocked === 'number' && Number.isFinite(o.unlocked)) out.unlocked = Math.max(1, Math.floor(o.unlocked))
   if (o.best && typeof o.best === 'object') {
     for (const [id, value] of Object.entries(o.best as Record<string, unknown>)) {
@@ -145,6 +152,7 @@ export function recordResult(
     coins: p.coins,
     upgrades: p.upgrades,
     cosmetics: p.cosmetics,
+    order: p.order,
   }
 }
 
@@ -254,6 +262,8 @@ export function migrateProgress(
   p: Progress,
   campaign: { id: string; unlocks: number }[],
   retired: Record<string, string> = { 'cahaya-pulang': 'pulang-sebelum-badai' },
+  /** 12F: the order `unlocked` counted along before the chapters; when given, it is mapped once (see `order`). */
+  legacy?: string[],
 ): Progress {
   const known = new Map(campaign.map((m) => [m.id, m.unlocks]))
   const best: Record<string, Best> = {}
@@ -267,6 +277,17 @@ export function migrateProgress(
       unlocked = Math.max(unlocked, campaign.length)
     }
   }
+  let order = p.order
+  if (legacy) {
+    if (p.order < campaignVersion) {
+      // The old count opened the first `p.unlocked` missions of the old order: whatever place they have now stays open.
+      for (const id of legacy.slice(0, p.unlocked)) {
+        const place = campaign.findIndex((m) => m.id === id) + 1
+        unlocked = Math.max(unlocked, place)
+      }
+    } else unlocked = Math.max(unlocked, p.unlocked)
+    order = campaignVersion
+  }
   // Never lock what was open before, unless that was only the old numbering.
-  return { ...p, best, unlocked: Math.min(Math.max(unlocked, 1), campaign.length) }
+  return { ...p, best, unlocked: Math.min(Math.max(unlocked, 1), campaign.length), order }
 }

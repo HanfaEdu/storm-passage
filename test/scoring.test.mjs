@@ -83,7 +83,7 @@ test('Longest streak of first-try answers is the combo', () => {
 })
 
 test('Every mission names a bonus goal the game can already judge', () => {
-  const allowed = new Set(['hull', 'quiz-first-try', 'no-assist', 'no-scare']) // engine and collectibles arrive in 12B/12C
+  const allowed = new Set(['hull', 'quiz-first-try', 'no-assist', 'no-scare', 'cargo', 'pings', 'beat-ghost']) // engine and collectibles arrive in 12B/12C
   for (const m of missions) {
     assert.ok(m.bonus, `${m.id} has a bonus`)
     assert.ok(allowed.has(m.bonus.kind), `${m.id}: ${m.bonus.kind}`)

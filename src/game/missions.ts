@@ -1,10 +1,12 @@
-// The numbered missions: eight of the campaign and the bonus star mission. Most goals are relative to where the boat is when
+// The numbered missions: sixteen, in the order of the four chapters (see `campaign.ts`). Most goals are relative to where the boat is when
 // the mission starts: `fwd` metres along the starting heading, `right` to starboard.
 // Coordinate goals use the compass instead: `north` and `east` metres from the start.
 import type { BonusDef } from './scoring.ts'
 import type { PhenomenonDef } from '../world/phenomena.ts'
 import type { HazardDef, HazardField } from '../world/hazards.ts'
 import type { Health } from '../world/reef.ts'
+import { makeFloor, riverOf } from '../world/seafloor.ts'
+import { campaignOrder, slotOf } from './campaign.ts'
 
 export interface Point {
   fwd: number
@@ -49,6 +51,12 @@ export type ObjectiveDef =
   | { type: 'biota-photo'; count: number }
   /** 12C4: finish the 60-second census in `plots` reef plots. */
   | { type: 'census'; plots: number }
+  /** 12F: dive until the depth gauge reads `meters`. */
+  | { type: 'depth-reach'; meters: number }
+  /** 12F: stay inside the undersea river's channel for `hold` seconds in a row and ride it. */
+  | { type: 'river-ride'; hold: number }
+  /** 12F: ping the sonar along the run until the profile has `points` readings and covers `relief` metres of depth. */
+  | { type: 'sonar-profile'; points: number; relief: number }
 
 export type ScriptAction =
   | { do: 'rogue'; from: number; eta: number } // `from` relative to the starting heading, radians
@@ -94,6 +102,14 @@ export interface MissionDef {
   script: ScriptStep[]
   /** A feature the mission needs; it cannot be started until `features` has it. */
   needs?: 'dive'
+  /** 12F: the boat carries fragile cargo (it spoils on slams, whirlpools and hits). */
+  cargo?: boolean
+  /** 12F: the sonar works from the surface too. */
+  sonar?: boolean
+  /** 12F: the sea floor's seed (default: the mission number). */
+  floorSeed?: number
+  /** 12F: a ghost ship races the player: its default path (when no run is saved) at a steady speed. */
+  ghost?: { path: Point[]; speed: number }
   goals: number // number of goal lines in the briefing (keys m<n>.g<i>)
 }
 
@@ -122,7 +138,22 @@ const gateId = (id: string): ObjectiveDef => ({ type: 'gate-quiz', id })
 const guard = (questions = 5): ObjectiveDef => ({ type: 'strait-guard', questions })
 const field = (ask: 'wind' | 'radar' | 'heading'): ObjectiveDef => ({ type: 'field-quiz', ask })
 
-export const missions: MissionDef[] = [
+
+/** Where a point of the sea floor's line from the shelf lies, as `fwd`/`right` of a boat that starts at the origin facing north. */
+const floorPoint = (seed: number, u: number, side = 0): Point => {
+  const f = makeFloor(seed, 0)
+  const x = f.dx * u - f.dz * side
+  const z = f.dz * u + f.dx * side
+  return { fwd: Math.round(-z), right: Math.round(x) }
+}
+/** The start of the undersea river of a floor: a little way into it. */
+const riverMouth = (seed: number): Point => {
+  const r = riverOf(makeFloor(seed, 0)).path[1]
+  return { fwd: Math.round(-r.z), right: Math.round(r.x) }
+}
+const reachAt = (at: Point, radius = 40, kind: 'buoy' | 'beacon' | 'light' | 'harbor' = 'buoy'): ObjectiveDef => ({ type: 'reach', kind, at, radius })
+
+const defs: MissionDef[] = [
   {
     id: 'lepas-tambat',
     number: 1,
@@ -204,6 +235,8 @@ export const missions: MissionDef[] = [
     bonus: { kind: 'quiz-first-try', min: 3 },
     encounters: false,
     // Delays of 3, 2 and 5 seconds: 1029, 686 and 1715 m.
+    // 12F: the first waterspout appears mid-mission, far off to starboard, and brings its info card.
+    phenomena: [{ kind: 'waterspout', at: { fwd: 650, right: 330 }, start: 70 }],
     objectives: [
       { type: 'count-thunder', delay: 3 },
       { type: 'count-thunder', delay: 2 },
@@ -263,8 +296,13 @@ export const missions: MissionDef[] = [
     par: 150,
     bonus: { kind: 'hull', min: 70 },
     encounters: true,
-    phenomena: [{ kind: 'waterspout', at: { fwd: 320, right: 60 }, start: 20 }],
-    objectives: [{ type: 'heading-into', chances: 2 }, { type: 'survive', seconds: 150 }],
+    // Floating debris from the start (picking it up scores), then two waterspouts crossing one after the other.
+    phenomena: [
+      { kind: 'debris', at: { fwd: 150, right: -40 }, start: 4 },
+      { kind: 'waterspout', at: { fwd: 320, right: 60 }, start: 20 },
+      { kind: 'waterspout', at: { fwd: 420, right: -140 }, start: 75 },
+    ],
+    objectives: [{ type: 'heading-into', chances: 2 }, quiz('petir-5'), { type: 'survive', seconds: 150 }],
     script: [
       { at: 0, action: { do: 'rogue', from: 0.7, eta: 65 } },
       { at: 100, action: { do: 'rogue', from: -0.5, eta: 40 } },
@@ -318,7 +356,120 @@ export const missions: MissionDef[] = [
     script: [{ at: 1.5, action: { do: 'hint', key: 'hint.census' } }],
     goals: 3,
   },
+
+  {
+    // 12F: fragile cargo across a strait. The short way crosses a whirlpool; the long way follows a current and passes a ship.
+    id: 'antar-rempah',
+    number: 11,
+    par: 170,
+    bonus: { kind: 'cargo', min: 80 },
+    encounters: false,
+    cargo: true,
+    hazards: [
+      { kind: 'rock', at: { fwd: 360, right: -95 }, radius: 22 },
+      { kind: 'rock', at: { fwd: 360, right: 105 }, radius: 22 },
+      { kind: 'shoal', at: { fwd: 560, right: -90 }, radius: 18 },
+    ],
+    phenomena: [
+      { kind: 'whirlpool', at: { fwd: 360, right: 5 }, start: 4, radius: 55 },
+      { kind: 'current', at: { fwd: 380, right: 250 }, start: 4, heading: 0, speed: 2.5 },
+      { kind: 'fad', at: { fwd: 300, right: 190 }, start: 4 },
+      { kind: 'ship', at: { fwd: 560, right: 380 }, start: 40, heading: -Math.PI / 2, speed: 6 },
+    ],
+    repairKits: [{ fwd: 480, right: 150 }],
+    objectives: [reachAt({ fwd: 780, right: 40 }, 32, 'harbor'), quiz('kecepatan-3')],
+    script: [{ at: 1.5, action: { do: 'hint', key: 'hint.cargo' } }],
+    goals: 3,
+  },
+  {
+    // 12F: night fog. The goals have no markers: the compass and the coordinates are the way, the radar shows the ship.
+    id: 'kabut-malam',
+    number: 12,
+    par: 260,
+    bonus: { kind: 'hull', min: 70 },
+    encounters: false,
+    phenomena: [
+      { kind: 'fog', at: { fwd: 300, right: 40 }, start: 0, radius: 600 },
+      { kind: 'fog', at: { fwd: 300, right: 40 }, start: 165, radius: 600 },
+      { kind: 'ship', at: { fwd: 330, right: 330 }, start: 25, heading: -Math.PI / 2, speed: 6 },
+      { kind: 'ship', at: { fwd: 640, right: -330 }, start: 110, heading: Math.PI / 2, speed: 6 },
+    ],
+    objectives: [
+      coordinate(260, 30),
+      quiz('kompas-10'),
+      coordinate(500, -90),
+      field('heading'),
+      coordinate(760, 20),
+    ],
+    script: [{ at: 1.5, action: { do: 'hint', key: 'hint.fog' } }],
+    goals: 3,
+  },
+  {
+    // 12F: a race against the ghost of the player's own best run (or a default one). The question comes first and is not timed.
+    id: 'lomba-pinisi',
+    number: 13,
+    par: 125,
+    bonus: { kind: 'beat-ghost' },
+    encounters: false,
+    ghost: {
+      path: [{ fwd: 220, right: 60 }, { fwd: 420, right: -110 }, { fwd: 600, right: 70 }, { fwd: 760, right: 0 }],
+      speed: 8,
+    },
+    objectives: [
+      quiz('kecepatan-6'),
+      reachAt({ fwd: 220, right: 60 }, 22),
+      reachAt({ fwd: 420, right: -110 }, 22),
+      reachAt({ fwd: 600, right: 70 }, 22),
+      reachAt({ fwd: 760, right: 0 }, 28, 'harbor'),
+    ],
+    script: [{ at: 1.5, action: { do: 'hint', key: 'hint.race' } }],
+    goals: 3,
+  },
+  {
+    // 12F: sail straight north pinging the sonar, and draw the sea floor: shelf, slope, then the plain and a seamount.
+    id: 'peta-gema',
+    number: 14,
+    par: 240,
+    bonus: { kind: 'pings', min: 20 },
+    encounters: false,
+    calm: true,
+    sonar: true,
+    objectives: [{ type: 'sonar-profile', points: 12, relief: 600 }, quiz('bunyi-5')],
+    script: [{ at: 1.5, action: { do: 'hint', key: 'hint.sonar' } }],
+    goals: 3,
+  },
+  {
+    // 12F: dive on the slope, find the cold salty river by the sensors, and ride its current.
+    id: 'sungai-dasar',
+    number: 15,
+    par: 300,
+    bonus: { kind: 'quiz-first-try', min: 2 },
+    encounters: false,
+    calm: true,
+    needs: 'dive',
+    floorSeed: 23,
+    objectives: [reachAt(riverMouth(23), 45), { type: 'river-ride', hold: 6 }, quiz('dasarlaut-5'), quiz('dasarlaut-1')],
+    script: [{ at: 1.5, action: { do: 'hint', key: 'hint.river' } }],
+    goals: 3,
+  },
+  {
+    // 12F: dive as deep as the boat is rated, feel the pressure gauge, and learn why people send robots further.
+    id: 'turun-ke-palung',
+    number: 16,
+    par: 300,
+    bonus: { kind: 'quiz-first-try', min: 3 },
+    encounters: false,
+    calm: true,
+    needs: 'dive',
+    floorSeed: 17,
+    objectives: [reachAt(floorPoint(17, 720), 45), { type: 'depth-reach', meters: 52 }, quiz('dasarlaut-4'), quiz('dasarlaut-3'), quiz('dasarlaut-2')],
+    script: [{ at: 1.5, action: { do: 'hint', key: 'hint.deep' } }],
+    goals: 3,
+  },
 ]
+
+/** The missions in campaign order (chapter by chapter). */
+export const missions: MissionDef[] = campaignOrder.map((id) => defs.find((m) => m.id === id)!)
 
 export function missionById(id: string) {
   return missions.find((m) => m.id === id)
@@ -330,8 +481,8 @@ export function nextMission(id: string) {
   return i >= 0 ? missions.slice(i + 1).find(isPlayable) : undefined
 }
 
-/** The mission number that finishing this one unlocks (the next playable one). */
+/** The campaign place that finishing this one opens (the next playable one; see `slotOf`). */
 export function unlockAfter(id: string) {
-  const own = missionById(id)
-  return nextMission(id)?.number ?? (own ? own.number + 1 : 1)
+  const next = nextMission(id)
+  return next ? slotOf(next.id) : slotOf(id) + 1
 }

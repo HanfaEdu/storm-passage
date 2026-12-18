@@ -17,6 +17,9 @@ export interface Floor {
   shelfEnd: number
   seamount: { x: number; z: number; radius: number }
   trench: { u: number; width: number }
+  /** 12F: where the shelf begins (the boat's start in a mission); 0, 0 in free roam. */
+  ox: number
+  oz: number
 }
 
 export const shelfDepth = 38
@@ -24,7 +27,7 @@ export const plainDepth = 1900
 export const trenchExtra = 2600
 export const seamountPeak = 45
 
-export function makeFloor(seed: number, heading = 0): Floor {
+export function makeFloor(seed: number, heading = 0, origin: { x: number; z: number } = { x: 0, z: 0 }): Floor {
   const rand = randomStream(seed * 31 + 7)
   // The deep lies roughly ahead of the starting heading, a little to one side.
   const angle = heading + (rand() - 0.5) * 0.8
@@ -42,7 +45,9 @@ export function makeFloor(seed: number, heading = 0): Floor {
     shelfEnd,
     trench: { u, width: 140 },
     // The seamount stands on the plain between the slope and the trench.
-    seamount: { x: dx * (shelfEnd + 700) + px * side, z: dz * (shelfEnd + 700) + pz * side, radius: 260 },
+    seamount: { x: origin.x + dx * (shelfEnd + 700) + px * side, z: origin.z + dz * (shelfEnd + 700) + pz * side, radius: 260 },
+    ox: origin.x,
+    oz: origin.z,
   }
 }
 
@@ -52,7 +57,7 @@ const smooth = (a: number, b: number, x: number) => {
 }
 
 /** Distance along the shelf-to-deep direction. */
-export const along = (f: Floor, x: number, z: number) => x * f.dx + z * f.dz
+export const along = (f: Floor, x: number, z: number) => (x - f.ox) * f.dx + (z - f.oz) * f.dz
 
 /** Depth of the sea floor below the surface, metres (positive). */
 export function depthAt(f: Floor, x: number, z: number): number {
@@ -143,6 +148,22 @@ export class SonarLog {
   }
 }
 
+/**
+ * What a mission reads from the profile (12F): how many readings are at least `spacing` metres from each other along
+ * the track (pinging again on the same spot adds nothing), and how many metres of depth they cover.
+ */
+export function profileStats(points: readonly SonarPoint[], spacing = 25) {
+  const kept: number[] = []
+  let low = Infinity
+  let high = -Infinity
+  for (const p of points) {
+    if (kept.every((s) => Math.abs(s - p.s) >= spacing)) kept.push(p.s)
+    low = Math.min(low, p.depth)
+    high = Math.max(high, p.depth)
+  }
+  return { points: kept.length, relief: kept.length ? high - low : 0 }
+}
+
 /** What the profile shows: the biggest change of depth between neighbouring pings (a slope or a trench edge). */
 export function steepest(points: readonly SonarPoint[]) {
   let best = 0
@@ -171,7 +192,7 @@ export function riverOf(f: Floor): River {
   for (let i = 0; i <= 10; i++) {
     const u = f.shelfEnd - 120 + i * 90
     const side = Math.sin(i * 0.7 + bend) * 60
-    path.push({ x: f.dx * u + px * side, z: f.dz * u + pz * side })
+    path.push({ x: f.ox + f.dx * u + px * side, z: f.oz + f.dz * u + pz * side })
   }
   return { path, halfWidth: 14 }
 }
