@@ -150,7 +150,7 @@ export class MissionWorld {
       gateGood: material(world, { tint: [0.15, 1, 0.45], glow: 2.4 }),
       gateBad: material(world, { tint: [1, 0.12, 0.08], glow: 2.4 }),
       eagle: material(world, { tint: [0.4, 0.9, 1], glow: 2.2, additive: true, alwaysVisible: true }),
-      ghost: material(world, { tint: [0.45, 0.8, 1], glow: 0.45, additive: true }),
+      ghost: material(world, { tint: [0.2, 0.38, 0.5], glow: 0.3, additive: true }),
       bottle: material(world, { tint: [0.7, 1, 0.95], glow: 1.6, blink: 0.5 }),
       bottleBeam: material(world, { tint: [0.6, 1, 0.9], glow: 0.9, additive: true, alwaysVisible: true }),
     }
