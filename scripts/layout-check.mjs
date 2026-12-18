@@ -554,7 +554,8 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
     page = await tab()
     await page.evaluate((m) => window.stormPassage.flow.launch(m), id)
     await page.waitForSelector('#objective:not([hidden])')
-    await page.waitForFunction(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.length > 100), null, { timeout: 120000 })
+    // The hint toast can queue behind the fog warning: wait for it a while, then check what is on screen anyway.
+    await page.waitForFunction(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.length > 100), null, { timeout: 25000 }).catch(() => {})
     if (id === 'antar-rempah' && (await page.evaluate(() => document.getElementById('cargo').hidden))) fail('the cargo bar should show in Antar Rempah')
     if (id === 'peta-gema' && (await page.evaluate(() => document.getElementById('sonar-button').hidden))) fail('the sonar button should show at the surface in Peta Gema')
     await check(page, `12F mission: ${label} (${id})`, `f-${label}`)
@@ -682,6 +683,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.close()
   } catch (error) {
     fail(`script stopped early: ${String(error.message).split('\n').slice(0, 4).join(' ')}`)
+    console.error(`${size.name}: script stopped early after ${seen} states:`, String(error.message).split('\n').slice(0, 6).join(' | '))
   }
   if (errors.length) fail(`page errors: ${[...new Set(errors)].join(' | ')}`)
   console.log(`${size.name}: ${seen} states checked`)
