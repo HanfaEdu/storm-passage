@@ -513,7 +513,11 @@ async function launch() {
     if (!deep || !diveWorld) return
     const wx = diveOrigin.x + diveWorld.x
     const wz = diveOrigin.z + diveWorld.z
-    const all = activeKinds(spawnsAround(lifeSeed(), wx, wz, (x, z) => depthAt(floor, x, z), reefs), quality.kinds)
+    // 13-0: the census counts parrotfish, so in a reef mission their school comes first and is never cut by the limits
+    // of a light graphics level (before this, Sangat Hemat often left the plot with no fish to count).
+    const found = spawnsAround(lifeSeed(), wx, wz, (x, z) => depthAt(floor, x, z), reefs)
+    if (session?.def.reefs) found.sort((a, b) => Number(b.id === 'ikan-kakatua' && !!b.patch) - Number(a.id === 'ikan-kakatua' && !!a.patch))
+    const all = activeKinds(found, quality.kinds)
     let schools = 0
     const picked = all.filter((sp) => (sp.n > 1 && shapeOf[sp.id] === 'ikan' ? ++schools <= quality.schools : true))
     lifePatches = []
@@ -1707,7 +1711,7 @@ async function launch() {
         }),
         diveCam: () => ({ yaw: diveCam.yaw, pitch: diveCam.pitch, range: diveCam.range, tilt: diveCam.tilt, locked: diveCam.locked }),
         /** The mission's reef plots and the guide to the next one (13-0). */
-        reefInfo: () => ({ plots: reefs.map((r) => ({ x: r.x, z: r.z, r: r.radius, health: r.health })), next: reefTarget(), gap: diveGap(), floorHere: depthAt(floor, vessel.position.x, vessel.position.z) }),
+        reefInfo: () => ({ origin: { ...diveOrigin }, plots: reefs.map((r) => ({ x: r.x, z: r.z, r: r.radius, health: r.health })), next: reefTarget(), gap: diveGap(), floorHere: depthAt(floor, vessel.position.x, vessel.position.z) }),
         diveState: () => ({ phase: dive.phase, amount: dive.amount, depth: diveWorld ? -diveWorld.y : null, whale: diveWorld ? whaleDistance(diveWorld) : null }),
         diveAuto: (on: boolean) => (diveAuto = on),
         /** Hold the sky at a clearing between 0 (storm) and 1 (stars); null hands it back. */

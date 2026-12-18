@@ -6,8 +6,8 @@ import { clamp, damp } from '../simulation/math.ts'
 export const diveRange = { min: 6, max: 25, start: Math.hypot(11, 5.4) }
 const baseElevation = Math.atan2(5.4, 11)
 const zoomSpan = Math.log(diveRange.max / diveRange.min)
-/** The view tilts down this far (radians, about 22 degrees) when the floor is within `tiltNear`. */
-export const maxTilt = 0.38
+/** The view tilts down this far (radians, about 25 degrees) when the floor is within `tiltNear`. */
+export const maxTilt = 0.43
 export const tiltFar = 25
 export const tiltNear = 10
 

@@ -50,6 +50,7 @@ const interactive = [
   '#zone-bl #boost-button',
   '#gate-board',
   '#viewfinder #shutter',
+  '#census',
   '#zone-bl #focus-button',
   '#stick',
   '#zoom',
@@ -565,6 +566,38 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.evaluate(() => window.stormPassage.flow.launch('lomba-pinisi'))
   await page.waitForSelector('#quiz:not([hidden]) .quiz-card')
   await check(page, 'race: the first question, before the clock', 'race-question')
+  await page.close()
+  // ── 13-0: the reef census: the marker at the surface, the guide under water, and the census over a plot ──
+  page = await tab()
+  await page.evaluate(() => window.stormPassage.flow.launch('sensus-terumbu'))
+  await page.waitForSelector('#objective:not([hidden])')
+  await page.waitForFunction(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('1.')), null, { timeout: 25000 }).catch(() => {})
+  await check(page, '13-0 reef mission at the surface: card "Terumbu A", radar letters and the numbered hint', 'reef-surface')
+  {
+    const info = await page.evaluate(() => window.stormPassage.reefInfo())
+    const A = info.plots[0]
+    const b = await page.evaluate(() => window.stormPassage.gates().boat)
+    const h = Math.atan2(A.x - b.x, -(A.z - b.z))
+    await page.evaluate(([x, z, heading]) => window.stormPassage.warp(x, z, heading), [A.x - Math.sin(h) * 70, A.z + Math.cos(h) * 70, h])
+    await page.waitForTimeout(800)
+    await page.evaluate(() => window.stormPassage.forceDive())
+    await page.waitForFunction(() => window.stormPassage.diveState().phase === 'under', null, { timeout: 90000 })
+    await page.waitForSelector('#depth:not([hidden])')
+    const origin = (await page.evaluate(() => window.stormPassage.reefInfo())).origin
+    await page.evaluate(([x, z]) => { window.stormPassage.diveTo(x, z, 0); window.stormPassage.diveY(-3) }, [A.x - origin.x, A.z - origin.z])
+    await page.waitForSelector('#census:not([hidden])', { timeout: 20000 })
+    await page.waitForTimeout(1200)
+    await check(page, '13-0 census over a plot, close enough to the coral', 'reef-census-ready')
+    const B = info.plots[1]
+    await page.evaluate(([x, z]) => { window.stormPassage.diveTo(x, z, 0); window.stormPassage.diveY(-2.4) }, [B.x - origin.x, B.z - origin.z])
+    await page.waitForFunction(() => document.getElementById('census-start').disabled, null, { timeout: 20000 })
+    await check(page, '13-0 census over the bleached plot, still too high ("Turun mendekati karang")', 'reef-census-high')
+    await page.evaluate(([x, z]) => { window.stormPassage.diveTo(x, z, 0); window.stormPassage.diveY(-3) }, [A.x - origin.x, A.z - origin.z])
+    await page.waitForFunction(() => !document.getElementById('census-start').disabled, null, { timeout: 20000 })
+    await page.click('#census-start')
+    await page.waitForFunction(() => document.getElementById('census').dataset.mode === 'run', null, { timeout: 20000 })
+    await check(page, '13-0 census running', 'reef-census-run')
+  }
   await page.close()
   // ── J. Dive mode: button under the radar, depth gauge and the surface button ──
   page = await tab()
