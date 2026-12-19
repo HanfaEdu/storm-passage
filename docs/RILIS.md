@@ -1,16 +1,20 @@
 # Catatan rilis dan rollback — Nusantara X
 
-Dokumen ini **hanya catatan**. Pekerjaan Fase 12 (12A–12G) tidak melakukan deploy produksi dan tidak mengubah
-pengaturan Vercel (aturan proyek: keputusan rilis ada pada pemilik repositori). Langkah di bawah dijalankan pemilik.
+Dokumen ini catatan rilis. Deploy produksi hanya dilakukan atas permintaan pemilik repositori, dan pengaturan
+Vercel tidak diubah. Bagian 0 menunjukkan yang tayang sekarang dan tujuan rollback.
 
-## 0. Keadaan produksi saat ini (dicatat saat 12G selesai)
+## 0. Keadaan produksi saat ini (diperbarui setelah deploy Fase 12 + 13-0)
 
-- Tautan produksi: `https://nusantara-x-eight.vercel.app` (proyek Vercel `nusantara-x`).
-- Yang tayang sekarang adalah build dari **PR #20** (Fase 11 + perbaikan HUD portrait), deployment `dpl_89V3hrRHUTdBEMbaMufKr4K9JgpL`.
-- **Fase 12A–12G belum tayang.** Semuanya sudah ada di `main`; tidak satu pun dideploy.
-- Deployment lama yang masih tersimpan untuk rollback (terbaru ke terlama):
-  `dpl_89V3hrRHUTdBEMbaMufKr4K9JgpL` (sekarang), `dpl_Fx1F9t6zqqF5BkuHBp2BBptjhRxk`,
+- Tautan produksi: `https://nusantara-x-eight.vercel.app` (proyek Vercel `nusantara-x`, tim `hanfa1`).
+- Yang tayang sekarang: **`main` @ `cf8e8a3`** (merge PR #34, Fase 13-0), deployment **`dpl_GEJE4oMELk7P5pteq8ZhCLxKx4Vr`**. Status READY, domain `nusantara-x-eight.vercel.app` pindah otomatis (tanpa promote).
+- Isi: Fase 12A–12G dan 13-0 (terumbu di dasar 8–15 m, kamera selam, zoom, joystick tahan macet).
+- Uji sebelum deploy di `main`: `npm ci`, `npm test` (377 lulus), `npm run build`; `npm run check:layout` penuh lulus di 4 ukuran pada pohon kode yang identik (`35e1ec8`, hash tree sama dengan `main`).
+- Uji asap di tautan produksi (390×844, Sangat Hemat): menu tampil (judul benar), misi 1 berjalan (kartu "Pelampung 1/3"), Sensus Terumbu: karang terlihat, tombol sensus aktif di ~6,5 m atas karang, sensus berjalan; tanpa galat halaman.
+- Deployment untuk rollback (terbaru ke terlama):
+  `dpl_4Vu8G16C1EEBystGK7PC22zM9hrs` (Fase 12A–12G, `main` @ `8543f6d`; versi sebelum 13-0, **tujuan rollback pertama**),
+  `dpl_89V3hrRHUTdBEMbaMufKr4K9JgpL` (Fase 11, PR #20), `dpl_Fx1F9t6zqqF5BkuHBp2BBptjhRxk`,
   `dpl_4jM3m5T2MmJzQUUbhrPbFNdsd1Lx`, `dpl_77XEoqicHdXGArmiGCdo4u1FZ6HQ`, `dpl_CMRfCraAzHghdhosmCFHXbewu2ns`.
+- Pengaturan proyek Vercel tidak diubah.
 
 ## 1. Sebelum rilis (semua harus tercentang)
 
