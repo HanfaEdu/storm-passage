@@ -2835,3 +2835,15 @@ body[data-ctl='lever'][data-hand='left'] #drawer {
     max-height: calc(100dvh - var(--col-top) - var(--col-max) - 8px - var(--stack) - var(--action-h) - 124px);
   }
 }
+/* 13A, a short phone (360×640): the census panel needs the room the toasts use, and the depth panel makes way for the viewfinder. */
+@media (max-width: 600px) {
+  body[data-ctl='lever']:has(#census:not([hidden])) #toasts {
+    display: none;
+  }
+  body[data-ctl='lever'] #census {
+    max-width: calc(100vw - var(--edge-x) - var(--radar) - var(--gap) - 14px);
+  }
+  body[data-ctl='lever']:has(#viewfinder:not([hidden])) #gauges {
+    visibility: hidden;
+  }
+}

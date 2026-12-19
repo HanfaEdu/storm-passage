@@ -1918,8 +1918,8 @@ async function launch() {
     showAction()
     // A two-line goal card and the mission button leave room for one toast, not two.
     // The census panel sits above the round buttons, in the toasts' way: one toast there too.
-    // On a short phone under water the stick and the depth panel take the left side: one toast at a time.
-    toast.limit(goal?.coord || session?.runner.action || censusView() || (dive.submerged && controls.touchActive && innerHeight < 700) ? 1 : 2)
+    // On a short phone the rudder, the big button and the gauges take the left side: one toast at a time.
+    toast.limit(goal?.coord || session?.runner.action || censusView() || (controls.touchActive && innerHeight < 700) ? 1 : 2)
     const surviveSeconds = session?.def.objectives.reduce((a, o) => (o.type === 'survive' ? o.seconds : a), 0) ?? 0
     hudUi.update({
       boat: {

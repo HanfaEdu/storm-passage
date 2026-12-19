@@ -98,7 +98,15 @@ async function measure(page) {
         const style = getComputedStyle(el)
         if (el.closest('[hidden]') || style.display === 'none' || style.visibility === 'hidden') continue
         if (el.closest('#toasts') && getComputedStyle(document.getElementById('toasts')).opacity === '0') continue
-        const r = el.getBoundingClientRect()
+        let r = el.getBoundingClientRect()
+        // A toast that does not fit is clipped by its column; only the part that shows counts.
+        if (el.closest('#toasts')) {
+          const c = document.getElementById('toasts').getBoundingClientRect()
+          const left = Math.max(r.left, c.left), top = Math.max(r.top, c.top)
+          const right = Math.min(r.right, c.right), bottom = Math.min(r.bottom, c.bottom)
+          if (right <= left || bottom <= top) continue
+          r = { left, top, width: right - left, height: bottom - top }
+        }
         if (r.width === 0 || r.height === 0) continue
         out.push({
           id: selector + (i ? '#' + i : ''),
