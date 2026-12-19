@@ -173,3 +173,45 @@ test('progress: the score and goals survive the campaign migration', () => {
   const m = migrateProgress(p, [{ id: 'lepas-tambat', unlocks: 2 }, { id: 'cari-pelampung', unlocks: 3 }])
   assert.equal(m.best['lepas-tambat'].score, 1400)
 })
+
+test('13A: the new control settings have safe defaults and are clamped', () => {
+  assert.equal(defaults.controlStyle, 'lever')
+  assert.equal(defaults.leftHanded, false)
+  assert.equal(defaults.touchSize, 'medium')
+  assert.ok(defaults.controlOpacity >= 40 && defaults.controlOpacity <= 100)
+  assert.equal(defaults.holdSpeed, true)
+  assert.equal(defaults.steerHold, false)
+  const s = sanitize({ controlStyle: 'x', leftHanded: 'yes', touchSize: 'huge', controlOpacity: 5, holdSpeed: 3, steerHold: true })
+  assert.equal(s.controlStyle, 'lever')
+  assert.equal(s.leftHanded, false)
+  assert.equal(s.touchSize, 'medium')
+  assert.equal(s.controlOpacity, 40)
+  assert.equal(s.holdSpeed, true)
+  assert.equal(s.steerHold, true)
+  assert.equal(sanitize({ controlOpacity: 500 }).controlOpacity, 100)
+  assert.equal(sanitize({ controlStyle: 'classic' }).controlStyle, 'classic')
+  assert.equal(sanitize({ touchSize: 'large' }).touchSize, 'large')
+})
+
+test('13A: settings saved before 13A keep every old choice and gain the new defaults', () => {
+  const old = {
+    quality: 'potato', showFps: true, volume: 35, uiSounds: false, sensitivity: 1.4, invertY: true, shake: false,
+    lightning: false, encounters: false, vibrate: false, radar: false, camera: 'bridge', boat: 'pinisi', weather: 'calm',
+    horizon: false, lang: 'en', difficulty: 'mudah',
+  }
+  const m = memory({ [settingsKey]: JSON.stringify(old) })
+  const s = new SettingsStore(m.read, m.write).value
+  for (const [k, v] of Object.entries(old)) assert.equal(s[k], v, k)
+  assert.equal(s.controlStyle, 'lever')
+  assert.equal(s.leftHanded, false)
+  assert.equal(s.holdSpeed, true)
+  // and they survive a reload after the player changes them
+  const a = new SettingsStore(m.read, m.write)
+  a.set({ controlStyle: 'classic', leftHanded: true, touchSize: 'large', controlOpacity: 60 })
+  const b = new SettingsStore(m.read, m.write).value
+  assert.equal(b.controlStyle, 'classic')
+  assert.equal(b.leftHanded, true)
+  assert.equal(b.touchSize, 'large')
+  assert.equal(b.controlOpacity, 60)
+  assert.equal(b.volume, 35)
+})

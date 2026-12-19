@@ -4,6 +4,8 @@
 //
 // `closing` and `opening` are the ±2.5 s transformation of the boat at the surface (sails furl,
 // masts fold, dome closes). `under` and `rising` are spent in the underwater scene.
+import { notchTable } from '../simulation/throttle.ts'
+
 export type DivePhase = 'surface' | 'closing' | 'under' | 'rising' | 'opening'
 
 /** Seconds for the boat to close up or open out. */
@@ -107,10 +109,27 @@ export function depthMeters(y: number) {
 // Underwater motion. The scene (deep-sea.ts) only draws what this computes.
 
 export interface DiveHelm {
-  /** Up (+1) or down (-1). Forward speed is automatic underwater. */
+  /** Up (+1) or down (-1). */
   thrust: number
   /** Turn rate, -1..1 (positive is clockwise from above). */
   turn: number
+  /** 13A: the fraction of the cruise pace the speed lever asks for (0 hover, 1 cruise). Left out: 1, as before. */
+  forward?: number
+}
+
+/**
+ * The dive controls (13A): a two-way stick and a speed lever. The stick turns (sideways) and climbs or descends
+ * (up or down) and never means forward; the lever's notch alone sets the speed. A stick at rest holds the depth.
+ */
+export function diveHelm(stick: { x: number; y: number }, notch: number) {
+  const vertical = Math.max(-1, Math.min(1, stick.y))
+  const entry = notchTable.dive[Math.max(0, Math.min(notchTable.dive.length - 1, Math.round(notch)))]
+  return {
+    forward: (entry.speed ?? 0) / diveSpeed.cruise,
+    vertical,
+    thrust: vertical,
+    turn: Math.max(-1, Math.min(1, stick.x)),
+  }
 }
 
 export interface DiveWorld {
@@ -124,6 +143,8 @@ export interface DiveWorld {
   whaleCenter: { x: number; z: number }
   /** True on a step where the boat was held at the 60 m pressure limit while asked to go deeper. */
   pressureLimit?: boolean
+  /** Metres per second the boat made on the last step (13A: it can hover now). */
+  speed?: number
 }
 
 /** The boat is rated to 60 m (the pressure gauge's limit); deeper takes a tethered robot (ROV). */
@@ -169,8 +190,10 @@ export function stepDive(d: DiveWorld, helm: DiveHelm, dt: number, rising = fals
   const thrust = rising ? 1 : helm.thrust
   d.heading += turn * dt * 0.8
   // Keep clear of the whale: slow down, then stop, before touching it.
-  const cruise = calm && !rising ? diveSpeed.calm : diveSpeed.cruise
+  const asked = diveSpeed.cruise * Math.max(0, Math.min(1, helm.forward ?? 1))
+  const cruise = calm && !rising ? Math.min(diveSpeed.calm, asked) : asked
   const speed = flat < diveSpeed.stopRange ? 0 : flat < diveSpeed.nearRange ? Math.min(diveSpeed.near, cruise) : cruise
+  d.speed = speed
   d.x += Math.sin(d.heading) * speed * dt
   d.z -= Math.cos(d.heading) * speed * dt
   const wanted = d.y + thrust * dt * 4.5

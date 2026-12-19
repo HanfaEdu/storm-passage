@@ -4,6 +4,10 @@
 //   2. A thumb on the joystick and two other fingers pinching the canvas change the zoom.
 //   3. Under water: dragging the canvas turns the camera and pinching changes its distance.
 //   4. While rising ("Muncul") the joystick still steers.
+//   5. (13A) The lever style: the throttle lever stays at its notch after the finger is lifted, the rudder springs back
+//      to centre while the thrust stays, and under water the stick is two-way (up rises, released holds depth).
+// Scenarios 1–4 run under the classic joystick style without "hold speed" (the 13-0 behaviour: the stick is at rest when
+// lifted or cleared); 5 runs under the lever style (the default).
 // Run `npm run build` first, or `npm run check:touch`. `node scripts/touch-check.mjs --report` prints what was seen
 // without failing (the result of scenarios 1 and 4 on the old code is what the PR reports).
 import { existsSync } from 'node:fs'
@@ -24,11 +28,11 @@ const report = process.argv.includes('--report')
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true })
-const page = await context.newPage()
+let page = await context.newPage()
 const errors = []
 page.on('pageerror', (e) => errors.push(String(e)))
 page.on('console', (m) => m.type() === 'error' && errors.push('console: ' + m.text()))
-const cdp = await context.newCDPSession(page)
+let cdp = await context.newCDPSession(page)
 
 // --- finger helpers: each finger has an id; every event lists all fingers that are down ---
 const down = new Map()
@@ -47,15 +51,15 @@ const input = () => page.evaluate(() => window.stormPassage.input())
 const rect = (selector) => page.$eval(selector, (n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 } })
 const settle = (ms = 250) => page.waitForTimeout(ms)
 
-async function start() {
-  await page.addInitScript(() => {
-    localStorage.setItem('storm-passage.settings', JSON.stringify({ quality: 'potato' }))
+async function start(style = 'classic') {
+  await page.addInitScript((s) => {
+    localStorage.setItem('storm-passage.settings', JSON.stringify({ quality: 'potato', controlStyle: s, holdSpeed: false }))
     localStorage.removeItem('storm-passage.progress')
-  })
+  }, style)
   await page.goto(pathToFileURL(game).href + '?debug=1&lightning=off&onboarding=0&quality=potato&controls=touch&event=off')
   await page.waitForSelector('#menu-free', { timeout: 120000 })
   await page.click('#menu-free')
-  await page.waitForSelector('#stick')
+  await page.waitForSelector(style === 'lever' ? '#lever' : '#stick')
   await settle(600)
 }
 
@@ -224,6 +228,62 @@ async function scenario4() {
   record('4b. while rising, the joystick still steers the heading', Math.abs(mid.heading - h0) > 0.15, `heading ${h0.toFixed(2)} → ${mid.heading.toFixed(2)}, turn ${mid.helm.turn.toFixed(2)}`)
 }
 
+async function scenario5() {
+  // The lever: drag the knob to the fourth notch of five (Sedang) and lift the finger.
+  const notches = await page.$$eval('#lever-notches li', (nodes) => nodes.map((n) => { const r = n.getBoundingClientRect(); return { y: r.top + r.height / 2, text: n.textContent } }))
+  const knob = await rect('#lever-knob')
+  const target = notches.find((n) => /sedang/i.test(n.text)) ?? notches[2]
+  await press(40, knob.cx, knob.cy)
+  for (let i = 1; i <= 8; i++) await slide(40, knob.cx, knob.cy + ((target.y - knob.cy) * i) / 8)
+  await settle()
+  const held = await input()
+  await lift(40)
+  await settle(1500)
+  const after = await input()
+  record('5a. the lever dragged to Sedang stays there after the finger is lifted', after.lever.notch === 3 && Math.abs(after.helm.thrust - 0.65) < 0.02 && after.helm.manual === true, `lever ${JSON.stringify(after.lever)}, helm ${JSON.stringify(after.helm)} (held: notch ${held.lever.notch})`)
+  // The rudder: slide to starboard, hold, lift. It springs back to centre; the thrust stays.
+  const steer = await rect('#steer')
+  await press(41, steer.cx, steer.cy)
+  await slide(41, steer.cx + steer.w * 0.35, steer.cy)
+  await settle(300)
+  const turning = await input()
+  await lift(41)
+  // The spring takes 0.25 s of game time; the software renderer runs slowly, so wait for it by the clock of the game.
+  await page.waitForFunction(() => window.stormPassage.input().helm.turn === 0, null, { timeout: 5000 }).catch(() => {})
+  const straight = await input()
+  record('5b. the rudder turns to starboard while held (turn > 0.3)', turning.helm.turn > 0.3, `helm ${JSON.stringify(turning.helm)}`)
+  record('5c. lifted, the rudder is back at centre and the thrust is unchanged', straight.helm.turn === 0 && Math.abs(straight.helm.thrust - 0.65) < 0.02, `helm ${JSON.stringify(straight.helm)}`)
+  // The big button is the horn in open water; the drawer opens and closes.
+  await page.click('#drawer-button')
+  const open = await page.evaluate(() => !document.getElementById('drawer').hidden)
+  await page.click('#drawer-button')
+  const closed = await page.evaluate(() => document.getElementById('drawer').hidden)
+  record('5d. the ⋯ button opens and closes the drawer', open && closed, `open ${open}, closed ${closed}`)
+}
+
+async function scenario5Dive() {
+  await page.evaluate(() => window.stormPassage.forceDive())
+  await page.waitForFunction(() => window.stormPassage.diveState().phase === 'under', null, { timeout: 60000 })
+  await settle(600)
+  await page.evaluate(() => window.stormPassage.diveY(-12))
+  await settle(300)
+  const steer = await rect('#steer')
+  const y0 = (await page.evaluate(() => window.stormPassage.diveState())).depth
+  // Stick down: the boat sinks.
+  await press(50, steer.cx, steer.cy)
+  await slide(50, steer.cx, steer.cy + steer.h * 0.38)
+  await settle(1200)
+  const down1 = await input()
+  const y1 = (await page.evaluate(() => window.stormPassage.diveState())).depth
+  await lift(50)
+  await settle(600)
+  const y2 = (await page.evaluate(() => window.stormPassage.diveState())).depth
+  await settle(1000)
+  const y3 = (await page.evaluate(() => window.stormPassage.diveState())).depth
+  record('5e. under water, the stick pulled down sinks the boat', y1 > y0 + 0.3, `depth ${y0.toFixed(1)} → ${y1.toFixed(1)} m, helm ${JSON.stringify(down1.helm)}`)
+  record('5f. released, the stick springs back and the depth is held', Math.abs(y3 - y2) < 0.4, `depth ${y2.toFixed(1)} → ${y3.toFixed(1)} m`)
+}
+
 try {
   await start()
   await scenario1()
@@ -238,6 +298,15 @@ try {
     await dive()
     await scenario4()
   }
+  // 13A: the lever style, in a fresh page.
+  await page.close().catch(() => {})
+  page = await context.newPage()
+  page.on('pageerror', (e) => errors.push(String(e)))
+  cdp = await context.newCDPSession(page)
+  down.clear()
+  await start('lever')
+  await scenario5()
+  await scenario5Dive()
 } finally {
   await browser.close()
 }

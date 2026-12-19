@@ -5,6 +5,8 @@ import type { Sea } from '../ocean/spectrum.ts'
 export interface Helm {
   thrust: number
   turn: number
+  /** 13A: a lever holds the throttle on purpose, so even thrust 0 (Stop) switches the automatic cruise off. */
+  manual?: boolean
 }
 
 /**
@@ -78,7 +80,7 @@ export class Vessel {
 
   // Integrate steering separately from buoyancy, so an unpowered boat still drifts.
   private advance(dt: number, control: Helm, drive?: Drive) {
-    if (control.thrust !== 0) this.autoCruise = false
+    if (control.thrust !== 0 || control.manual) this.autoCruise = false
     let command = this.autoCruise ? 0.54 : control.thrust
     this.sailFill = null
     this.sailLuff = 0

@@ -13,7 +13,11 @@ const keys: [string, StringKey][] = [
   ['', 'help.key.free'],
   ['Esc', 'help.key.release'],
   ['R', 'help.key.reset'],
-  ['Space', 'help.key.pause'],
+  ['Space', 'help.key.action'],
+  ['[ / ]', 'help.key.lever'],
+  ['W / S', 'help.key.dive.vertical'],
+  ['Tab', 'help.key.drawer'],
+  ['P', 'help.key.pause'],
   ['M', 'help.key.sound'],
   ['L', 'help.key.lightning'],
   ['X', 'help.key.power'],
@@ -105,6 +109,14 @@ export class Help {
       gestures.append(item)
     }
     touch.append(gestures)
+    touch.append(el('p', 'lever-help', t('help.lever')))
+    const replay = el('button', 'quiet', t('help.replay'))
+    replay.type = 'button'
+    replay.addEventListener('click', () => {
+      this.toggle(false)
+      runOnboarding(() => this.canvas.focus({ preventScroll: true }))
+    })
+    touch.append(replay)
 
     card.append(head, keyboard, touch)
     this.panel.replaceChildren(card)
@@ -139,10 +151,16 @@ interface Step {
   body: StringKey
 }
 
-const steps: Step[] = [
+const classicSteps: Step[] = [
   { target: '#stick', title: 'onboarding.stick.title', body: 'onboarding.stick.body' },
   { target: 'canvas', title: 'onboarding.swipe.title', body: 'onboarding.swipe.body' },
   { target: '#zoom', title: 'onboarding.zoom.title', body: 'onboarding.zoom.body' },
+]
+/** Mission 1 of the lever style: the throttle lever, the rudder, the big button. */
+const leverSteps: Step[] = [
+  { target: '#lever', title: 'coach.lever.title.1', body: 'coach.lever.1' },
+  { target: '#steer', title: 'coach.lever.title.2', body: 'coach.lever.2' },
+  { target: '#action-button', title: 'coach.lever.title.3', body: 'coach.lever.3' },
 ]
 
 export function needsOnboarding(options: URLSearchParams) {
@@ -158,6 +176,7 @@ export function needsOnboarding(options: URLSearchParams) {
 /** Three short coach-marks for touch players, shown once. */
 export function runOnboarding(done: () => void) {
   const layer = document.getElementById('coach')!
+  const steps = document.body.dataset.ctl === 'lever' ? leverSteps : classicSteps
   let index = 0
   const ring = el('div', 'ring')
   const card = el('div', 'card')

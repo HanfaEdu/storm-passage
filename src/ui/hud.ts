@@ -78,6 +78,8 @@ export interface HudState {
     depth: number | null
     /** Pressure (atm), temperature (°C) and salinity (‰) while under water; `river` when in the bottom current. */
     extra?: { atm: number; temp: number; salt: number; river: boolean } | null
+    /** 13A: metres from the boat down to the sea floor, when it is within sensor range. */
+    floor?: number | null
     /** Show the Sonar button. */
     sonar?: boolean
     /** Photo button (12C4): shown while under water; `on` is photo mode. */
@@ -135,8 +137,13 @@ export class Hud {
   private readonly radarNode = document.getElementById('radar')
   private readonly diveNode = document.getElementById('dive-button')
   private readonly stickNode = document.getElementById('stick')
+  private readonly steerNode = document.getElementById('steer')
+  private readonly leverNode = document.getElementById('lever')
+  private readonly actionNode = document.getElementById('action-button')
   private readonly markerDistance = this.marker.querySelector<HTMLElement>('.distance')!
   private readonly speed = document.getElementById('speed-value')!
+  private readonly leverSpeed = document.getElementById('lever-speed')!
+  private readonly diveFloor = document.getElementById('dive-floor')!
   private readonly throttle = document.getElementById('throttle-fill')!
   private readonly hull = document.getElementById('hull')!
   private readonly bars = document.getElementById('bars')!
@@ -262,7 +269,10 @@ export class Hud {
     })
     // Speed and throttle.
     const kn = Math.max(0, Math.round(knots(Math.abs(boat.speed))))
-    this.set('kn', String(kn), () => (this.speed.textContent = String(kn)))
+    this.set('kn', String(kn), () => {
+      this.speed.textContent = String(kn)
+      this.leverSpeed.textContent = `${kn} kn`
+    })
     const th = Math.max(-1, Math.min(1, boat.throttle))
     this.set('th', th.toFixed(2), () => {
       this.throttle.style.left = (th >= 0 ? 50 : 50 + th * 50) + '%'
@@ -326,6 +336,15 @@ export class Hud {
         begin.setAttribute('aria-disabled', String(c.ready === false))
         document.getElementById('census-count')!.textContent = String(c.count)
         document.getElementById('census-time')!.textContent = `${Math.ceil(c.left)} s`
+      })
+    }
+    // 13A: how far the sea floor is, with a warning inside 3 m.
+    const floor = under ? (d.floor ?? null) : null
+    this.diveFloor.hidden = floor === null
+    if (floor !== null) {
+      this.set('floor', String(floor), () => {
+        this.diveFloor.textContent = t(floor < 3 ? 'dive.floor.near' : 'dive.floor', { m: floor })
+        this.diveFloor.dataset.near = String(floor < 3)
       })
     }
     this.diveExtra.hidden = !(under && d.extra)
@@ -509,8 +528,22 @@ export class Hud {
     }
     // The joystick is a thumb zone: a marker and its label stay above it.
     const stick = this.stickNode && !this.stickNode.closest('[hidden]') ? this.stickNode.getBoundingClientRect() : null
-    const floor = stick && stick.width > 0 ? Math.min(bottom, stick.top - 44) : bottom
-    const box = { left: 60, right: Math.max(clear, 120), top: Math.max(0, Math.min(under, floor - 50)), bottom: floor }
+    let floor = stick && stick.width > 0 ? Math.min(bottom, stick.top - 44) : bottom
+    // 13A: the rudder and the big button are thumb zones too; the lever takes a side.
+    let left = 60
+    for (const node of [this.steerNode, this.actionNode]) {
+      if (!node || node.closest('[hidden]')) continue
+      const r = node.getBoundingClientRect()
+      if (r.width > 0) floor = Math.min(floor, r.top - 44)
+    }
+    if (this.leverNode && !this.leverNode.closest('[hidden]')) {
+      const r = this.leverNode.getBoundingClientRect()
+      if (r.width > 0) {
+        if (r.left > w / 2) clear = Math.min(clear, r.left - 28)
+        else left = Math.max(left, r.right + 28)
+      }
+    }
+    const box = { left, right: Math.max(clear, left + 60), top: Math.max(0, Math.min(under, floor - 50)), bottom: floor }
     const m = placeMarker(p.x, p.y, behind, w, h, box)
     this.marker.hidden = false
     this.marker.dataset.edge = String(!m.onScreen)

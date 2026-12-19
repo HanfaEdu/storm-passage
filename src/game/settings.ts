@@ -28,7 +28,23 @@ export interface Settings {
   lang: Lang
   /** How hard the missions are (12A). */
   difficulty: Difficulty
+  /** 13A: the throttle lever and rudder (default), or the old joystick. */
+  controlStyle: ControlStyle
+  /** 13A: swap the sides of the rudder and the lever. */
+  leftHanded: boolean
+  touchSize: TouchSize
+  /** 13A: how see-through the on-screen controls are, 40–100 %. */
+  controlOpacity: number
+  /** 13A: with the classic joystick, keep the speed when the thumb is lifted. */
+  holdSpeed: boolean
+  /** 13A: the rudder stays where it was left instead of springing back to centre. */
+  steerHold: boolean
 }
+
+export type ControlStyle = 'lever' | 'classic'
+export type TouchSize = 'small' | 'medium' | 'large'
+export const controlStyles: ControlStyle[] = ['lever', 'classic']
+export const touchSizes: TouchSize[] = ['small', 'medium', 'large']
 
 export const settingsKey = 'storm-passage.settings'
 
@@ -50,6 +66,12 @@ export const defaults: Settings = {
   horizon: true,
   lang: 'id',
   difficulty: defaultDifficulty,
+  controlStyle: 'lever',
+  leftHanded: false,
+  touchSize: 'medium',
+  controlOpacity: 85,
+  holdSpeed: true,
+  steerHold: false,
 }
 
 const num = (value: unknown, min: number, max: number, fallback: number) =>
@@ -77,6 +99,12 @@ export function sanitize(raw: unknown): Settings {
     horizon: bool(o.horizon, defaults.horizon),
     lang: o.lang === 'en' || o.lang === 'id' ? o.lang : defaults.lang,
     difficulty: isDifficulty(o.difficulty) ? o.difficulty : defaults.difficulty,
+    controlStyle: controlStyles.includes(o.controlStyle as ControlStyle) ? (o.controlStyle as ControlStyle) : defaults.controlStyle,
+    leftHanded: bool(o.leftHanded, defaults.leftHanded),
+    touchSize: touchSizes.includes(o.touchSize as TouchSize) ? (o.touchSize as TouchSize) : defaults.touchSize,
+    controlOpacity: Math.round(num(o.controlOpacity, 40, 100, defaults.controlOpacity)),
+    holdSpeed: bool(o.holdSpeed, defaults.holdSpeed),
+    steerHold: bool(o.steerHold, defaults.steerHold),
   }
 }
 
