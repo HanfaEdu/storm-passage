@@ -10,6 +10,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --experimental-strip-types --test test/*.test.mjs",
     "check:layout": "npm run build && node scripts/layout-check.mjs",
+    "check:touch": "npm run build && node scripts/touch-check.mjs",
     "bench:quality": "npm run build && node scripts/quality-bench.mjs",
     "bench:balance": "node --experimental-strip-types scripts/balance.mjs"
   },

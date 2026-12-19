@@ -4,7 +4,15 @@ import { toast } from './toast.ts'
 // any is open the HUD gets `modal-open`, and toasts wait instead of competing.
 const open = new Set<string>()
 
+const openedHooks: (() => void)[] = []
+
+/** Run `hook` each time a panel opens (13-0: the joystick lets go when any panel covers the sea). */
+export function onModalOpen(hook: () => void) {
+  openedHooks.push(hook)
+}
+
 export function setModal(name: string, isOpen: boolean) {
+  if (isOpen && !open.has(name)) for (const hook of openedHooks) hook()
   if (isOpen) open.add(name)
   else open.delete(name)
   const hud = document.getElementById('hud')

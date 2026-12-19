@@ -1,8 +1,13 @@
 import type { CameraRig } from './cameras.ts'
 import { clamp } from './math.ts'
 import type { Helm } from './vessel.ts'
+import { t } from '../ui/strings.ts'
 
 // A finger on one control must never take over the other control or the camera.
+// 13-0: a control also never stays held by a finger that is gone. A new finger takes over when the old one no longer
+// holds the capture, and a finger that has been silent for 1.5 s without the capture lets go.
+const silentLimit = 1500
+
 function drag(
   element: HTMLElement,
   move: (e: PointerEvent, bounds: DOMRect) => void,
@@ -10,21 +15,55 @@ function drag(
 ) {
   let pointer: number | null = null
   let bounds: DOMRect
+  let seen = 0
+  let watch = 0
+  const holds = () => {
+    if (pointer === null) return false
+    try {
+      return element.hasPointerCapture(pointer)
+    } catch {
+      return false
+    }
+  }
   const reset = () => {
+    clearTimeout(watch)
     pointer = null
     element.classList.remove('live')
     release?.()
   }
+  // Every event from the finger re-arms the watch; it only acts when the capture is gone as well.
+  const arm = () => {
+    seen = performance.now()
+    clearTimeout(watch)
+    watch = window.setTimeout(() => {
+      if (pointer !== null && !holds() && performance.now() - seen >= silentLimit) reset()
+      else if (pointer !== null) arm()
+    }, silentLimit)
+  }
   element.addEventListener('pointerdown', (e) => {
-    if (pointer !== null || e.button !== 0) return
+    if (e.button !== 0) return
+    if (pointer !== null) {
+      // The old finger is still down and holds the control: this one is a second finger, ignore it.
+      if (holds()) return
+      reset()
+    }
     pointer = e.pointerId
-    element.setPointerCapture(pointer)
+    try {
+      element.setPointerCapture(pointer)
+    } catch {
+      // The finger vanished at once: nothing to hold.
+      pointer = null
+      return
+    }
     bounds = element.getBoundingClientRect()
     element.classList.add('live')
+    arm()
     move(e, bounds)
   })
   element.addEventListener('pointermove', (e) => {
-    if (e.pointerId === pointer) move(e, bounds)
+    if (e.pointerId !== pointer) return
+    seen = performance.now()
+    move(e, bounds)
   })
   const end = (e: PointerEvent) => {
     if (e.pointerId === pointer) reset()
@@ -101,8 +140,17 @@ export function touchControls(camera: CameraRig, unlock: () => void, wake: () =>
     resetStick()
     resetZoom()
   }
+  /** Dim the zoom slider and say so when the zoom does nothing in the current mode. */
+  const zoomPanel = document.getElementById('zoom')!
+  const setZoomAvailable = (on: boolean) => {
+    panel.classList.toggle('zoom-off', !on)
+    zoomPanel.toggleAttribute('aria-disabled', !on)
+    track.tabIndex = on ? 0 : -1
+    for (const button of [closer, farther]) button.disabled = !on
+    zoomPanel.title = on ? '' : t('zoom.unavailable')
+  }
   window.addEventListener('resize', clear)
   sync()
   panel.hidden = false
-  return { helm, clear, sync }
+  return { helm, clear, sync, setZoomAvailable }
 }

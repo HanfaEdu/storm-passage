@@ -83,7 +83,7 @@ export interface HudState {
     /** Photo button (12C4): shown while under water; `on` is photo mode. */
     photo?: { on: boolean; hint: string } | null
     /** The reef census counter (12C4), or null when none is running. */
-    census?: { mode: 'offer' | 'run'; title: string; start: string; count: number; left: number } | null
+    census?: { mode: 'offer' | 'run'; title: string; start: string; count: number; left: number; ready?: boolean } | null
   }
 }
 
@@ -318,9 +318,12 @@ export class Hud {
     if (under && d.census) {
       const c = d.census
       this.censusBox.dataset.mode = c.mode
-      this.set('census', `${c.mode}|${c.title}|${c.count}|${Math.ceil(c.left)}`, () => {
+      this.set('census', `${c.mode}|${c.title}|${c.count}|${Math.ceil(c.left)}|${c.start}|${c.ready}`, () => {
         document.getElementById('census-title')!.textContent = c.title
-        document.getElementById('census-start')!.textContent = c.start
+        const begin = document.getElementById('census-start') as HTMLButtonElement
+        begin.textContent = c.start
+        begin.disabled = c.ready === false
+        begin.setAttribute('aria-disabled', String(c.ready === false))
         document.getElementById('census-count')!.textContent = String(c.count)
         document.getElementById('census-time')!.textContent = `${Math.ceil(c.left)} s`
       })
@@ -350,7 +353,7 @@ export class Hud {
     // Goal card.
     this.card.hidden = !goal
     if (goal) {
-      let text = label(goal.kind, goal.n, goal.total)
+      let text = goal.place ?? label(goal.kind, goal.n, goal.total)
       if (goal.coord) {
         // A coordinate goal: the written target, and the boat's own position under it.
         const names = { n: t('dir.n'), s: t('dir.s'), e: t('dir.e'), w: t('dir.w') }
@@ -372,11 +375,11 @@ export class Hud {
     // Radar.
     const items: RadarItem[] = s.goals
       .filter((g) => !g.hidden)
-      .map((g) => ({
-        x: g.x,
-        z: g.z,
-        kind: g.current ? 'goal' : g.done ? 'done' : 'next',
-      }))
+      .map((g): RadarItem =>
+        g.kind === 'reef'
+          ? { x: g.x, z: g.z, kind: 'reef', label: g.label, faint: g.done }
+          : { x: g.x, z: g.z, kind: g.current ? 'goal' : g.done ? 'done' : 'next' },
+      )
     for (const h of s.hazards ?? []) items.push({ x: h.x, z: h.z, kind: 'hazard' })
     for (const k of s.kits ?? []) items.push({ x: k.x, z: k.z, kind: 'kit' })
     if (s.creature) items.push({ x: s.creature.x, z: s.creature.z, kind: 'creature' })

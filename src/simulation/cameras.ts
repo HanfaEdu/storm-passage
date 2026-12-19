@@ -4,6 +4,7 @@ import { clamp, damp } from './math.ts'
 import type { Sea } from '../ocean/spectrum.ts'
 import type { Vessel } from './vessel.ts'
 import { boatRig, type BoatDesign } from '../boat/design.ts'
+import type { DiveCamera } from '../dive/dive-camera.ts'
 
 export type CameraMode = 'chase' | 'bridge' | 'cinematic'
 export const cameraModes: CameraMode[] = ['chase', 'bridge', 'cinematic']
@@ -17,6 +18,7 @@ export function nextMode(mode: CameraMode): CameraMode {
 // the windscreen (z = -3.17), at window height, looking out over the foredeck.
 export const bridgeEye = boatRig.storm.bridgeEye
 const lookLimit = { yaw: (110 * Math.PI) / 180, pitch: (35 * Math.PI) / 180 }
+const cineRange = { min: 0.35, max: 1.45 }
 const blendTime = 0.6
 const returnAfter = 2
 const shakeMeters = 0.25
@@ -67,6 +69,15 @@ export class CameraRig {
   /** Which boat the Bridge view sits on. */
   design: BoatDesign = 'pinisi'
   private readonly eye = new Vector3()
+  /** 13-0: set while the boat is under water. Drag, zoom and reset then act on this camera instead of the surface one. */
+  dive: DiveCamera | null = null
+  /** 13-0: the Cinematic view breathes the distance by itself; the zoom scales that distance (0.35 close ... 1.45 far). */
+  private cineScale = 1
+
+  /** False in a mode where the zoom does nothing (the biota camera under water): the slider is dimmed then. */
+  get zoomAvailable() {
+    return !this.dive?.locked
+  }
 
   /** The view in use: menus always get the slow orbit. */
   get effective(): CameraMode {
@@ -115,6 +126,10 @@ export class CameraRig {
   }
 
   pan(dx: number, dy: number) {
+    if (this.dive) {
+      if (!this.dive.locked) this.dive.pan(dx, dy)
+      return
+    }
     if (this.effective === 'bridge') {
       this.idle = 0
       this.focusBearing = null
@@ -125,22 +140,35 @@ export class CameraRig {
 
   // Bridge zoom is the field of view, 40° (close) to 75° (wide); the ruler reads 1 when close.
   get zoomRatio() {
+    if (this.dive) return this.dive.zoomRatio
+    if (this.effective === 'cinematic') return Math.log(cineRange.max / this.cineScale) / Math.log(cineRange.max / cineRange.min)
     return this.effective === 'bridge' ? (75 - this.fov) / 35 : this.chase.zoomRatio
   }
 
   set zoomRatio(value: number) {
-    if (this.effective === 'bridge') this.fov = 75 - clamp(value, 0, 1) * 35
+    if (this.dive) {
+      if (!this.dive.locked) this.dive.zoomRatio = value
+    } else if (this.effective === 'cinematic') this.cineScale = cineRange.max * Math.exp(-clamp(value, 0, 1) * Math.log(cineRange.max / cineRange.min))
+    else if (this.effective === 'bridge') this.fov = 75 - clamp(value, 0, 1) * 35
     else this.chase.zoomRatio = value
   }
 
   zoom(delta: number) {
     // A positive delta moves the camera away: widen the view.
-    if (this.effective === 'bridge') this.fov = clamp(this.fov * Math.exp(clamp(delta, -1, 1) * 0.5), 40, 75)
+    if (this.dive) {
+      if (!this.dive.locked) this.dive.zoom(delta)
+    } else if (this.effective === 'cinematic') this.cineScale = clamp(this.cineScale * Math.exp(clamp(delta, -1, 1)), cineRange.min, cineRange.max)
+    else if (this.effective === 'bridge') this.fov = clamp(this.fov * Math.exp(clamp(delta, -1, 1) * 0.5), 40, 75)
     else this.chase.zoom(delta)
   }
 
   reset() {
     this.focusBearing = null
+    if (this.dive) {
+      this.dive.reset()
+      return
+    }
+    this.cineScale = 1
     if (this.effective === 'bridge') {
       this.lookYaw = this.lookPitch = 0
       this.fov = 62
@@ -166,7 +194,7 @@ export class CameraRig {
     else {
       if (mode === 'cinematic') {
         // Drift between 30 and 45 m from the boat, unhurried.
-        const range = 37.5 + 7.5 * Math.sin(this.clock * 0.13)
+        const range = (37.5 + 7.5 * Math.sin(this.clock * 0.13)) * this.cineScale
         this.chase.cinematicRange(range)
       }
       this.chase.update(boat, sea, dt)

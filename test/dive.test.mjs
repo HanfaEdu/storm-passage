@@ -119,7 +119,7 @@ test('a rising boat reaches the surface depth and reports it', () => {
   for (let t = 0; t < 10 && !surfaced; t += 0.1) surfaced = stepDive(d, { thrust: -1, turn: 1 }, 0.1, true)
   assert.ok(surfaced)
   assert.ok(-d.y <= surfaceDepth)
-  assert.equal(d.heading, 0, 'no turning while rising')
+  assert.ok(d.heading > 0.5, 'the helm still turns the boat while it rises (13-0)')
 })
 
 test('without steering the boat only goes straight ahead and the whale keeps circling', () => {

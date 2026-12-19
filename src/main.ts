@@ -9,6 +9,8 @@ import { Spray } from './atmosphere/spray.ts'
 import { makeBoat } from './boat/boat.ts'
 import { masts, pinisiHull, pinisiMast } from './boat/pinisi-geometry.ts'
 import { autopilot, depthMeters, DiveController, diveSpeed, floorClearance, startDive, stepDive, whaleDistance, whalePosition, type DiveWorld } from './dive/dive.ts'
+import { DiveCamera } from './dive/dive-camera.ts'
+import { censusOffer, floorGap, nextReef, reefLetter } from './world/reef-guide.ts'
 import { depthAt, echoTime, lightZone, makeFloor, pressureAtm, profileStats, riverFeel, riverOf, SonarLog, SALINITY, type Floor, type River } from './world/seafloor.ts'
 import { DeepSea } from './dive/deep-sea.ts'
 import { Depth } from './depth/depth.ts'
@@ -52,7 +54,7 @@ import { HazardTracker, hazardsOf, kitsOf, pickKits, relative, repairKitAmount, 
 import { fogAmount, PhenomenaField, type Kind as NatureKind } from './world/phenomena.ts'
 import { alamCards } from './edu/alam.ts'
 import { throughBonus, WaveWatcher, waveEta, warningSeconds } from './game/wave-warning.ts'
-import { hullAfterRestart, MissionRunner, type Checkpoint, type Origin, type RunnerEvent } from './game/mission-runner.ts'
+import { hullAfterRestart, MissionRunner, type Checkpoint, type Marker, type ObjectiveView, type Origin, type RunnerEvent } from './game/mission-runner.ts'
 import { rulesFor, type Difficulty, type DifficultyRules } from './game/difficulty.ts'
 import { longestStreak, type BonusDef } from './game/scoring.ts'
 import { chapterOf, chapters, isOpen, legacyOrder, slotOf, waitsFor } from './game/campaign.ts'
@@ -471,8 +473,8 @@ async function launch() {
   let lastFloorHint = -99
   let riverWas = false
   let riverNear = false
-  function resetFloor(seed: number, origin?: { x: number; z: number; heading: number }) {
-    floor = makeFloor(seed, origin?.heading ?? 0, origin)
+  function resetFloor(seed: number, origin?: { x: number; z: number; heading: number }, plots: Patch[] = []) {
+    floor = makeFloor(seed, origin?.heading ?? 0, origin, { reefs: plots })
     river = riverOf(floor)
     sonarLog.reset()
   }
@@ -511,7 +513,11 @@ async function launch() {
     if (!deep || !diveWorld) return
     const wx = diveOrigin.x + diveWorld.x
     const wz = diveOrigin.z + diveWorld.z
-    const all = activeKinds(spawnsAround(lifeSeed(), wx, wz, (x, z) => depthAt(floor, x, z), reefs), quality.kinds)
+    // 13-0: the census counts parrotfish, so in a reef mission their school comes first and is never cut by the limits
+    // of a light graphics level (before this, Sangat Hemat often left the plot with no fish to count).
+    const found = spawnsAround(lifeSeed(), wx, wz, (x, z) => depthAt(floor, x, z), reefs)
+    if (session?.def.reefs) found.sort((a, b) => Number(b.id === 'ikan-kakatua' && !!b.patch) - Number(a.id === 'ikan-kakatua' && !!a.patch))
+    const all = activeKinds(found, quality.kinds)
     let schools = 0
     const picked = all.filter((sp) => (sp.n > 1 && shapeOf[sp.id] === 'ikan' ? ++schools <= quality.schools : true))
     lifePatches = []
@@ -531,9 +537,38 @@ async function launch() {
     const wz = diveOrigin.z + diveWorld.z
     return lifePatches.find((p) => Math.hypot(p.x - wx, p.z - wz) <= p.radius) ?? null
   }
+  /** The camera under water: it turns, zooms and tilts to the floor (13-0). */
+  const diveCam = new DiveCamera()
+  /** Metres between the diving boat and the floor under it. */
+  const diveGap = () => (diveWorld ? floorGap(worldDepth(diveWorld.x, diveWorld.z), diveWorld.y) : Infinity)
+  /** The reef plot to go to next: the nearest one whose census is not done. */
+  const reefTarget = () => (session?.def.reefs?.length ? nextReef(vessel.position, reefs, (r) => censusTable[r.health] !== undefined) : null)
+  /** While the mission asks for photos or a census, the goal card names the next plot ("Terumbu A") and its distance (13-0). */
+  function reefGoal(goal: ObjectiveView | null): ObjectiveView | null {
+    if (!goal || (goal.kind !== 'biota-photo' && goal.kind !== 'census')) return goal
+    const r = reefTarget()
+    if (!r) return goal
+    const over = r.here && dive.submerged && diveWorld
+    return {
+      ...goal,
+      x: r.x,
+      z: r.z,
+      radius: r.radius,
+      distance: over ? null : r.distance,
+      bearing: r.bearing,
+      place: over ? t('reef.here', { m: Math.round(depthAt(floor, vessel.position.x, vessel.position.z)) }) : t('obj.reef', { n: r.letter }),
+    }
+  }
+  const reefMarkers = (): Marker[] => {
+    if (!reefs.length || !session?.def.reefs) return []
+    const next = reefTarget()
+    return reefs.map((r, i) => ({ kind: 'reef', label: reefLetter(i), x: r.x, z: r.z, current: next?.index === i, done: censusTable[r.health] !== undefined, hidden: false }))
+  }
   function togglePhoto() {
     if (!flow.playing || controls.quizOpen || !dive.submerged) return
     photoMode = !photoMode
+    diveCam.locked = photoMode
+    controls.clear()
     toast.push({ id: 'photo', kind: 'info', text: t(photoMode ? 'photo.on' : 'photo.off'), duration: 3200 })
     controls.poke()
     refreshHud()
@@ -627,6 +662,11 @@ async function launch() {
     if (!diveWorld || !deep || census || controls.quizOpen) return
     const patch = patchHere()
     if (!patch) return
+    const offer = censusOffer(true, diveGap())
+    if (!offer?.ready) {
+      if (offer) toast.push({ id: 'census', kind: 'info', text: t('census.low', { m: offer.gap }), duration: 2600 })
+      return
+    }
     const wx = diveOrigin.x + diveWorld.x
     const wz = diveOrigin.z + diveWorld.z
     const school = deep.life.nearby(diveWorld.x, diveWorld.y, diveWorld.z, 400).find((n) => n.id === 'ikan-kakatua' && n.patch && Math.hypot(n.patch.x + diveOrigin.x - patch.x, n.patch.z + diveOrigin.z - patch.z) < 1)
@@ -661,17 +701,21 @@ async function launch() {
     if (census) return { mode: 'run' as const, title: t(`census.title.${census.health}` as StringKey), start: '', count: census.counted, left: census.left }
     const patch = patchHere()
     if (!patch || (session && !session.def.reefs)) return null
-    return { mode: 'offer' as const, title: t('census.offer'), start: t('census.begin'), count: 0, left: 60 }
+    const offer = censusOffer(true, diveGap())!
+    return { mode: 'offer' as const, title: t('census.offer'), start: offer.ready ? t('census.begin') : t('census.low', { m: offer.gap }), ready: offer.ready, count: 0, left: 60 }
   }
   function toggleDive() {
     if (!flow.playing || controls.quizOpen) return
     const result = dive.toggle({ speed: vessel.speed, allowed: diveAllowed() })
     if (result === 'speed' || result === 'mission')
       toast.push({ id: 'dive', kind: 'warn', text: t(`dive.${result}` as StringKey), duration: 3200 })
+    else if (result === 'surface') toast.push({ id: 'dive', kind: 'info', text: t('dive.rising'), duration: 2600 })
     controls.poke()
     refreshHud()
   }
   function resetDive() {
+    camera.dive = null
+    diveCam.locked = false
     dive.reset()
     boat.setDive(0)
     sound.submerge(false)
@@ -689,6 +733,11 @@ async function launch() {
       deep.setPlankton(quality.plankton)
       deep.setSeabed(quality.seabed)
     }
+    // The mission hint (the numbered reef steps) belongs to the surface: it would cover the census panel.
+    toast.dismiss('hint')
+    diveCam.reset()
+    diveCam.locked = false
+    camera.dive = diveCam
     diveWorld = startDive(vessel.heading)
     diveOrigin = { x: vessel.position.x, z: vessel.position.z }
     whaleSeen = false
@@ -708,6 +757,8 @@ async function launch() {
     toast.push({ id: 'dive', kind: 'info', text: t('dive.down'), duration: 5200 })
   }
   function leaveDeep() {
+    camera.dive = null
+    diveCam.locked = false
     sound.submerge(false)
     diveWorld = null
     photoMode = false
@@ -964,13 +1015,16 @@ async function launch() {
     storm.tempo = 1 + (def.stormier ?? 0)
     if (!resume) resetPlayState()
     else clearGates()
-    resetFloor(def.floorSeed ?? def.number, origin)
+    // The reef plots come first: the floor rises to a lit shelf under each one (13-0).
     reefs = (def.reefs ?? []).map((r) => ({ ...relative(origin, r.at.fwd, r.at.right), radius: r.radius, health: r.health }))
+    resetFloor(def.floorSeed ?? def.number, origin, reefs)
     runIdentified.clear()
     lab = null
     censusTable = {}
     lastScareAt = -99
-    missionWorld.setup(session.runner.markers, session.runner.start)
+    // Each reef plot gets a tall light on the surface, so it can be found from far away (13-0).
+    const reefLights = reefs.map((r) => ({ kind: 'beacon', x: r.x, z: r.z, current: false, done: false, hidden: false }))
+    missionWorld.setup([...session.runner.markers, ...reefLights], session.runner.start)
     // Potato quality keeps the reef rocks and rings but skips the water tint in the sea shader.
     missionWorld.setBottles(session.bottles)
     missionWorld.setGhost(!!session.ghost)
@@ -1400,7 +1454,7 @@ async function launch() {
       )
       waveCalm = false
     } else if (event.type === 'hint') {
-      toast.push({ id: 'hint', kind: 'info', text: t(event.key as StringKey), duration: 5000 })
+      toast.push({ id: 'hint', kind: 'info', text: t(event.key as StringKey), duration: event.key === 'hint.census' ? 14000 : 5000 })
     } else if (event.type === 'wave-missed') {
       toast.push({ id: 'wave', kind: 'warn', text: t('obj.wave-missed'), duration: 4500 })
     } else finish(event)
@@ -1649,6 +1703,17 @@ async function launch() {
         flash: (value: number | null) => (storm.hold = value),
         /** Hold the boat in a pose between surface (0) and closed (1); null hands it back to the dive. */
         dive: (amount: number | null) => (diveHold = amount),
+        /** What the input layer holds (13-0 touch test): the sampled helm, the joystick, the heading and the camera zoom. */
+        input: () => ({
+          helm: { ...controls.helm },
+          touch: controls.touchHelm,
+          quizOpen: controls.quizOpen,
+          heading: diveWorld ? diveWorld.heading : vessel.heading,
+          zoom: camera.zoomRatio,
+        }),
+        diveCam: () => ({ yaw: diveCam.yaw, pitch: diveCam.pitch, range: diveCam.range, tilt: diveCam.tilt, locked: diveCam.locked }),
+        /** The mission's reef plots and the guide to the next one (13-0). */
+        reefInfo: () => ({ origin: { ...diveOrigin }, plots: reefs.map((r) => ({ x: r.x, z: r.z, r: r.radius, health: r.health })), next: reefTarget(), gap: diveGap(), floorHere: depthAt(floor, vessel.position.x, vessel.position.z) }),
         diveState: () => ({ phase: dive.phase, amount: dive.amount, depth: diveWorld ? -diveWorld.y : null, whale: diveWorld ? whaleDistance(diveWorld) : null }),
         diveAuto: (on: boolean) => (diveAuto = on),
         /** Hold the sky at a clearing between 0 (storm) and 1 (stars); null hands it back. */
@@ -1793,9 +1858,11 @@ async function launch() {
   }
   // The navigation HUD, about ten times a second.
   function refreshHud() {
-    const goal = session?.runner.viewFrom(vessel.position) ?? null
+    const goal = reefGoal(session?.runner.viewFrom(vessel.position) ?? null)
+    controls.refreshZoom(camera.zoomAvailable)
     // A two-line goal card and the mission button leave room for one toast, not two.
-    toast.limit(goal?.coord || session?.runner.action ? 1 : 2)
+    // The census panel sits above the round buttons, in the toasts' way: one toast there too.
+    toast.limit(goal?.coord || session?.runner.action || censusView() ? 1 : 2)
     const surviveSeconds = session?.def.objectives.reduce((a, o) => (o.type === 'survive' ? o.seconds : a), 0) ?? 0
     hudUi.update({
       boat: {
@@ -1809,7 +1876,7 @@ async function launch() {
       gate: gateDemo ?? gateView(),
       boost: demoBoost ? { count: 2, label: t('power.mata-elang') } : storedPowers.length ? { count: storedPowers.length, label: t(`power.${storedPowers[0]}` as StringKey) } : null,
       goal,
-      goals: session?.runner.markers ?? [],
+      goals: [...(session?.runner.markers ?? []), ...reefMarkers()],
       remaining: session?.runner.remaining ?? null,
       surviveLeft: session && goal?.kind === 'survive' ? surviveSeconds - session.runner.elapsed : null,
       creature:
@@ -2230,7 +2297,8 @@ async function launch() {
         }
         if (diveWorld) {
           deep.place(diveWorld, controls.helm, dt)
-          deep.render(renderer, diveWorld, photoMode)
+          diveCam.update(dt, diveGap())
+          deep.render(renderer, diveWorld, photoMode, diveCam.pose(diveWorld, worldDepth))
           developPhoto()
         }
         requestAnimationFrame(tick)

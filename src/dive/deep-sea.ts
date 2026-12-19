@@ -20,6 +20,7 @@ import {
 } from 'three'
 import { deckY, masts } from '../boat/pinisi-geometry.ts'
 import { whalePosition, type DiveWorld } from './dive.ts'
+import type { DivePose } from './dive-camera.ts'
 import { colorsAt } from '../world/seafloor.ts'
 import { BiotaView } from './biota-view.ts'
 import { Seabed } from './seabed.ts'
@@ -243,7 +244,7 @@ export class DeepSea {
   }
 
   /** `photo`: the biota camera sits at the bow and looks ahead, so the boat does not hide the animals. */
-  render(renderer: WebGLRenderer, d: DiveWorld, photo = false) {
+  render(renderer: WebGLRenderer, d: DiveWorld, photo = false, pose?: DivePose) {
     renderer.getSize(this.size)
     const aspect = this.size.x / Math.max(1, this.size.y)
     if (Math.abs(this.camera.aspect - aspect) > 0.001) {
@@ -256,6 +257,10 @@ export class DeepSea {
     if (photo) {
       this.camera.position.set(d.x + dx * 2.5, Math.min(-0.7, d.y + 1.2), d.z + dz * 2.5)
       this.camera.lookAt(d.x + dx * 20, d.y - 2.2, d.z + dz * 20)
+    } else if (pose) {
+      // 13-0: the camera turns round the boat, zooms and tilts down towards a near floor (src/dive/dive-camera.ts).
+      this.camera.position.set(pose.eye.x, pose.eye.y, pose.eye.z)
+      this.camera.lookAt(pose.look.x, pose.look.y, pose.look.z)
     } else {
       this.camera.position.set(d.x - dx * 11, Math.min(-0.7, d.y + 5.4), d.z - dz * 11)
       this.camera.lookAt(d.x + dx * 9, d.y + 1.8, d.z + dz * 9)

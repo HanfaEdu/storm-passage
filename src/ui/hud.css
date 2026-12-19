@@ -674,6 +674,7 @@ canvas.idle {
 .toast span {
   flex: 1 1 10em;
   min-width: 10em;
+  white-space: pre-line; /* a numbered hint keeps its line breaks (13-0) */
 }
 .toast[data-kind='ok'] {
   border-left-color: var(--ok);
@@ -975,6 +976,12 @@ canvas.idle {
 #hud.settings-open ~ #touch,
 #hud.menu-open ~ #touch {
   visibility: hidden;
+}
+
+/* 13-0: the zoom slider is dimmed where the zoom does nothing (the biota camera). */
+#touch.zoom-off #zoom {
+  opacity: 0.28;
+  pointer-events: none;
 }
 
 /* ── Touch controls ── */

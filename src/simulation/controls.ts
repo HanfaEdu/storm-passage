@@ -6,7 +6,7 @@ import type { StormAudio } from '../atmosphere/audio.ts'
 import type { Lightning } from '../atmosphere/lightning.ts'
 import type { SettingsStore } from '../game/settings.ts'
 import { Help } from '../ui/help.ts'
-import { modalOpen } from '../ui/layout.ts'
+import { modalOpen, onModalOpen } from '../ui/layout.ts'
 import { t } from '../ui/strings.ts'
 import { notify, toast } from '../ui/toast.ts'
 
@@ -52,12 +52,35 @@ export class Controls {
   private drawUntil = 0
   private lastCursor = 0
 
+  // 13-0: whenever a menu, the pause or a question card takes over, every finger is let go, so that nothing stays held.
+  private lockedFlag = false
+  private frozenFlag = false
+  private quizFlag = false
+
   /** True while a menu is up: the boat ignores the helm and cruises. */
-  inputLocked = false
+  get inputLocked() {
+    return this.lockedFlag
+  }
+  set inputLocked(on: boolean) {
+    if (on && !this.lockedFlag) this.clear()
+    this.lockedFlag = on
+  }
   /** True while the pause menu holds the simulation still. */
-  frozen = false
+  get frozen() {
+    return this.frozenFlag
+  }
+  set frozen(on: boolean) {
+    if (on && !this.frozenFlag) this.clear()
+    this.frozenFlag = on
+  }
   /** True while a quiz card is up: the sea stands still, but sound keeps playing so the cues are heard. */
-  quizOpen = false
+  get quizOpen() {
+    return this.quizFlag
+  }
+  set quizOpen(on: boolean) {
+    if (on && !this.quizFlag) this.clear()
+    this.quizFlag = on
+  }
   readonly help: Help
 
   get encounters() {
@@ -72,6 +95,11 @@ export class Controls {
 
   get touchActive() {
     return Boolean(this.touch)
+  }
+
+  /** What the on-screen joystick holds right now (null without a touch screen). For tests. */
+  get touchHelm() {
+    return this.touch ? { ...this.touch.helm } : null
   }
 
   constructor(
@@ -106,11 +134,8 @@ export class Controls {
       camera.reset()
       this.touch?.sync()
     }
-    const clear = () => {
-      this.keys.clear()
-      this.fingers.clear()
-      this.touch?.clear()
-    }
+    const clear = () => this.clear()
+    onModalOpen(clear)
     document.addEventListener('visibilitychange', () => {
       this.hidden = document.hidden
       clear()
@@ -238,6 +263,8 @@ export class Controls {
       sound.unlock()
       canvas.focus({ preventScroll: true })
       if (document.pointerLockElement === canvas) return
+      // A finger whose pointerup never came (it was lifted over a card, say) must not count as a second finger.
+      for (const id of this.fingers.keys()) if (!canvas.hasPointerCapture(id)) this.fingers.delete(id)
       canvas.setPointerCapture(e.pointerId)
       this.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
     })
@@ -251,14 +278,15 @@ export class Controls {
       if (!p) return
       const x = e.clientX,
         y = e.clientY
-      if (this.fingers.size === 2) {
-        for (const [id, b] of this.fingers)
-          if (id !== e.pointerId) {
-            const old = Math.max(1, Math.hypot(b.x - p.x, b.y - p.y))
-            const dist = Math.max(1, Math.hypot(b.x - x, b.y - y))
-            camera.zoom(Math.log(old / dist))
-            this.touch?.sync()
-          }
+      if (this.fingers.size >= 2) {
+        // A pinch is the two newest fingers on the canvas. A finger on the joystick is not in this list at all.
+        const pair = [...this.fingers.keys()].slice(-2)
+        if (pair.includes(e.pointerId)) {
+          const other = this.fingers.get(pair[0] === e.pointerId ? pair[1] : pair[0])!
+          const old = Math.max(1, Math.hypot(other.x - p.x, other.y - p.y))
+          const dist = Math.max(1, Math.hypot(other.x - x, other.y - y))
+          this.zoomBy(camera, Math.log(old / dist))
+        }
       } else {
         this.pan(camera, x - p.x, y - p.y)
       }
@@ -281,12 +309,39 @@ export class Controls {
       'wheel',
       (e) => {
         wake()
-        camera.zoom(e.deltaY * (e.deltaMode === 1 ? 0.037 : 0.00125))
-        this.touch?.sync()
+        this.zoomBy(camera, e.deltaY * (e.deltaMode === 1 ? 0.037 : 0.00125))
         e.preventDefault()
       },
       { passive: false },
     )
+  }
+
+  /** Zoom, or say why not: the biota camera under water has a fixed view. */
+  private zoomBy(camera: CameraRig, delta: number) {
+    if (!camera.zoomAvailable) {
+      if (performance.now() - this.zoomNote > 4000) {
+        this.zoomNote = performance.now()
+        notify(t('zoom.unavailable'))
+      }
+      return
+    }
+    camera.zoom(delta)
+    this.touch?.sync()
+  }
+
+  private zoomNote = -9999
+
+  /** Let go of every key, finger and joystick. Called when a card, a menu or the photo mode takes over the screen. */
+  clear() {
+    this.keys.clear()
+    this.fingers.clear()
+    this.touch?.clear()
+  }
+
+  /** Keep the zoom slider in step with the camera, and dim it when the zoom does nothing (13-0). */
+  refreshZoom(available: boolean) {
+    this.touch?.sync()
+    this.touch?.setZoomAvailable(available)
   }
 
   private pan(camera: CameraRig, dx: number, dy: number) {

@@ -90,7 +90,8 @@ export function spawnsInCell(
   if (chosen) {
     const p = chosen
     const bleached = p.health === 'memutih'
-    const corals = bleached ? 9 : 16
+    // 13-0: dense enough that coral is in the picture wherever the boat is over the plot (it was 16 and 9, about one per 300 m²; a healthy plot now has one per 35 m²).
+    const corals = bleached ? 70 : 140
     for (let i = 0; i < corals; i++) {
       const q = around(p.x, p.z, p.radius * 0.9)
       put('karang', q.x, q.z, 0, 1, 0, p)

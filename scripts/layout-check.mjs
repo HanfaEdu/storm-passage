@@ -50,6 +50,7 @@ const interactive = [
   '#zone-bl #boost-button',
   '#gate-board',
   '#viewfinder #shutter',
+  '#census',
   '#zone-bl #focus-button',
   '#stick',
   '#zoom',
@@ -142,6 +143,8 @@ const trace = process.argv.includes('--trace')
 const quizOnly = process.argv.includes('--quiz-only')
 // `--dive-only` runs just the dive HUD (section J).
 const diveOnly = process.argv.includes('--dive-only')
+// `--reef-only` runs just the reef census states (13-0).
+const reefOnly = process.argv.includes('--reef-only')
 const browser = await chromium.launch()
 const failures = []
 for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
@@ -203,6 +206,47 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
 
   try {
   let page
+  // ── 13-0: the reef census: the marker at the surface, the guide under water, and the census over a plot ──
+  async function reefStates() {
+  page = await tab()
+  await page.evaluate(() => window.stormPassage.flow.launch('sensus-terumbu'))
+  await page.waitForSelector('#objective:not([hidden])')
+  await page.waitForFunction(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('1.')), null, { timeout: 25000 }).catch(() => {})
+  await check(page, '13-0 reef mission at the surface: card "Terumbu A", radar letters and the numbered hint', 'reef-surface')
+  {
+    const info = await page.evaluate(() => window.stormPassage.reefInfo())
+    const A = info.plots[0]
+    const b = await page.evaluate(() => window.stormPassage.gates().boat)
+    const h = Math.atan2(A.x - b.x, -(A.z - b.z))
+    await page.evaluate(([x, z, heading]) => window.stormPassage.warp(x, z, heading), [A.x - Math.sin(h) * 70, A.z + Math.cos(h) * 70, h])
+    await page.waitForTimeout(800)
+    await page.evaluate(() => window.stormPassage.forceDive())
+    await page.waitForFunction(() => window.stormPassage.diveState().phase === 'under', null, { timeout: 90000 })
+    await page.waitForSelector('#depth:not([hidden])')
+    const origin = (await page.evaluate(() => window.stormPassage.reefInfo())).origin
+    await page.evaluate(([x, z]) => { window.stormPassage.diveTo(x, z, 0); window.stormPassage.diveY(-3) }, [A.x - origin.x, A.z - origin.z])
+    await page.waitForSelector('#census:not([hidden])', { timeout: 20000 })
+    await page.waitForTimeout(1200)
+    // The warp above scares the fish (a toast) and can stack a second one for a few seconds: look at the settled state.
+    await page.waitForFunction(() => document.querySelectorAll('.toast').length <= 1, null, { timeout: 15000 })
+    await check(page, '13-0 census over a plot, close enough to the coral', 'reef-census-ready')
+    const B = info.plots[1]
+    await page.evaluate(([x, z]) => { window.stormPassage.diveTo(x, z, 0); window.stormPassage.diveY(-2.4) }, [B.x - origin.x, B.z - origin.z])
+    await page.waitForFunction(() => document.getElementById('census-start').disabled, null, { timeout: 20000 })
+    await page.waitForFunction(() => document.querySelectorAll('.toast').length <= 1, null, { timeout: 15000 })
+    await check(page, '13-0 census over the bleached plot, still too high ("Turun mendekati karang")', 'reef-census-high')
+    await page.evaluate(([x, z]) => { window.stormPassage.diveTo(x, z, 0); window.stormPassage.diveY(-3) }, [A.x - origin.x, A.z - origin.z])
+    await page.waitForFunction(() => !document.getElementById('census-start').disabled, null, { timeout: 20000 })
+    await page.click('#census-start')
+    await page.waitForFunction(() => document.getElementById('census').dataset.mode === 'run', null, { timeout: 20000 })
+    await page.waitForFunction(() => document.querySelectorAll('.toast').length <= 1, null, { timeout: 15000 })
+    await check(page, '13-0 census running', 'reef-census-run')
+  }
+  await page.close()
+  }
+  if (reefOnly) {
+    await reefStates()
+  } else {
   if (!quizOnly && !diveOnly) {
   // ── A. Main menu, then free roam with the worst-case HUD ──
   page = await tab()
@@ -566,6 +610,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.waitForSelector('#quiz:not([hidden]) .quiz-card')
   await check(page, 'race: the first question, before the clock', 'race-question')
   await page.close()
+  await reefStates()
   // ── J. Dive mode: button under the radar, depth gauge and the surface button ──
   page = await tab()
   await page.click('#menu-free')
@@ -681,6 +726,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.click('#menu-missions')
   await check(page, 'real mission list of nine (English)', 'campaign')
   await page.close()
+  }
   } catch (error) {
     fail(`script stopped early: ${String(error.message).split('\n').slice(0, 4).join(' ')}`)
     console.error(`${size.name}: script stopped early after ${seen} states:`, String(error.message).split('\n').slice(0, 6).join(' | '))
