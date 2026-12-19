@@ -2418,3 +2418,432 @@ canvas.idle {
 #menu .collection .nb-badges {
   margin-bottom: 12px;
 }
+
+/* 13A: the distance to the sea floor under the depth reading; amber and bold inside 3 m. */
+#dive-floor {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #cfe4f2;
+  text-align: center;
+  white-space: nowrap;
+}
+#dive-floor[hidden] {
+  display: none;
+}
+#dive-floor[data-near='true'] {
+  color: #ffd27a;
+  font-weight: 700;
+}
+
+/* ── 13A: the throttle lever and the rudder ────────────────────────────────
+   body[data-ctl='lever'] is set only on a touch screen. The left thumb steers (a slider that springs back to centre,
+   a two-way stick under water), the right thumb sets the throttle lever, which stays at its notch. One big button
+   changes with the situation; every other button is in the labelled drawer behind ⋯.
+   body[data-hand='left'] swaps the sides; body[data-dive='1'] turns the rudder into the dive stick. */
+body[data-ctl='lever'] {
+  --s: var(--touch-scale, 1);
+  --edge-b: max(18px, calc(4.5dvh + env(safe-area-inset-bottom)));
+  --edge-x: max(clamp(14px, 4vw, 40px), calc(env(safe-area-inset-left) + 10px));
+  --edge-xr: max(clamp(14px, 4vw, 40px), calc(env(safe-area-inset-right) + 10px));
+  --steer-w: min(clamp(150px, 45vw, 290px), max(110px, calc(100vw - var(--edge-x) - var(--edge-xr) - var(--lever-w) - 60px * var(--s))));
+  --steer-h: calc(64px * var(--s));
+  --key: calc(40px * var(--s));
+  --lever-w: calc(104px * var(--s));
+  --lever-h: clamp(120px, calc(30vmin * var(--s)), 190px);
+  --action-h: calc(64px * var(--s));
+  --stack: calc(var(--edge-b) + var(--steer-h) + 10px);
+}
+body[data-ctl='lever'][data-dive='1'] {
+  --steer-h: calc(clamp(96px, 16vh, 140px) * var(--s));
+}
+body[data-ctl='lever'] #stick,
+body[data-ctl='lever'] #zoom {
+  display: none;
+}
+/* The zoom slider is gone from the right edge: the rail of radar and dive button goes back to the edge. */
+body[data-ctl='lever'] #hud.touch {
+  --rail-right: calc(var(--safe-r) + var(--gap));
+}
+body[data-ctl='lever']:not([data-dive='1']) .steer-tag {
+  opacity: 0;
+}
+#steer,
+#lever,
+#action-button,
+#drawer-button,
+#drawer {
+  display: none;
+}
+body[data-ctl='lever'] #steer,
+body[data-ctl='lever'] #lever {
+  display: block;
+}
+body[data-ctl='lever'] #action-button,
+body[data-ctl='lever'] #drawer-button {
+  display: grid;
+}
+body[data-ctl='lever'] #drawer:not([hidden]) {
+  display: grid;
+}
+body[data-ctl='lever'] #steer,
+body[data-ctl='lever'] #lever,
+body[data-ctl='lever'] #action-button,
+body[data-ctl='lever'] #drawer-button {
+  position: fixed;
+  opacity: var(--touch-opacity, 0.85);
+  touch-action: none;
+  transition: opacity 0.14s ease-out;
+}
+body[data-ctl='lever'] #steer.live,
+body[data-ctl='lever'] #lever:has(.live) {
+  opacity: 1;
+}
+body[data-ctl='lever'] #steer {
+  left: var(--edge-x);
+  bottom: var(--edge-b);
+  width: var(--steer-w);
+  height: var(--steer-h);
+  border-radius: calc(var(--steer-h) / 2);
+  background: #04162738;
+  box-shadow:
+    inset 0 0 0 1px #ffffff99,
+    0 0 5px #06142340;
+  transition:
+    height 0.2s ease-out,
+    border-radius 0.2s ease-out,
+    opacity 0.14s ease-out;
+  cursor: grab;
+}
+body[data-ctl='lever'][data-dive='1'] #steer {
+  border-radius: calc(28px * var(--s));
+}
+#steer-knob {
+  position: absolute;
+  --kn: calc(var(--steer-h) - 14px);
+  width: min(var(--kn), calc(58px * var(--s)));
+  height: min(var(--kn), calc(58px * var(--s)));
+  left: calc(50% - var(--kn) / 2 + var(--sx, 0) * (50% - var(--kn) / 2 - 6px));
+  top: calc(50% - var(--kn) / 2 - var(--sy, 0) * (50% - var(--kn) / 2 - 6px));
+  border-radius: 50%;
+  background: #f5fbffbf;
+  box-shadow: 0 1px 6px #06142366;
+  pointer-events: none;
+}
+#steer.live #steer-knob {
+  background: #f5fbffed;
+}
+.steer-tag {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffffd9;
+  text-shadow: 0 1px 2px #020b15;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  white-space: nowrap;
+}
+.steer-tag.up {
+  top: 5px;
+}
+.steer-tag.down {
+  bottom: 5px;
+}
+body[data-ctl='lever'] #lever {
+  right: var(--edge-xr);
+  bottom: var(--edge-b);
+  width: var(--lever-w);
+  height: calc(var(--lever-h) + 40px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  color: white;
+  filter: drop-shadow(0 1px 1.5px #020b15e6);
+}
+#lever-head {
+  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+  height: 16px;
+}
+#lever-body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  touch-action: none;
+  cursor: ns-resize;
+}
+#lever-notches {
+  position: relative;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+#lever-notches li {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--key) / 2 + var(--nf, 0) * (100% - var(--key)));
+  transform: translateY(50%);
+  font-size: 11px;
+  line-height: 1;
+  color: #ffffffb3;
+  white-space: nowrap;
+}
+#lever-notches li.on {
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+}
+#lever-track {
+  position: relative;
+  width: calc(44px * var(--s));
+  border-radius: calc(22px * var(--s));
+  background: #04162738;
+  box-shadow: inset 0 0 0 1px #ffffff99;
+}
+#lever-knob {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  height: var(--key);
+  bottom: calc(var(--lf, 0) * (100% - var(--key)));
+  border-radius: calc(var(--key) / 2);
+  background: #f5fbffd9;
+  box-shadow: 0 1px 6px #06142366;
+  transition: bottom 0.1s ease-out;
+  pointer-events: none;
+}
+#lever.live #lever-knob,
+#lever-body.live #lever-knob {
+  background: #fff;
+  transition: none;
+}
+#lever-speed {
+  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+  height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+body[data-ctl='lever'] #action-button {
+  left: var(--edge-x);
+  bottom: calc(var(--stack));
+  grid-auto-flow: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: calc(64px * var(--s));
+  max-width: var(--steer-w);
+  height: var(--action-h);
+  padding: 0 16px;
+  border-radius: calc(var(--action-h) / 2);
+  border: 1px solid #ffffff59;
+  background: #0b2a42c7;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+body[data-ctl='lever'] #action-button:disabled {
+  opacity: 0.4;
+}
+body[data-ctl='lever'] #action-button[data-action='answer'],
+body[data-ctl='lever'] #action-button[data-action='surface'] {
+  background: #b0561ad9;
+}
+body[data-ctl='lever'] #action-button:active {
+  background: #134a73;
+}
+#action-label {
+  white-space: nowrap;
+}
+body[data-ctl='lever'] #drawer-button {
+  left: calc(var(--edge-x) + var(--steer-w) + 10px);
+  bottom: var(--edge-b);
+  place-items: center;
+  width: calc(48px * var(--s));
+  height: calc(48px * var(--s));
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #ffffff59;
+  background: #0b2a42b3;
+  color: #fff;
+  cursor: pointer;
+}
+body[data-ctl='lever'] #drawer-button[aria-expanded='true'] {
+  background: #134a73;
+}
+/* The drawer: every other button, each with its name. */
+body[data-ctl='lever'] #drawer {
+  position: fixed;
+  left: var(--edge-x);
+  bottom: calc(var(--stack) + var(--action-h) + 10px);
+  width: min(calc(100vw - var(--edge-x) - var(--edge-xr)), 340px);
+  max-height: calc(100dvh - var(--stack) - var(--action-h) - 90px);
+  overflow-y: auto;
+  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+  gap: 6px;
+  padding: 8px;
+  border-radius: 16px;
+  background: #030c14ed;
+  border: 1px solid #ffffff2e;
+  box-sizing: border-box;
+  z-index: 3;
+}
+#drawer .hud-button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: auto;
+  height: auto;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border-color: #ffffff22;
+  background: #0b2238;
+  font-size: 13px;
+  text-align: left;
+}
+#drawer .hud-button::after {
+  content: attr(aria-label);
+}
+#drawer .hud-button[hidden] {
+  display: none;
+}
+#drawer .hud-button[disabled] {
+  opacity: 0.4;
+}
+/* The gauges: the speed is on the lever now, and the throttle bar would say the same thing twice. */
+body[data-ctl='lever'] #throttle {
+  display: none;
+}
+body[data-ctl='lever'] #gauges {
+  width: 104px;
+}
+@media (max-width: 600px) {
+  /* Narrow screen: the gauges sit above the big button, on the rudder's side. */
+  body[data-ctl='lever'] #gauges {
+    left: var(--edge-x);
+    transform: none;
+    bottom: calc(var(--stack) + var(--action-h) + 10px);
+  }
+  body[data-ctl='lever'] #hud.touch #zone-bl {
+    left: var(--edge-x);
+    bottom: calc(var(--stack) + var(--action-h) + 10px + 120px);
+  }
+  body[data-ctl='lever'] #drawer {
+    bottom: calc(var(--stack) + var(--action-h) + 10px);
+  }
+}
+@media (min-width: 601px) {
+  body[data-ctl='lever'] {
+    --steer-w: clamp(150px, 32vw, 280px);
+  }
+  body[data-ctl='lever'] #gauges {
+    bottom: var(--edge-b);
+  }
+  body[data-ctl='lever'] #hud.touch #zone-bl {
+    left: calc(var(--edge-x) + var(--steer-w) + 10px + 56px);
+    bottom: calc(var(--edge-b) + 130px);
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #lever-knob,
+  body[data-ctl='lever'] #steer,
+  .steer-tag {
+    transition: none;
+  }
+}
+/* Left-handed: the rudder and the lever change sides. */
+body[data-ctl='lever'][data-hand='left'] #steer,
+body[data-ctl='lever'][data-hand='left'] #action-button {
+  left: auto;
+  right: var(--edge-xr);
+}
+body[data-ctl='lever'][data-hand='left'] #lever {
+  right: auto;
+  left: var(--edge-x);
+}
+body[data-ctl='lever'][data-hand='left'] #drawer-button {
+  left: auto;
+  right: calc(var(--edge-xr) + var(--steer-w) + 10px);
+}
+body[data-ctl='lever'][data-hand='left'] #drawer {
+  left: auto;
+  right: var(--edge-xr);
+}
+/* 13A, short landscape: the lever takes the right edge, so the radar moves left of it and the drawer uses three columns. */
+@media (orientation: landscape) and (max-height: 520px) {
+  body[data-ctl='lever']:not([data-hand='left']) #radar {
+    top: auto;
+    bottom: var(--edge-b);
+    right: calc(var(--edge-xr) + var(--lever-w) + 12px);
+  }
+  body[data-ctl='lever'][data-hand='left'] #radar {
+    top: auto;
+    bottom: var(--edge-b);
+    right: auto;
+    left: calc(var(--edge-x) + var(--lever-w) + 12px);
+  }
+  body[data-ctl='lever'] #drawer {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: min(calc(100vw - var(--edge-x) - var(--edge-xr)), 460px);
+    bottom: calc(var(--stack) + var(--action-h) + 10px);
+    max-height: calc(100dvh - var(--stack) - var(--action-h) - 70px);
+  }
+  #drawer .hud-button {
+    min-height: 42px;
+    padding: 0 8px;
+    gap: 6px;
+    font-size: 12px;
+  }
+}
+#help .lever-help {
+  margin: 10px 0 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  opacity: 0.9;
+}
+#help button.quiet {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid #ffffff33;
+  background: #0b2238;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+/* 13A, left-handed portrait: the gauges and the census anchor follow the big button to the right. */
+@media (max-width: 600px) {
+  body[data-ctl='lever'][data-hand='left'] #gauges,
+  body[data-ctl='lever'][data-hand='left'] #hud.touch #zone-bl {
+    left: auto;
+    right: var(--edge-xr);
+  }
+  /* The toasts stop above the tallest stack: rudder or stick, big button and gauges. */
+  body[data-ctl='lever'] #toasts {
+    max-height: calc(100dvh - var(--col-top) - var(--col-max) - 8px - var(--stack) - var(--action-h) - 124px);
+  }
+}
+/* 13A, a short phone (360×640): the census panel needs the room the toasts use, and the depth panel makes way for the viewfinder. */
+@media (max-width: 600px) {
+  body[data-ctl='lever']:has(#census:not([hidden])) #toasts {
+    display: none;
+  }
+  body[data-ctl='lever'] #census {
+    max-width: calc(100vw - var(--edge-x) - var(--radar) - var(--gap) - 14px);
+  }
+  body[data-ctl='lever']:has(#viewfinder:not([hidden])) #gauges {
+    visibility: hidden;
+  }
+}

@@ -162,6 +162,11 @@ export class CameraRig {
     else this.chase.zoom(delta)
   }
 
+  /** 13A: under water, tilt the camera 45 degrees down to the floor. */
+  lookDown() {
+    if (this.dive && !this.dive.locked) this.dive.lookDown()
+  }
+
   reset() {
     this.focusBearing = null
     if (this.dive) {

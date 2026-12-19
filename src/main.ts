@@ -8,6 +8,7 @@ import { Weather, wantedCalm } from './atmosphere/weather.ts'
 import { Spray } from './atmosphere/spray.ts'
 import { makeBoat } from './boat/boat.ts'
 import { masts, pinisiHull, pinisiMast } from './boat/pinisi-geometry.ts'
+import { actionFor, type ActionId, type ActionState } from './simulation/action.ts'
 import { autopilot, depthMeters, DiveController, diveSpeed, floorClearance, startDive, stepDive, whaleDistance, whalePosition, type DiveWorld } from './dive/dive.ts'
 import { DiveCamera } from './dive/dive-camera.ts'
 import { censusOffer, floorGap, nextReef, reefLetter } from './world/reef-guide.ts'
@@ -277,6 +278,51 @@ async function launch() {
       locked: !isOpen(m.id, progress) || !isPlayable(m),
       soon: !isPlayable(m),
     }))
+  /** 13A: what the big button means now, and doing it. */
+  /** The mission hints name keys; on a touch screen they name the lever and the rudder instead. */
+  function touchHint(key: string) {
+    if (!controls.touchActive) return key
+    const lever = controls.style === 'lever'
+    if (key === 'hint.throttle') return lever ? 'hint.throttle.lever' : 'hint.throttle.stick'
+    if (key === 'hint.turn') return lever ? 'hint.turn.lever' : 'hint.turn.stick'
+    return key
+  }
+
+  function actionState(): ActionState {
+    const d = diveWorld
+    const near = dive.submerged && d && deep ? deep.life.nearby(d.x, d.y, d.z, photoRange.max).some((n) => !n.scared) : false
+    return {
+      gateReady: Boolean(gateView()?.ready),
+      diveWanted: Boolean(flow.playing && session?.def.needs === 'dive' && dive.phase === 'surface'),
+      submerged: dive.submerged,
+      rising: dive.phase === 'rising',
+      biotaInRange: near,
+      photoMode,
+      sonar: sonarAllowed() && Boolean(session?.def.sonar),
+      boosts: storedPowers.length,
+    }
+  }
+  function runAction() {
+    if (!flow.playing || controls.quizOpen) return
+    const id: ActionId = actionFor(actionState())
+    if (id === 'answer') gateReady()
+    else if (id === 'dive' || id === 'surface') toggleDive()
+    else if (id === 'photo') togglePhoto()
+    else if (id === 'sonar') doSonar()
+    else if (id === 'boost') useBoost()
+    else sound.horn()
+  }
+  let shownAction = ''
+  function showAction() {
+    const state = actionState()
+    const id = actionFor(state)
+    const name = t(`action.${id}` as StringKey)
+    const label = id === 'boost' && state.boosts > 1 ? `${name} ×${state.boosts}` : name
+    const key = id + label
+    if (key === shownAction) return
+    shownAction = key
+    controls.setAction({ id, name, label })
+  }
   function cycleCamera() {
     const mode = camera.cycle()
     store.set({ camera: mode })
@@ -300,6 +346,12 @@ async function launch() {
     photo: () => togglePhoto(),
     shutter: () => shoot(),
     boost: () => useBoost(),
+    action: () => runAction(),
+    drawer: () => controls.toggleDrawer(),
+    notch: () => {
+      sound.cue('ui')
+      if (store.value.vibrate && 'vibrate' in navigator) navigator.vibrate(12)
+    },
   })
   // Quiz cards freeze the sea (not the sound) while they are open.
   const quiz = new QuizCard({
@@ -728,6 +780,7 @@ async function launch() {
     lifeCenter = null
   }
   function enterDeep() {
+    controls.resetLevers('dive')
     if (!deep) {
       deep = new DeepSea({ hull: pinisiHull(), masts: masts.map(pinisiMast) })
       deep.setPlankton(quality.plankton)
@@ -754,7 +807,7 @@ async function launch() {
     vessel.throttle = 0
     vessel.yawRate = 0
     sound.submerge(true)
-    toast.push({ id: 'dive', kind: 'info', text: t('dive.down'), duration: 5200 })
+    toast.push({ id: 'dive', kind: 'info', text: t(controls.touchActive && controls.style === 'lever' ? 'dive.down.lever' : 'dive.down'), duration: 5200 })
   }
   function leaveDeep() {
     camera.dive = null
@@ -771,7 +824,7 @@ async function launch() {
   /** One step of the underwater scene: motion, position for the HUD and mission, and discoveries. */
   function stepUnder(dt: number) {
     const d = diveWorld!
-    const helm = diveAuto ? autopilot(d) : controls.sample()
+    const helm = diveAuto ? autopilot(d) : controls.sampleDive()
     const wx = () => diveOrigin.x + d.x
     const wz = () => diveOrigin.z + d.z
     if (stepDive(d, helm, dt, dive.phase === 'rising', (lx, lz) => depthAt(floor, diveOrigin.x + lx, diveOrigin.z + lz), photoMode || census !== null)) dive.surfaced()
@@ -787,8 +840,8 @@ async function launch() {
       if (!lifeCenter || Math.hypot(d.x - lifeCenter.x, d.z - lifeCenter.z) > 100) refreshLife()
       deep.updateSeabed(d.x, d.z, worldDepth, reefs.map(shiftPatch))
       deep.life.update(dt, time, { x: d.x, y: d.y, z: d.z }, worldDepth)
-      const calm = photoMode || census !== null
-      const speed = calm ? diveSpeed.calm : diveSpeed.cruise
+      // The pace the boat actually made this step (13A: it can hover, so a still boat frightens nothing).
+      const speed = d.speed ?? diveSpeed.cruise
       const fx = Math.sin(d.heading)
       const fz = -Math.cos(d.heading)
       for (const n of deep.life.nearby(d.x, d.y, d.z, 6)) {
@@ -940,6 +993,7 @@ async function launch() {
     return { track, recorder: new Recorder() }
   }
   function beginSession() {
+    controls.resetLevers()
     endSession()
     stormOver = false
     const def = flow.mode === 'mission' && flow.missionId ? missionById(flow.missionId) : undefined
@@ -1029,7 +1083,7 @@ async function launch() {
     missionWorld.setBottles(session.bottles)
     missionWorld.setGhost(!!session.ghost)
     if (hazardList.length || session.kits.length) missionWorld.setHazards(hazardList, session.kits, quality.level !== 'potato')
-    if (def.needs === 'dive') toast.push({ id: 'dive-hint', kind: 'info', text: t('dive.hint'), duration: 6000 })
+    if (def.needs === 'dive') toast.push({ id: 'dive-hint', kind: 'info', text: t(controls.touchActive && controls.style === 'lever' ? 'dive.hint.lever' : 'dive.hint'), duration: 6000 })
     sinceHud = 1
     hudUi.setRadarRange(baseRadarRange + gear.radarBonus)
   }
@@ -1454,7 +1508,7 @@ async function launch() {
       )
       waveCalm = false
     } else if (event.type === 'hint') {
-      toast.push({ id: 'hint', kind: 'info', text: t(event.key as StringKey), duration: event.key === 'hint.census' ? 14000 : 5000 })
+      toast.push({ id: 'hint', kind: 'info', text: t(touchHint(event.key) as StringKey), duration: event.key === 'hint.census' ? 14000 : 5000 })
     } else if (event.type === 'wave-missed') {
       toast.push({ id: 'wave', kind: 'warn', text: t('obj.wave-missed'), duration: 4500 })
     } else finish(event)
@@ -1707,6 +1761,7 @@ async function launch() {
         input: () => ({
           helm: { ...controls.helm },
           touch: controls.touchHelm,
+          lever: controls.leverView(),
           quizOpen: controls.quizOpen,
           heading: diveWorld ? diveWorld.heading : vessel.heading,
           zoom: camera.zoomRatio,
@@ -1860,9 +1915,11 @@ async function launch() {
   function refreshHud() {
     const goal = reefGoal(session?.runner.viewFrom(vessel.position) ?? null)
     controls.refreshZoom(camera.zoomAvailable)
+    showAction()
     // A two-line goal card and the mission button leave room for one toast, not two.
     // The census panel sits above the round buttons, in the toasts' way: one toast there too.
-    toast.limit(goal?.coord || session?.runner.action || censusView() ? 1 : 2)
+    // On a short phone the rudder, the big button and the gauges take the left side: one toast at a time.
+    toast.limit(goal?.coord || session?.runner.action || censusView() || (controls.touchActive && innerHeight < 700) ? 1 : 2)
     const surviveSeconds = session?.def.objectives.reduce((a, o) => (o.type === 'survive' ? o.seconds : a), 0) ?? 0
     hudUi.update({
       boat: {
@@ -1915,6 +1972,7 @@ async function launch() {
         action: dive.action,
         depth: dive.submerged && diveWorld ? depthMeters(diveWorld.y) : null,
         extra: dive.submerged && diveWorld ? diveSensors : null,
+        floor: dive.submerged && diveWorld && Number.isFinite(diveGap()) ? Math.max(0, Math.round(diveGap())) : null,
         sonar: sonarAllowed(),
         photo: dive.submerged ? { on: photoMode, hint: t('photo.hint') } : null,
         census: censusView(),
@@ -2275,6 +2333,8 @@ async function launch() {
     const delta = first ? 1 / 60 : Math.max(0, Math.min(0.067, (ms - last) * 0.001))
     const real = (ms - last) * 0.001
     last = ms
+    controls.poll()
+    controls.setDriveMode(dive.submerged ? 'dive' : session?.sail?.power.mode === 'sail' ? 'sail' : 'engine')
     if (first || controls.needsDraw) {
       fpsMeter.frame(ms)
       if (!first) watchFrames(real)

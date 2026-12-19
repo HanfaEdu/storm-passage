@@ -54,6 +54,11 @@ const interactive = [
   '#zone-bl #focus-button',
   '#stick',
   '#zoom',
+  '#steer',
+  '#lever',
+  '#action-button',
+  '#drawer-button',
+  '#drawer',
   '#fps',
   '#settings-sheet .sheet',
   '#menu .column',
@@ -93,11 +98,19 @@ async function measure(page) {
         const style = getComputedStyle(el)
         if (el.closest('[hidden]') || style.display === 'none' || style.visibility === 'hidden') continue
         if (el.closest('#toasts') && getComputedStyle(document.getElementById('toasts')).opacity === '0') continue
-        const r = el.getBoundingClientRect()
+        let r = el.getBoundingClientRect()
+        // A toast that does not fit is clipped by its column; only the part that shows counts.
+        if (el.closest('#toasts')) {
+          const c = document.getElementById('toasts').getBoundingClientRect()
+          const left = Math.max(r.left, c.left), top = Math.max(r.top, c.top)
+          const right = Math.min(r.right, c.right), bottom = Math.min(r.bottom, c.bottom)
+          if (right <= left || bottom <= top) continue
+          r = { left, top, width: right - left, height: bottom - top }
+        }
         if (r.width === 0 || r.height === 0) continue
         out.push({
           id: selector + (i ? '#' + i : ''),
-          modal: Boolean(el.closest('#help, #coach, #menu, #quiz')),
+          modal: Boolean(el.closest('#help, #coach, #menu, #quiz, #drawer')), // the drawer is a pop-up: it covers what is behind it until a choice or 4 s
           // The goal marker floats over the sea; a toast may pass over it.
           overlay: selector.startsWith('#marker') || selector === '#viewfinder #shutter', // the viewfinder frame is see-through; a toast may pass over it
           floating: selector === '#wave-warning',
@@ -145,6 +158,8 @@ const quizOnly = process.argv.includes('--quiz-only')
 const diveOnly = process.argv.includes('--dive-only')
 // `--reef-only` runs just the reef census states (13-0).
 const reefOnly = process.argv.includes('--reef-only')
+// `--lever-only` runs just the 13A touch layout states (lever + rudder, drawer, dive stick, left-handed, classic).
+const leverOnly = process.argv.includes('--lever-only')
 const browser = await chromium.launch()
 const failures = []
 for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
@@ -244,7 +259,65 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   }
   await page.close()
   }
-  if (reefOnly) {
+  // ── 13A: the lever + rudder touch layout (touch sizes only) ──
+  async function leverStates() {
+    if (!size.touch) return
+    const reload = async (page, patch) => {
+      await page.evaluate((p) => localStorage.setItem('storm-passage.settings', JSON.stringify(p)), patch)
+      await page.reload()
+      await page.waitForSelector('#zone-tl:not([hidden])', { timeout: 90000 })
+      await page.waitForSelector('#loading', { state: 'detached', timeout: 5000 })
+    }
+    const start = async (page, id = 'lepas-tambat') => {
+      await page.evaluate((m) => window.stormPassage.flow.launch(m), id)
+      await page.waitForSelector('#objective:not([hidden])')
+      await page.waitForTimeout(800)
+    }
+    page = await tab()
+    await start(page)
+    await check(page, '13A lever and rudder at the surface', 'lever-surface')
+    await page.click('#drawer-button')
+    await page.waitForSelector('#drawer:not([hidden])')
+    await check(page, '13A drawer open (labelled buttons)', 'lever-drawer')
+    await page.click('#drawer-button')
+    await page.close()
+    // Under water: free roam, where the dive button is always allowed.
+    page = await tab()
+    await page.click('#menu-free')
+    await page.waitForSelector('#drawer-button:not([hidden])')
+    await page.evaluate(() => window.stormPassage.forceDive())
+    await page.waitForFunction(() => window.stormPassage.diveState().phase === 'under', null, { timeout: 90000 })
+    await page.waitForSelector('#depth:not([hidden])')
+    await page.waitForTimeout(600)
+    await check(page, '13A under water: dive stick and speed lever', 'lever-dive')
+    await page.evaluate(() => window.stormPassage.toast.push({ text: 'Dasar dekat: 2 m! Naik sedikit.' }))
+    await check(page, '13A under water with a toast', 'lever-dive-toast')
+    await page.close()
+
+    page = await tab()
+    await reload(page, { leftHanded: true })
+    await start(page)
+    await check(page, '13A left-handed: lever left, rudder right', 'lever-left')
+    await page.click('#drawer-button')
+    await page.waitForSelector('#drawer:not([hidden])')
+    await check(page, '13A left-handed with the drawer open', 'lever-left-drawer')
+    await page.close()
+
+    page = await tab()
+    await reload(page, { touchSize: 'large', controlOpacity: 100 })
+    await start(page)
+    await check(page, '13A large controls', 'lever-large')
+    await page.close()
+
+    page = await tab()
+    await reload(page, { controlStyle: 'classic' })
+    await start(page)
+    await check(page, '13A classic joystick style', 'lever-classic')
+    await page.close()
+  }
+  if (leverOnly) {
+    await leverStates()
+  } else if (reefOnly) {
     await reefStates()
   } else {
   if (!quizOnly && !diveOnly) {
@@ -611,6 +684,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await check(page, 'race: the first question, before the clock', 'race-question')
   await page.close()
   await reefStates()
+  await leverStates()
   // ── J. Dive mode: button under the radar, depth gauge and the surface button ──
   page = await tab()
   await page.click('#menu-free')
@@ -637,7 +711,8 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.waitForSelector('#gate-board:not([hidden])')
   await check(page, 'gate board: longest question with the Ready button', 'gate-board')
   await page.evaluate((v) => window.stormPassage.demoGate(v, true), board({ ready: null, note: 'Gerbang B salah.', noteKind: 'wrong', rows: [{ label: 'A', text: 'Menghadap ke barat daya', state: 'open' }, { label: 'B', text: 'Menghadap ke timur laut, tepat melawan arah angin', state: 'sunk' }, { label: 'C', text: 'Menghadap ke tenggara', state: 'open' }] }))
-  await page.waitForSelector('#boost-button:not([hidden])')
+  // In the lever style the button sits in the closed drawer (display: none), so wait for it to be unhidden, not visible.
+  await page.waitForFunction(() => !document.getElementById('boost-button').hidden)
   await check(page, 'gate board after a wrong gate, with a stored power', 'gate-wrong')
   await page.click('#gate-board')
   await check(page, 'gate board enlarged by a tap', 'gate-big')

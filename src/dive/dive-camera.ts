@@ -59,6 +59,12 @@ export class DiveCamera {
     this.range = clamp(diveRange.max * Math.exp(-clamp(value, 0, 1) * zoomSpan), diveRange.min, diveRange.max)
   }
 
+  /** 13A: the "look down" button: the camera rises to a 45 degree view of the boat and the floor below it. */
+  lookDown() {
+    this.yaw = 0
+    this.pitch = Math.PI / 4 - baseElevation
+  }
+
   reset() {
     this.yaw = 0
     this.pitch = 0

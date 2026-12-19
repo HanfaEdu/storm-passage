@@ -1,7 +1,7 @@
 import type { Setting } from '../game/quality.ts'
 import { boatDesigns } from '../boat/design.ts'
 import { difficulties } from '../game/difficulty.ts'
-import type { Lang, Settings, SettingsStore } from '../game/settings.ts'
+import { controlStyles, touchSizes, type Lang, type Settings, type SettingsStore } from '../game/settings.ts'
 import { cameraModes } from '../simulation/cameras.ts'
 import { el, setModal, trapFocus } from './layout.ts'
 import { setLang, t, type StringKey } from './strings.ts'
@@ -18,7 +18,7 @@ export function dropUrlParam(name: string) {
   }
 }
 
-type Bool = 'showFps' | 'uiSounds' | 'invertY' | 'shake' | 'lightning' | 'encounters' | 'vibrate' | 'radar' | 'horizon'
+type Bool = 'showFps' | 'uiSounds' | 'invertY' | 'shake' | 'lightning' | 'encounters' | 'vibrate' | 'radar' | 'horizon' | 'leftHanded' | 'holdSpeed' | 'steerHold'
 
 const qualityChoices: Setting[] = ['potato', 'low', 'medium', 'high', 'auto']
 const langChoices: { value: Lang; label: string }[] = [
@@ -124,6 +124,14 @@ export class SettingsPanel {
         this.switchRow('invert', 'invertY'),
         this.switchRow('shake', 'shake'),
       ]),
+      this.group('settings.controls', [
+        this.choice('control-style', 'control.style', controlStyles.map((value) => ({ value, label: t(`control.style.${value}` as StringKey) })), () => this.store.value.controlStyle, (value) => this.store.set({ controlStyle: value })),
+        this.switchRow('control.left', 'leftHanded', 'left-handed', undefined, 'control.left.detail'),
+        this.choice('touch-size', 'control.size', touchSizes.map((value) => ({ value, label: t(`control.size.${value}` as StringKey) })), () => this.store.value.touchSize, (value) => this.store.set({ touchSize: value })),
+        this.slider('control.opacity', 'controlOpacity', 40, 100, 5, (v) => v + '%'),
+        this.switchRow('control.hold', 'holdSpeed'),
+        this.switchRow('control.steerhold', 'steerHold'),
+      ]),
       this.group('settings.difficulty', [this.difficultyChoice()]),
       this.group('settings.gameplay', [
         this.switchRow('lightning', 'lightning', 'lightning-switch', 'L'),
@@ -172,7 +180,7 @@ export class SettingsPanel {
     return row
   }
 
-  private slider(label: StringKey, key: 'volume' | 'sensitivity', min: number, max: number, step: number, show: (v: number) => string) {
+  private slider(label: StringKey, key: 'volume' | 'sensitivity' | 'controlOpacity', min: number, max: number, step: number, show: (v: number) => string) {
     const row = el('label', 'row slider')
     const name = el('span', 'name', t(label))
     const out = el('output')
@@ -265,6 +273,13 @@ export class SettingsPanel {
     actions.append(reload, later)
     this.applyRow.append(el('span', undefined, t('quality.apply')), actions)
     wrap.append(name, detail, group, this.applyRow)
+    return wrap
+  }
+
+  /** A labelled row of choices (13A: control style and button size). */
+  private choice<T extends string>(id: string, label: StringKey, choices: { value: T; label: string }[], current: () => T, choose: (v: T) => void) {
+    const wrap = el('div', 'row block')
+    wrap.append(this.segmented(id, label, choices, current, choose))
     return wrap
   }
 
