@@ -215,3 +215,16 @@ test('13A: settings saved before 13A keep every old choice and gain the new defa
   assert.equal(b.controlOpacity, 60)
   assert.equal(b.volume, 35)
 })
+
+test('13B: the ship name is trimmed, short, free of control characters and defaults to empty', () => {
+  assert.equal(sanitize({}).shipName, '')
+  assert.equal(sanitize({ shipName: '  Bintang Timur  ' }).shipName, 'Bintang Timur')
+  assert.equal(sanitize({ shipName: 'x'.repeat(60) }).shipName.length, 24)
+  assert.equal(sanitize({ shipName: 'a\u0000b\nc' }).shipName, 'abc')
+  assert.equal(sanitize({ shipName: 12 }).shipName, '')
+  // settings saved before 13B load with an empty ship name and keep everything else
+  const old = sanitize({ quality: 'high', volume: 40, controlStyle: 'classic' })
+  assert.equal(old.shipName, '')
+  assert.equal(old.quality, 'high')
+  assert.equal(old.volume, 40)
+})

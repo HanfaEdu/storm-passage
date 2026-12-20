@@ -114,7 +114,7 @@ export class SettingsPanel {
     const body = el('div', 'body')
     body.append(
       this.group('settings.graphics', [this.quality(), this.switchRow('fps', 'showFps', 'fps-switch')]),
-      this.group('settings.boat', [this.boatChoice()]),
+      this.group('settings.boat', [this.boatChoice(), this.shipNameRow()]),
       this.group('settings.weather', [this.weatherChoice()]),
       this.group('settings.sound', [this.slider('volume', 'volume', 0, 100, 1, (v) => v + '%'), this.switchRow('ui.sounds', 'uiSounds')]),
       this.group('settings.camera', [
@@ -177,6 +177,28 @@ export class SettingsPanel {
     })
     this.sync.push(() => (input.checked = Boolean(this.store.value[key])))
     row.append(text, input)
+    return row
+  }
+
+  /** 13B: the name printed on the Voyage Card. */
+  private shipNameRow() {
+    const row = el('label', 'row ship-name')
+    const name = el('span', 'name', t('ship.name'))
+    const input = el('input')
+    input.type = 'text'
+    input.id = 'ship-name'
+    input.maxLength = 24
+    input.autocomplete = 'off'
+    input.spellcheck = false
+    input.placeholder = t('ship.name.default')
+    input.setAttribute('aria-label', t('ship.name'))
+    // Typing must not move the boat or open menus: the game's keys stop at the field.
+    input.addEventListener('keydown', (event) => event.stopPropagation())
+    input.addEventListener('change', () => this.store.set({ shipName: input.value }))
+    this.sync.push(() => {
+      if (document.activeElement !== input) input.value = this.store.value.shipName
+    })
+    row.append(name, input)
     return row
   }
 

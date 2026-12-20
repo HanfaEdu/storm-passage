@@ -16,11 +16,11 @@ import { depthAt, echoTime, lightZone, makeFloor, pressureAtm, profileStats, riv
 import { DeepSea } from './dive/deep-sea.ts'
 import { Depth } from './depth/depth.ts'
 import { allQuestions, topics } from './edu/bank.ts'
-import { QuizSession, isoDate, type Asked, type Outcome, type Soal } from './edu/quiz.ts'
+import { QuizSession, type Asked, type Outcome, type Soal } from './edu/quiz.ts'
 import { Adaptive, pick as pickQuestion, startLevel } from './edu/adaptive.ts'
 import { answerText, gateable, nearestDirection } from './edu/forms.ts'
 import { fieldQuestion } from './edu/field.ts'
-import { formatReport, mostMissed, topicStats } from './edu/teacher.ts'
+import { mostMissed, topicStats } from './edu/teacher.ts'
 import { collection } from './edu/collection.ts'
 import { gearOf, maxTier, nextPrice, partIds, perTier, type PartId } from './game/upgrades.ts'
 import { bottleCoins, comboCoins, comboLevel, missionCoins } from './game/coins.ts'
@@ -81,6 +81,9 @@ import { needsOnboarding, runOnboarding } from './ui/help.ts'
 import { baseRadarRange } from './ui/radar.ts'
 import { Menu, type CollectionView, type MissionCard, type NotebookView, type ShipyardView, type ResultView, type TeacherExtra, type TeacherTopic } from './ui/menu.ts'
 import { QuizCard } from './ui/quiz-card.ts'
+import { ShotUi } from './ui/shot-ui.ts'
+import { modalOpen } from './ui/layout.ts'
+import { snapshotSize, type Frame, type ShotRequest } from './ui/snapshot-layout.ts'
 import { dropUrlParam, SettingsPanel } from './ui/settings.ts'
 import { applyStrings, initLang, onLang, t, type StringKey } from './ui/strings.ts'
 import { toast } from './ui/toast.ts'
@@ -329,12 +332,58 @@ async function launch() {
     toast.push({ id: 'camera', kind: 'info', text: t('camera.set', { name: t(`camera.${mode}` as StringKey) }), duration: 1600 })
   }
   const togglePause = () => {
+    if (shotUi.isActive) {
+      shotUi.cancel()
+      return
+    }
     if (quiz.isOpen) return
     if (settings.isOpen) settings.close()
     else if (flow.playing) flow.pause()
     else if (flow.screen === 'paused') flow.resume()
     else flow.back()
   }
+  // 13B: the next drawn frame of the canvas is copied right after it is drawn (no preserveDrawingBuffer).
+  let frameGrab: ((from: HTMLCanvasElement) => void) | null = null
+  const grabFrame = () =>
+    new Promise<HTMLCanvasElement>((resolve, reject) => {
+      const timer = window.setTimeout(() => {
+        frameGrab = null
+        reject(new Error('no frame'))
+      }, 2500)
+      frameGrab = (from) => {
+        window.clearTimeout(timer)
+        const size = snapshotSize(from.width, from.height)
+        const copy = document.createElement('canvas')
+        copy.width = size.w
+        copy.height = size.h
+        copy.getContext('2d')!.drawImage(from, 0, 0, size.w, size.h)
+        resolve(copy)
+      }
+      controls.poke()
+    })
+  const shotUi = new ShotUi({
+    grab: grabFrame,
+    shipName: () => store.value.shipName,
+    mode: (on) => {
+      controls.shotMode = on
+      controls.clear()
+      controls.poke()
+    },
+    playRequest: (frame: Frame): ShotRequest => {
+      const def = session?.def
+      const best = def ? progress.best[def.id] : undefined
+      return {
+        frame,
+        scene: true,
+        title: def ? t(`m${def.number}.title` as StringKey) : t('menu.free'),
+        stars: frame === 'voyage' && best ? best.stars : undefined,
+        score: frame === 'voyage' && best?.score ? best.score : undefined,
+      }
+    },
+  })
+  document.getElementById('shot-button')?.addEventListener('click', () => {
+    if (flow.playing && !quiz.isOpen && !settings.isOpen && !modalOpen()) shotUi.open()
+  })
   const controls = new Controls(canvas, camera, sound, storm, store, {
     togglePause,
     openSettings: () => settings.toggle(),
@@ -360,6 +409,7 @@ async function launch() {
       controls.quizOpen = open
       controls.poke()
     },
+    shot: (request) => void shotUi.make(request),
   })
   const quizSession = new QuizSession(allQuestions)
   const teacherMode = options.get('guru') === '1'
@@ -367,20 +417,7 @@ async function launch() {
   const teacherExtra = (): TeacherExtra | undefined => {
     if (!teacherMode) return undefined
     const missed = mostMissed(topics, progress.edu, 5).map((m) => t('teacher.missed.line', { id: m.id, n: m.tries, tanya: m.tanya }))
-    const stats = teacherStats()
-    const score = Object.values(progress.best).reduce((sum, b) => sum + (b.score ?? 0), 0)
-    const report = formatReport({
-      game: t('game.name'),
-      date: isoDate(new Date()),
-      score: t('teacher.report.score', { n: score }),
-      combo: t('teacher.report.combo', { n: progress.bestCombo }),
-      topics: stats
-        .filter((s) => s.answered > 0)
-        .map((s) => ({ name: t(`edu.topic.${s.topik}` as StringKey), line: t('teacher.stat', { a: s.firstTry, n: s.answered, total: s.total }) })),
-      missedTitle: t('teacher.report.missed'),
-      missed,
-    })
-    return { missed, report }
+    return { missed }
   }
   const dirText = (d: string) => t(`dir.${d}` as StringKey)
   // ── 12E: the shipyard, the sail and hull looks, and the collection ──
@@ -426,7 +463,7 @@ async function launch() {
     world.uPattern.value = look.sail.pattern
     world.uHullTint.value.set(...look.hull.tint)
   }
-  /** 12D10: the notebook page (and, in teacher mode, the plain text to copy for class discussion). */
+  /** 12D10: the notebook page (and, in teacher mode, the read-only report). */
   const notebookView = (): NotebookView => {
     const dir = (b: string | null) => (b ? dirText(b) : '')
     const entries = progress.notebook
@@ -465,10 +502,11 @@ async function launch() {
       })),
       entries,
     }
-    if (teacherMode) {
-      const lines = [t('nb.report.title'), '']
-      for (const e of entries) lines.push(`${e.title} (${e.mission})`, `- ${e.guess}`, `- ${e.result}`, `- ${e.conclusion}`, ...(e.data ? [`- ${e.data}`] : []), '')
-      view.report = lines.join('\n').trim()
+    // 13B: the notebook as a picture; the newest entries first, as many as fit.
+    if (entries.length > 0) {
+      const lines: string[] = []
+      for (const e of entries.slice(0, 4)) lines.push(`${e.title} (${e.mission})`, `${e.guess} · ${e.result}`, e.conclusion)
+      view.shot = { title: t('nb.report.title'), lines }
     }
     return view
   }
@@ -1552,6 +1590,7 @@ async function launch() {
         applyLook()
         menu.render()
       },
+      shot: (request) => void shotUi.make(request),
       showWeb: () => void quiz.showWeb({ pool: biotaList.filter((b) => progress.biota[b.id]?.identified).map((b) => b.id) }),
     },
     () => ({
@@ -1581,6 +1620,7 @@ async function launch() {
   flow.on((f, from) => {
     if (f.playing && (from !== 'paused' || restartPending)) beginSession()
     else if (f.screen === 'menu' || f.screen === 'result') endSession()
+    if (!f.playing) shotUi.cancel()
     restartPending = false
     hudUi.setPlaying(f.playing)
     controls.inputLocked = !f.playing
@@ -1620,6 +1660,7 @@ async function launch() {
   onLang(() => {
     settings.rebuild()
     controls.help.build()
+    shotUi.build()
     hudUi.buildCompass()
     menu.render()
   })
@@ -1766,6 +1807,28 @@ async function launch() {
           heading: diveWorld ? diveWorld.heading : vessel.heading,
           zoom: camera.zoomRatio,
         }),
+        /** 13B: the picture the preview shows, measured: its type, size and how bright and varied it is. */
+        async shotInfo() {
+          const blob = shotUi.lastBlob
+          if (!blob) return null
+          const bitmap = await createImageBitmap(blob)
+          const probe = document.createElement('canvas')
+          probe.width = 64
+          probe.height = 64
+          const c = probe.getContext('2d')!
+          c.drawImage(bitmap, 0, 0, 64, 64)
+          const px = c.getImageData(0, 0, 64, 64).data
+          let sum = 0
+          let sum2 = 0
+          for (let i = 0; i < px.length; i += 4) {
+            const l = (px[i] + px[i + 1] + px[i + 2]) / 3
+            sum += l
+            sum2 += l * l
+          }
+          const n = px.length / 4
+          const mean = sum / n
+          return { type: blob.type, size: blob.size, width: bitmap.width, height: bitmap.height, mean, deviation: Math.sqrt(Math.max(0, sum2 / n - mean * mean)) }
+        },
         diveCam: () => ({ yaw: diveCam.yaw, pitch: diveCam.pitch, range: diveCam.range, tilt: diveCam.tilt, locked: diveCam.locked }),
         /** The mission's reef plots and the guide to the next one (13-0). */
         reefInfo: () => ({ origin: { ...diveOrigin }, plots: reefs.map((r) => ({ x: r.x, z: r.z, r: r.radius, health: r.health })), next: reefTarget(), gap: diveGap(), floorHere: depthAt(floor, vessel.position.x, vessel.position.z) }),
@@ -2429,6 +2492,11 @@ async function launch() {
       }
       depth.render(renderer, camera.camera, events, storm.reveal)
       post.render(scene, camera.camera, dt)
+      if (frameGrab) {
+        const take = frameGrab
+        frameGrab = null
+        take(canvas)
+      }
     }
     requestAnimationFrame(tick)
   }

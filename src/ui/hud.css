@@ -1742,20 +1742,6 @@ canvas.idle {
   gap: 10px;
   margin-top: 12px;
 }
-.quiz-copy {
-  width: 100%;
-  margin: 4px 0 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: #ffffff14;
-  color: inherit;
-  font: 13px/1.4 inherit;
-  resize: none;
-}
-.quiz-copy[hidden] {
-  display: none;
-}
 @media (max-height: 460px) {
   #quiz .card {
     padding: 12px 16px;
@@ -2845,5 +2831,167 @@ body[data-ctl='lever'][data-hand='left'] #drawer {
   }
   body[data-ctl='lever']:has(#viewfinder:not([hidden])) #gauges {
     visibility: hidden;
+  }
+}
+
+/* ── 13B: Tangkap Layar ──────────────────────────────────────────────────── */
+/* In the lever layout the button stands above the ⋯ button; with the classic layout and on the desktop it is one of the round buttons. */
+body[data-ctl='lever'] #shot-button {
+  position: fixed;
+  left: calc(var(--edge-x) + var(--steer-w) + 10px);
+  bottom: calc(var(--edge-b) + 48px * var(--s) + 8px);
+  width: calc(48px * var(--s));
+  height: calc(48px * var(--s));
+  opacity: var(--touch-opacity, 0.85);
+}
+body[data-ctl='lever'][data-hand='left'] #shot-button {
+  left: auto;
+  right: calc(var(--edge-xr) + var(--steer-w) + 10px);
+}
+/* Photo mode: the sea stands still and nothing but the bar is on top. */
+body.shot-mode #hud,
+body.shot-mode #touch {
+  visibility: hidden;
+}
+#shot-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 26px 14px calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(#02101c00, #02101ce6 38%);
+  color: #fff;
+}
+#shot-bar[hidden],
+#shot-preview[hidden] {
+  display: none;
+}
+.shot-hint {
+  margin: 0;
+  font-size: 13px;
+  text-shadow: 0 1px 2px #020b15;
+}
+.shot-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 560px;
+}
+.shot-cancel,
+.shot-frames button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid #ffffff33;
+  background: #0b2238;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.shot-shoot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: transparent;
+  cursor: pointer;
+}
+.shot-shoot i {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #fff;
+}
+.shot-shoot:active i {
+  transform: scale(0.9);
+}
+.shot-frames {
+  display: flex;
+  gap: 4px;
+}
+.shot-frames button {
+  padding: 0 10px;
+  font-size: 13px;
+}
+.shot-frames button[aria-checked='true'] {
+  background: #134a73;
+  border-color: #7fd8ff99;
+}
+#shot-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  background: #020b15d9;
+}
+.shot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(92vw, 560px);
+  max-height: 94dvh;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid #ffffff2e;
+  background: #06182a;
+  color: #fff;
+  overflow: auto;
+  box-sizing: border-box;
+}
+.shot-image {
+  width: 100%;
+  max-height: 60dvh;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #000;
+}
+.shot-status {
+  min-height: 1.2em;
+  margin: 0;
+  font-size: 13px;
+  text-align: center;
+}
+.shot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.shot-actions button {
+  min-height: 44px;
+}
+@media (max-height: 460px) {
+  .shot-hint {
+    display: none;
+  }
+  .shot-image {
+    max-height: 48dvh;
+  }
+  .shot-card {
+    flex-direction: row;
+    align-items: center;
+    width: min(94vw, 760px);
+  }
+  .shot-image {
+    flex: 1 1 60%;
+    min-width: 0;
+  }
+  .shot-actions {
+    flex: 1 1 40%;
+    flex-direction: column;
   }
 }

@@ -194,6 +194,8 @@ export class Controls {
         hooks.togglePause()
         return
       }
+      // 13B: in photo mode the keyboard belongs to the camera and the shutter bar.
+      if (this.shotMode) return
       if (modalOpen()) return
       if (
         ![
@@ -407,11 +409,13 @@ export class Controls {
   get soundPaused() {
     return this.hidden || this.frozen
   }
+  /** 13B: photo mode. The sea stands still, the camera stays free. */
+  shotMode = false
   get paused() {
-    return this.soundPaused || this.quizOpen
+    return this.soundPaused || this.quizOpen || this.shotMode
   }
   get needsDraw() {
-    return !this.paused || performance.now() < this.drawUntil
+    return !this.paused || this.shotMode || performance.now() < this.drawUntil
   }
 
   /** The control style in use: the lever and rudder (default) or the classic joystick. */

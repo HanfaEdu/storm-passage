@@ -243,11 +243,3 @@ export function isoDate(d: Date) {
   const two = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
 }
-
-/**
- * The text a student copies to send to the teacher. The caller passes pieces
- * already in the player's language; this only fixes the order and layout.
- */
-export function formatResult(parts: { game: string; mission: string; score: string; date: string; repeat?: string }): string {
-  return [`${parts.game} – ${parts.mission}`, parts.score, parts.date, ...(parts.repeat ? [parts.repeat] : [])].join('\n')
-}

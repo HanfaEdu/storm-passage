@@ -1,4 +1,4 @@
-import { formatResult, isoDate } from '../edu/quiz.ts'
+import type { ShotRequest } from './snapshot-layout.ts'
 import type { Asked, Outcome, QuizSession, Summary } from '../edu/quiz.ts'
 import type { CueName } from '../game/cues.ts'
 import { biotaById, keyStep, validChain, type Biota, type KeyStep } from '../edu/biota.ts'
@@ -12,13 +12,15 @@ export interface QuizHooks {
   cue(name: CueName): void
   /** Called when the card opens or closes, so the game can stand still behind it. */
   onOpen(open: boolean): void
+  /** 13B: make a picture (the Voyage Card from the summary, the Biota Card). */
+  shot?(request: ShotRequest): void
 }
 
 export interface SummaryView {
-  /** Mission or session name, for the copied text. */
+  /** Mission or session name, for the Voyage Card. */
   mission: string
   summary: Summary
-  /** The questions to review, as text for the screen and ids for the copy. */
+  /** The questions to review, as text for the screen. */
   repeat: { id: string; tanya: string }[]
 }
 
@@ -425,7 +427,21 @@ export class QuizCard {
         this.close()
         resolve()
       })
-      card.append(go)
+      const photo = el('button', 'quiz-choice', t('shot.card.biota'))
+      photo.type = 'button'
+      photo.id = 'biota-shot'
+      photo.addEventListener('click', () =>
+        this.hooks.shot?.({
+          frame: 'biota',
+          title: b.nama,
+          icon: view.icon,
+          scene: false,
+          lines: [`${t('bio.card.golongan')}: ${t(`bio.gol.${b.golongan}` as never)} · ${t('bio.card.zona')}: ${t(`bio.zona.${b.zona}` as never)}`, t('shot.facts', { fact: b.tahukahKamu })],
+        }),
+      )
+      const row2 = el('div', 'quiz-actions')
+      row2.append(go, photo)
+      card.append(row2)
       this.show(card)
       go.focus({ preventScroll: true })
     })
@@ -732,48 +748,21 @@ export class QuizCard {
         for (const item of view.repeat) list.append(el('li', undefined, item.tanya))
         card.append(list)
       }
-      const status = el('p', 'quiz-status')
-      status.setAttribute('role', 'status')
-      status.setAttribute('aria-live', 'polite')
-      const copyBox = el('textarea', 'quiz-copy')
-      copyBox.readOnly = true
-      copyBox.hidden = true
-      copyBox.rows = 4
-      copyBox.setAttribute('aria-label', t('summary.copy'))
       const actions = el('div', 'quiz-actions')
-      const copy = el('button', 'quiz-next', t('summary.copy'))
-      copy.type = 'button'
-      copy.addEventListener('click', () => {
-        const text = formatResult({
-          game: t('game.name'),
-          mission: view.mission,
-          score,
-          date: isoDate(new Date()),
-          repeat: view.repeat.length ? `${t('summary.repeat')} ${view.repeat.map((r) => r.id).join(', ')}` : undefined,
-        })
-        const failed = () => {
-          status.textContent = t('summary.copyfail')
-          copyBox.value = text
-          copyBox.hidden = false
-          copyBox.focus()
-          copyBox.select()
-        }
-        if (!navigator.clipboard?.writeText) return failed()
-        navigator.clipboard.writeText(text).then(() => {
-          copyBox.hidden = true
-          status.textContent = t('summary.copied')
-        }, failed)
-      })
+      const shot = el('button', 'quiz-next', t('shot.card.save'))
+      shot.type = 'button'
+      shot.id = 'summary-shot'
+      shot.addEventListener('click', () => this.hooks.shot?.({ frame: 'voyage', title: view.mission, scene: true }))
       const done = el('button', 'quiz-choice', t('summary.close'))
       done.type = 'button'
       done.addEventListener('click', () => {
         this.close()
         resolve()
       })
-      actions.append(copy, done)
-      card.append(status, copyBox, actions)
+      actions.append(shot, done)
+      card.append(actions)
       this.show(card)
-      copy.focus({ preventScroll: true })
+      shot.focus({ preventScroll: true })
     })
   }
 }

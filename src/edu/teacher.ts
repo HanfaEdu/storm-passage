@@ -42,18 +42,3 @@ export function mostMissed(topics: readonly Topik[], edu: EduRecord, limit = 5):
   return out.sort((a, b) => b.tries - a.tries || a.id.localeCompare(b.id)).slice(0, Math.max(0, limit))
 }
 
-/** The text a student copies for the teacher. Pieces arrive already in the player's language. */
-export function formatReport(parts: {
-  game: string
-  date: string
-  score: string
-  combo: string
-  topics: { name: string; line: string }[]
-  missedTitle: string
-  missed: string[]
-}): string {
-  const lines = [`${parts.game}`, parts.date, parts.score, parts.combo, '']
-  for (const topic of parts.topics) lines.push(`${topic.name}: ${topic.line}`)
-  if (parts.missed.length) lines.push('', parts.missedTitle, ...parts.missed.map((m) => `- ${m}`))
-  return lines.join('\n')
-}

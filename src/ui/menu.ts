@@ -3,6 +3,7 @@ import type { Flow } from '../game/flow.ts'
 import { chartOf, type Point } from '../edu/chart.ts'
 import { el, setModal, trapFocus } from './layout.ts'
 import { t, type StringKey } from './strings.ts'
+import type { ShotRequest } from './snapshot-layout.ts'
 
 /** What the mission list and briefing need to know about one mission. */
 export interface MissionCard {
@@ -67,6 +68,8 @@ export interface MenuActions {
   /** 12E: buy the next tier of a shipyard part; choose a sail pattern or a hull colour. */
   buyPart(part: string): void
   chooseLook(kind: 'sail' | 'hull', id: string): void
+  /** 13B: make a picture: the Voyage Card from the result, the notes page. */
+  shot(request: ShotRequest): void
 }
 
 /** One question for the teacher's list (`?guru=1`); text is the bank's own. */
@@ -84,10 +87,9 @@ export interface TeacherTopic {
   stat?: string
   items: TeacherItem[]
 }
-/** 12D: the teacher's overview: most-missed questions and the text the student copies. */
+/** 12D: the teacher's overview: the most-missed questions. */
 export interface TeacherExtra {
   missed: string[]
-  report: string
 }
 
 /** 12D10: what the Explorer's Notebook page shows; every text is already in the player's language. */
@@ -106,8 +108,8 @@ export interface NotebookView {
     points: Point[]
     runs: string
   }[]
-  /** Plain text of the notebook for the teacher to copy; only with teacher mode. */
-  report?: string
+  /** 13B: the notebook as lines for the "Notes" picture. */
+  shot?: { title: string; lines: string[] }
 }
 
 /** 12E: the shipyard page; every text is already in the player's language. */
@@ -305,33 +307,13 @@ export class Menu {
       card.append(svg, el('small', 'nb-axis', t('nb.chart')), el('small', undefined, e.runs))
       box.append(card)
     }
-    if (view.report) {
-      const status = el('small', 'teacher-note')
-      status.setAttribute('role', 'status')
-      const copyBox = el('textarea', 'quiz-copy')
-      copyBox.readOnly = true
-      copyBox.hidden = true
-      copyBox.rows = 6
-      copyBox.setAttribute('aria-label', t('nb.copy'))
-      const report = view.report
-      const copy = el('button', 'quiz-next', t('nb.copy'))
-      copy.id = 'notebook-copy'
-      copy.type = 'button'
-      copy.addEventListener('click', () => {
-        const failed = () => {
-          status.textContent = t('summary.copyfail')
-          copyBox.value = report
-          copyBox.hidden = false
-          copyBox.focus()
-          copyBox.select()
-        }
-        if (!navigator.clipboard?.writeText) return failed()
-        navigator.clipboard.writeText(report).then(() => {
-          copyBox.hidden = true
-          status.textContent = t('summary.copied')
-        }, failed)
-      })
-      box.append(copy, status, copyBox)
+    if (view.shot) {
+      const shot = el('button', 'quiz-next', t('shot.card.note'))
+      shot.id = 'notebook-shot'
+      shot.type = 'button'
+      const request = view.shot
+      shot.addEventListener('click', () => this.act.shot({ frame: 'note', title: request.title, lines: request.lines, scene: false }))
+      box.append(shot)
     }
     return box
   }
@@ -347,30 +329,6 @@ export class Menu {
         for (const line of extra.missed) ul.append(el('li', undefined, line))
         box.append(ul)
       }
-      const status = el('small', 'teacher-note')
-      status.setAttribute('role', 'status')
-      const copyBox = el('textarea', 'quiz-copy')
-      copyBox.readOnly = true
-      copyBox.hidden = true
-      copyBox.rows = 6
-      copyBox.setAttribute('aria-label', t('summary.copy'))
-      const copy = el('button', 'quiz-next', t('summary.copy'))
-      copy.type = 'button'
-      copy.addEventListener('click', () => {
-        const failed = () => {
-          status.textContent = t('summary.copyfail')
-          copyBox.value = extra.report
-          copyBox.hidden = false
-          copyBox.focus()
-          copyBox.select()
-        }
-        if (!navigator.clipboard?.writeText) return failed()
-        navigator.clipboard.writeText(extra.report).then(() => {
-          copyBox.hidden = true
-          status.textContent = t('summary.copied')
-        }, failed)
-      })
-      box.append(copy, status, copyBox)
     }
     for (const topic of topics) {
       box.append(el('h4', undefined, topic.stat ? `${topic.name} · ${topic.stat}` : topic.name))
@@ -597,6 +555,8 @@ export class Menu {
         if (r.record) add(el('p', 'record', t('result.record')))
       }
       const list = add(el('div', 'buttons'))
+      if (r.success)
+        list.append(button(t('shot.card.save'), () => this.act.shot({ frame: 'voyage', title: r.title, stars: r.stars, score: r.score, scene: true }), { id: 'result-shot' }))
       if (r.success && r.hasNext) list.append(button(t('result.next'), () => this.act.nextMission(), { primary: true, id: 'result-next' }))
       if (!r.success && r.canResume) list.append(button(t('result.resume'), () => this.act.restartFromCheckpoint(), { primary: true, id: 'result-resume' }))
       list.append(
