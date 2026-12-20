@@ -9,7 +9,7 @@ Panduan ini untuk guru yang memakai **Nusantara X** di kelas (fase 12D10). Satu 
 3. **Uji** – game membandingkan dugaan dengan gerak fenomena yang sebenarnya (selisih arah ≤ 22,5° dianggap tepat). Dugaan yang meleset **tidak dihukum**; siswa tetap dapat poin karena sudah menduga.
 4. **Simpulkan** – di akhir misi siswa memilih kesimpulan yang **didukung datanya sendiri** dari tiga pilihan; satu di antaranya terdengar masuk akal tetapi tidak didukung data.
 
-Untuk diskusi kelas, buka game dengan alamat berakhiran `?guru=1`: halaman **Jurnal → Buku Catatan** punya tombol **Salin catatan** (pengamatan, dugaan, hasil, kesimpulan) yang bisa ditempel ke papan tulis digital atau lembar kerja.
+Untuk diskusi kelas, buka game dengan alamat berakhiran `?guru=1`: halaman **Jurnal → Buku Catatan** tampil hanya-baca (pengamatan, dugaan, hasil, kesimpulan). Sejak Fase 13B tombol "Salin" dihapus; untuk diskusi kelas, siswa memakai **📷 Tangkap Layar** (Kartu Catatan) dan membagikan gambarnya.
 
 Siklus lengkap saat ini tersedia untuk **puting beliung** (misi 7, Tembok Air) dan **kapal besar** (misi 5, Sinyal Darurat). Enam fenomena lain di bawah ini punya Kartu Info Alam dan bisa dipakai sebagai bahan diskusi tanpa siklus di dalam game.
 

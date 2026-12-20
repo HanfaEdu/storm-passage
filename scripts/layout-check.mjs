@@ -800,7 +800,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.evaluate(() => { window.__bio = window.stormPassage.showBiota('kuda-laut') })
   await page.waitForSelector('#quiz:not([hidden]) .quiz-next')
   await check(page, 'biota card', 'biota-card')
-  await page.click('#quiz .quiz-next:last-of-type')
+  await page.click('#quiz .quiz-next')
   await page.waitForSelector('#quiz', { state: 'hidden' })
   await page.evaluate(() => { window.__web = window.stormPassage.showWeb(['lamun', 'penyu-hijau', 'zooplankton', 'fitoplankton', 'ikan-kakatua', 'hiu-paus']) })
   await page.waitForSelector('#quiz:not([hidden]) .quiz-choice')
