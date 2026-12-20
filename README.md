@@ -38,7 +38,7 @@ The hull takes damage from heavy slams and from being hit side-on by a big wave,
 
 ## Questions (for teachers)
 
-The question bank lives in `src/edu/soal/*.json`, one file per topic (kompas, petir, paus, pulang, keselamatan, bintang). Each question has a hint (`petunjuk`), an explanation (`pembahasan`) and a level from 1 to 3. A wrong answer plays a soft sound, shows the hint and lets the student try again. At the end of a run the summary screen shows "right on the first try: N of M" and a **Copy result** button, so a student can paste the result into WhatsApp. Nothing leaves the device.
+The question bank lives in `src/edu/soal/*.json`, one file per topic (kompas, petir, paus, pulang, keselamatan, bintang). Each question has a hint (`petunjuk`), an explanation (`pembahasan`) and a level from 1 to 3. A wrong answer plays a soft sound, shows the hint and lets the student try again. At the end of a run the summary screen shows "right on the first try: N of M" and a **Save Voyage Card** button (📷 Tangkap Layar): a picture of the last scene with the mission, stars, score and a ship name the student chose (default "Pinisi-X"; never a real name, class or school). The 📷 button is also on the HUD during play, on Biota cards and in the notebook. Pictures are made on the device and shared or saved by the student; nothing is uploaded.
 
 Add `?guru=1` to the address to see every question with its answer, hint and explanation under **Missions**. Questions are Indonesian, aimed at grade 6 (IPAS and Mathematics); please have a teacher check any new question before it ships.
 

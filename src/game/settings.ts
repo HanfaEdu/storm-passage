@@ -39,6 +39,8 @@ export interface Settings {
   holdSpeed: boolean
   /** 13A: the rudder stays where it was left instead of springing back to centre. */
   steerHold: boolean
+  /** 13B: the ship's name on the Voyage Card; the student's own choice, never a real name. Empty = "Pinisi-X". */
+  shipName: string
 }
 
 export type ControlStyle = 'lever' | 'classic'
@@ -72,6 +74,7 @@ export const defaults: Settings = {
   controlOpacity: 85,
   holdSpeed: true,
   steerHold: false,
+  shipName: '',
 }
 
 const num = (value: unknown, min: number, max: number, fallback: number) =>
@@ -105,6 +108,7 @@ export function sanitize(raw: unknown): Settings {
     controlOpacity: Math.round(num(o.controlOpacity, 40, 100, defaults.controlOpacity)),
     holdSpeed: bool(o.holdSpeed, defaults.holdSpeed),
     steerHold: bool(o.steerHold, defaults.steerHold),
+    shipName: typeof o.shipName === 'string' ? o.shipName.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 24).trim() : defaults.shipName,
   }
 }
 

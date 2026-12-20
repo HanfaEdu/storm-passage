@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { formatReport, mostMissed, topicStats } from '../src/edu/teacher.ts'
+import { mostMissed, topicStats } from '../src/edu/teacher.ts'
 import { emptyProgress, recordCombo, recordResult, sanitizeProgress } from '../src/game/progress.ts'
 
 const topics = [
@@ -22,12 +22,6 @@ test('most missed: most answers first, unknown ids ignored, limit applied', () =
   assert.deepEqual(mostMissed(topics, edu, 1).map((m) => m.id), ['a-2'])
   assert.deepEqual(mostMissed(topics, {}), [])
   assert.deepEqual(mostMissed(topics, edu, 0), [])
-})
-
-test('report text has the combo, the score and the missed questions', () => {
-  const text = formatReport({ game: 'G', date: '2026-01-02', score: 'Skor 1200', combo: 'Kombo tertinggi ×4', topics: [{ name: 'A', line: '1/2' }], missedTitle: 'Ulangi:', missed: ['a-2'] })
-  assert.equal(text, 'G\n2026-01-02\nSkor 1200\nKombo tertinggi ×4\n\nA: 1/2\n\nUlangi:\n- a-2')
-  assert.ok(!formatReport({ game: 'G', date: 'd', score: 's', combo: 'c', topics: [], missedTitle: 'M', missed: [] }).includes('M'))
 })
 
 test('best combo is kept, only grows, survives results, and a bad file cannot break it', () => {

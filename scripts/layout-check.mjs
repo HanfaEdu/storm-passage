@@ -51,6 +51,9 @@ const interactive = [
   '#gate-board',
   '#viewfinder #shutter',
   '#census',
+  '#shot-button',
+  '#shot-bar',
+  '#shot-preview .card',
   '#zone-bl #focus-button',
   '#stick',
   '#zoom',
@@ -110,7 +113,7 @@ async function measure(page) {
         if (r.width === 0 || r.height === 0) continue
         out.push({
           id: selector + (i ? '#' + i : ''),
-          modal: Boolean(el.closest('#help, #coach, #menu, #quiz, #drawer')), // the drawer is a pop-up: it covers what is behind it until a choice or 4 s
+          modal: Boolean(el.closest('#help, #coach, #menu, #quiz, #drawer, #shot-preview')), // the drawer is a pop-up: it covers what is behind it until a choice or 4 s
           // The goal marker floats over the sea; a toast may pass over it.
           overlay: selector.startsWith('#marker') || selector === '#viewfinder #shutter', // the viewfinder frame is see-through; a toast may pass over it
           floating: selector === '#wave-warning',
@@ -259,6 +262,28 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   }
   await page.close()
   }
+  // ── 13B: photo mode (all sizes) ──
+  async function shotStates() {
+    const start = async (page, id = 'lepas-tambat') => {
+      await page.evaluate((m) => window.stormPassage.flow.launch(m), id)
+      await page.waitForSelector('#objective:not([hidden])')
+      await page.waitForTimeout(800)
+    }
+    page = await tab()
+    await start(page)
+    await page.click('#shot-button')
+    await page.waitForSelector('#shot-bar:not([hidden])')
+    await page.waitForTimeout(400)
+    await check(page, '13B photo mode: the HUD is gone, the bar is shown', 'shot-mode')
+    await page.click('#shot-shoot')
+    await page.waitForSelector('#shot-preview:not([hidden]) .shot-image', { timeout: 20000 })
+    await check(page, '13B preview with Share and Save', 'shot-preview-play')
+    await page.click('#shot-close')
+    await page.click('#shot-cancel')
+    await page.waitForSelector('#shot-bar', { state: 'hidden' })
+    await page.close()
+
+  }
   // ── 13A: the lever + rudder touch layout (touch sizes only) ──
   async function leverStates() {
     if (!size.touch) return
@@ -316,6 +341,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
     await page.close()
   }
   if (leverOnly) {
+    await shotStates()
     await leverStates()
   } else if (reefOnly) {
     await reefStates()
@@ -600,9 +626,12 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   })
   await page.waitForSelector('#quiz:not([hidden])')
   await check(page, 'quiz summary', 'quiz-summary')
-  await page.click('.quiz-actions .quiz-next') // "Copy result": file:// has no clipboard, so the fallback box shows
-  await page.waitForSelector('.quiz-status:not(:empty)')
-  await check(page, 'quiz summary after copy', 'quiz-summary-copy')
+  // 13B: "Save Voyage Card" opens the picture preview over the summary.
+  await page.click('#summary-shot')
+  await page.waitForSelector('#shot-preview:not([hidden]) .shot-image')
+  await check(page, 'picture preview over the quiz summary', 'shot-preview')
+  await page.click('#shot-close')
+  await page.waitForSelector('#shot-preview', { state: 'hidden' })
   await page.click('.quiz-actions .quiz-choice')
   await page.waitForSelector('#quiz', { state: 'hidden' })
   await expectScreen(page, 'playing', 'after the quiz')
@@ -685,6 +714,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.close()
   await reefStates()
   await leverStates()
+  await shotStates()
   // ── J. Dive mode: button under the radar, depth gauge and the surface button ──
   page = await tab()
   await page.click('#menu-free')
@@ -770,7 +800,7 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.evaluate(() => { window.__bio = window.stormPassage.showBiota('kuda-laut') })
   await page.waitForSelector('#quiz:not([hidden]) .quiz-next')
   await check(page, 'biota card', 'biota-card')
-  await page.click('#quiz .quiz-next:last-of-type')
+  await page.click('#quiz .quiz-next')
   await page.waitForSelector('#quiz', { state: 'hidden' })
   await page.evaluate(() => { window.__web = window.stormPassage.showWeb(['lamun', 'penyu-hijau', 'zooplankton', 'fitoplankton', 'ikan-kakatua', 'hiu-paus']) })
   await page.waitForSelector('#quiz:not([hidden]) .quiz-choice')

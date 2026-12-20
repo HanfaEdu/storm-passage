@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import test from 'node:test'
-import { QuizSession, formatResult, isoDate, shuffled, validateTopic } from '../src/edu/quiz.ts'
+import { QuizSession, isoDate, shuffled, validateTopic } from '../src/edu/quiz.ts'
 import { emptyProgress, hasProgress, recordQuiz, recordResult, sanitizeProgress } from '../src/game/progress.ts'
 import { cues } from '../src/game/cues.ts'
 
@@ -183,13 +183,9 @@ test('asking the same question again starts it afresh', () => {
   assert.deepEqual(session.summary(), { total: 1, firstTry: 1, wrong: [] })
 })
 
-test('formatResult and isoDate', () => {
+test('isoDate is the local calendar date', () => {
   assert.equal(isoDate(new Date(2026, 0, 5, 23, 59)), '2026-01-05')
   assert.equal(isoDate(new Date(2026, 11, 16)), '2026-12-16')
-  const text = formatResult({ game: 'Nusantara X', mission: 'Jarak Petir', score: 'Benar di percobaan pertama: 7 dari 9', date: '2026-12-16', repeat: 'Perlu diulang: paus-2' })
-  assert.equal(text.split('\n').length, 4)
-  assert.ok(text.startsWith('Nusantara X – Jarak Petir'))
-  assert.equal(formatResult({ game: 'g', mission: 'm', score: 's', date: 'd' }).split('\n').length, 3)
 })
 
 test('progress: quiz results are stored, summed and sanitized', () => {
