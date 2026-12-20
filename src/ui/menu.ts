@@ -141,6 +141,8 @@ export interface MenuData {
   /** Localized journal lines and distance sailed in free roam, in metres. */
   journal: string[]
   distance: number
+  /** 13C: ideas mastered (two different variants right on the first try) out of all ideas. */
+  concepts?: { mastered: number; total: number }
   difficulty?: Difficulty
   /** The Sea Encyclopedia (12C4): every animal with what the student has done with it. */
   biota?: { id: string; name: string; state: 'unknown' | 'seen' | 'known' }[]
@@ -378,7 +380,7 @@ export class Menu {
     }
     const title = (text: string, small = false) => add(el(small ? 'h2' : 'h1', small ? 'sub' : 'title', text))
 
-    const { hasProgress, missions, journal, distance, teacher, teacherExtra, difficulty, biota, notebook, shipyard, collection, coins } = this.data()
+    const { hasProgress, missions, journal, distance, concepts, teacher, teacherExtra, difficulty, biota, notebook, shipyard, collection, coins } = this.data()
     if (screen === 'menu') {
       title(t('game.name'))
       add(el('p', 'tagline', t('game.subtitle')))
@@ -402,6 +404,7 @@ export class Menu {
     } else if (screen === 'journal') {
       title(t('journal.title'), true)
       add(el('p', 'story', t('journal.distance', { km: (distance / 1000).toFixed(1) })))
+      if (concepts && concepts.total > 0) add(el('p', 'story', t('journal.concepts', { n: concepts.mastered, total: concepts.total })))
       if (collection) {
         const box = add(el('section', 'collection'))
         box.append(el('h3', 'sub', t('collection.title', { have: collection.have, total: collection.total })))

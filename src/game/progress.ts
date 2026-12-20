@@ -45,7 +45,16 @@ export interface Progress {
   cosmetics: Look
   /** 12F: which campaign order `unlocked` counts along (1 = before the chapters, 2 = the four chapters). */
   order: number
+  /** 13C: the run number each question (or generator) last came up in; a new run starts with every mission. */
+  seen: Record<string, number>
+  /** 13C: how many runs have been started; with `seen` it tells which questions are fresh. */
+  run: number
 }
+
+/** The history keeps at most this many entries (the newest). */
+export const maxSeen = 600
+/** Generated questions are kept in `edu` only a few per generator, so that the file stays small. */
+export const maxGeneratedKept = 4
 
 /** The campaign order new progress is written in. */
 export const campaignVersion = 2
@@ -53,7 +62,7 @@ export const campaignVersion = 2
 export const progressKey = 'storm-passage.progress'
 
 export function emptyProgress(): Progress {
-  return { unlocked: 1, best: {}, journal: [], distance: 0, edu: {}, nature: [], biota: {}, bestCombo: 0, notebook: [], coins: 0, upgrades: noUpgrades(), cosmetics: defaultLook(), order: campaignVersion }
+  return { unlocked: 1, best: {}, journal: [], distance: 0, edu: {}, nature: [], biota: {}, bestCombo: 0, notebook: [], coins: 0, upgrades: noUpgrades(), cosmetics: defaultLook(), order: campaignVersion, seen: {}, run: 0 }
 }
 
 export function sanitizeProgress(raw: unknown): Progress {
@@ -92,6 +101,20 @@ export function sanitizeProgress(raw: unknown): Progress {
       if (v.best === true) rec.best = true
       out.biota[id.slice(0, 40)] = rec
       if (Object.keys(out.biota).length >= 60) break
+    }
+  }
+  if (typeof o.run === 'number' && Number.isFinite(o.run)) out.run = Math.max(0, Math.floor(o.run))
+  if (o.seen && typeof o.seen === 'object') {
+    const entries: [string, number][] = []
+    for (const [key, value] of Object.entries(o.seen as Record<string, unknown>)) {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) continue
+      entries.push([key.slice(0, 60), Math.floor(value)])
+    }
+    // Keep the newest entries; the run counter is never behind what the history says.
+    entries.sort((a, b) => a[1] - b[1])
+    for (const [key, value] of entries.slice(-maxSeen)) {
+      out.seen[key] = value
+      if (value > out.run) out.run = value
     }
   }
   if (Array.isArray(o.nature)) out.nature = o.nature.filter((e): e is string => typeof e === 'string').slice(0, 50)
@@ -153,6 +176,8 @@ export function recordResult(
     upgrades: p.upgrades,
     cosmetics: p.cosmetics,
     order: p.order,
+    seen: p.seen,
+    run: p.run,
   }
 }
 
@@ -230,7 +255,27 @@ export const identifiedCount = (p: Progress) => Object.values(p.biota).filter((b
 /** Record a finished question: adds its answers to `tries`, keeps the latest first-try result. */
 export function recordQuiz(p: Progress, id: string, attempts: number, firstTry: boolean): Progress {
   const old = p.edu[id]
-  return { ...p, edu: { ...p.edu, [id]: { tries: (old?.tries ?? 0) + Math.max(1, Math.floor(attempts)), firstTry } } }
+  const edu = { ...p.edu, [id]: { tries: (old?.tries ?? 0) + Math.max(1, Math.floor(attempts)), firstTry } }
+  // A generated question ("gen-sonar-17") has a new id every time: keep only the latest few of each generator.
+  const generated = /^(gen-.+)-\d+$/.exec(id)
+  if (generated) {
+    const mine = Object.keys(edu).filter((k) => k.startsWith(generated[1] + '-') && /^\d+$/.test(k.slice(generated[1].length + 1)))
+    for (const k of mine.slice(0, Math.max(0, mine.length - maxGeneratedKept))) delete edu[k]
+  }
+  return { ...p, edu }
+}
+
+/** A mission starts: the run counter goes up. */
+export const startRun = (p: Progress): Progress => ({ ...p, run: p.run + 1 })
+
+/** `key` (a question id or a generator id) came up in the current run. */
+export function markSeen(p: Progress, key: string): Progress {
+  const seen = { ...p.seen }
+  delete seen[key]
+  seen[key] = p.run
+  const keys = Object.keys(seen)
+  if (keys.length > maxSeen) for (const k of keys.slice(0, keys.length - maxSeen)) delete seen[k]
+  return { ...p, seen }
 }
 
 export function saveProgress(p: Progress) {

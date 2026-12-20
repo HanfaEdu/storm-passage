@@ -71,7 +71,8 @@
       "satuan": "m",
       "petunjuk": "Bunyi menempuh dua kali kedalaman.",
       "pembahasan": "1.500 × 0,4 = 600 m pergi-pulang; kedalaman 600 ÷ 2 = 300 m.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "sonar-kedalaman"
     },
     {
       "id": "bunyi-6",

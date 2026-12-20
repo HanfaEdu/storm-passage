@@ -65,10 +65,10 @@ export class QuizCard {
     this.hooks.onOpen(false)
   }
 
-  ask(session: QuizSession, id: string): Promise<Outcome> {
+  ask(session: QuizSession, id: string, fresh = false): Promise<Outcome> {
     const asked = session.ask(id)
     return new Promise((resolve) => {
-      const card = this.questionCard(session, asked, () => {
+      const card = this.questionCard(session, asked, fresh, () => {
         const outcome = session.lastOutcome ?? { id, attempts: 1, firstTry: true }
         this.close()
         resolve(outcome)
@@ -78,7 +78,7 @@ export class QuizCard {
     })
   }
 
-  private questionCard(session: QuizSession, asked: Asked, next: () => void) {
+  private questionCard(session: QuizSession, asked: Asked, fresh: boolean, next: () => void) {
     const card = el('section', 'card quiz-card')
     card.setAttribute('role', 'dialog')
     card.setAttribute('aria-modal', 'true')
@@ -87,6 +87,7 @@ export class QuizCard {
     card.setAttribute('aria-labelledby', heading.id)
     const eyebrow = el('p', 'quiz-eyebrow')
     eyebrow.append(el('span', undefined, t('quiz.heading')), el('span', undefined, t('quiz.level', { n: asked.tingkat })))
+    if (fresh) eyebrow.append(el('span', 'quiz-new', t('quiz.new')))
     const choices = el('div', 'quiz-choices')
     choices.setAttribute('role', 'group')
     choices.setAttribute('aria-label', t('quiz.choices'))

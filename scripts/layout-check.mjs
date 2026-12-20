@@ -640,10 +640,10 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.click('#menu-free')
   await page.evaluate(() => {
     window.stormPassage.quiz.reset()
-    window.stormPassage.quiz.ask('kompas-2')
+    window.stormPassage.quiz.ask('kompas-2', true)
   })
-  await page.waitForSelector('#quiz:not([hidden])')
-  await check(page, 'quiz question in English', 'quiz-english')
+  await page.waitForSelector('#quiz:not([hidden]) .quiz-new')
+  await check(page, 'quiz question in English with the New! ribbon', 'quiz-english')
   await page.close()
 
   // ── I. The new mission HUDs: coordinate card with the help button, thunder count, plan question ──

@@ -17,8 +17,10 @@ import { DeepSea } from './dive/deep-sea.ts'
 import { Depth } from './depth/depth.ts'
 import { allQuestions, topics } from './edu/bank.ts'
 import { QuizSession, type Asked, type Outcome, type Soal } from './edu/quiz.ts'
-import { Adaptive, pick as pickQuestion, startLevel } from './edu/adaptive.ts'
-import { answerText, gateable, nearestDirection } from './edu/forms.ts'
+import { Adaptive, pickSlot, startLevel } from './edu/adaptive.ts'
+import { generate } from './edu/generators.ts'
+import { conceptsMastered, slotSource } from './edu/slots.ts'
+import { answerText, formOf, gateable, nearestDirection, type Bentuk } from './edu/forms.ts'
 import { fieldQuestion } from './edu/field.ts'
 import { mostMissed, topicStats } from './edu/teacher.ts'
 import { collection } from './edu/collection.ts'
@@ -72,7 +74,7 @@ import {
   recordResult,
   isNewRecord,
   bestScore,
-  saveProgress, recordIdentified, recordPhoto } from './game/progress.ts'
+  saveProgress, recordIdentified, recordPhoto, startRun, markSeen } from './game/progress.ts'
 import { browserStore } from './game/settings.ts'
 import { mountFps } from './ui/fps.ts'
 import { Hud } from './ui/hud.ts'
@@ -1105,8 +1107,10 @@ async function launch() {
       }),
     }
     storm.tempo = 1 + (def.stormier ?? 0)
-    if (!resume) resetPlayState()
-    else clearGates()
+    if (!resume) {
+      resetPlayState()
+      save(startRun(progress))
+    } else clearGates()
     // The reef plots come first: the floor rises to a lit shelf under each one (13-0).
     reefs = (def.reefs ?? []).map((r) => ({ ...relative(origin, r.at.fwd, r.at.right), radius: r.radius, health: r.health }))
     resetFloor(def.floorSeed ?? def.number, origin, reefs)
@@ -1126,8 +1130,10 @@ async function launch() {
     hudUi.setRadarRange(baseRadarRange + gear.radarBonus)
   }
   /** Show one question; its result goes into the saved progress. Used by the quiz missions (11C). */
+  /** 13C: ids of the questions shown for the first time (they get the "Baru!" ribbon). */
+  const freshIds = new Set<string>()
   async function askQuestion(id: string) {
-    const outcome = await quiz.ask(quizSession, id)
+    const outcome = await quiz.ask(quizSession, id, freshIds.delete(id))
     save(recordQuiz(progress, outcome.id, outcome.attempts, outcome.firstTry))
     return outcome
   }
@@ -1141,6 +1147,8 @@ async function launch() {
   /** Questions already asked in this mission, and whether a spaced-repetition question was given. */
   const usedQuestions = new Set<string>()
   let reviewGiven = false
+  /** 13C: the form of the question asked last, so the next one tries a different form. */
+  let lastForm: Bentuk | undefined
   let storedPowers: BoostPower[] = []
   let tailwindLeft = 0
   let eagleLeft = 0
@@ -1171,6 +1179,8 @@ async function launch() {
     adaptive = new Adaptive(startLevel(session?.level ?? 'normal'))
     usedQuestions.clear()
     reviewGiven = false
+    lastForm = undefined
+    freshIds.clear()
     storedPowers = []
     tailwindLeft = eagleLeft = 0
     waveCalm = false
@@ -1182,14 +1192,38 @@ async function launch() {
     missionWorld.setGates(null)
     missionWorld.setEagle(null)
   }
-  /** The next question of a topic for the player's level; a question missed before comes back once per mission. */
-  function fromPool(pool: string): Soal | undefined {
+  /**
+   * The next question of a topic for the player's level; a question missed before comes back once per mission. With the
+   * history of earlier runs (13C): one never asked first, then the one asked longest ago, and a different form each time.
+   * `konsep` narrows it to the variants of one idea (a slot); the idea's generator, if any, is one more candidate.
+   */
+  function fromPool(pool: string, konsep?: string): Soal | undefined {
     const topic = topics.find((x) => x.topik === pool)
     if (!topic) return undefined
-    const review = topic.soal.filter((s) => progress.edu[s.id]?.firstTry === false).map((s) => s.id)
-    const choice = pickQuestion(topic.soal, adaptive.level, { used: usedQuestions, review, reviewGiven })
-    if (choice?.review) reviewGiven = true
-    return choice?.soal
+    const source = konsep ? slotSource(topics, pool, konsep) : { soal: topic.soal, gen: undefined }
+    const candidates = source.soal.length || source.gen ? source : { soal: topic.soal, gen: undefined }
+    const review = candidates.soal.filter((s) => progress.edu[s.id]?.firstTry === false).map((s) => s.id)
+    const choice = pickSlot(candidates.soal, adaptive.level, {
+      used: usedQuestions,
+      review,
+      reviewGiven,
+      seen: progress.seen,
+      run: progress.run,
+      lastForm,
+      gen: candidates.gen,
+    })
+    if (!choice) return undefined
+    if (choice.review) reviewGiven = true
+    let soal = choice.soal
+    if (!soal && choice.gen) {
+      soal = generate(choice.gen, 1 + Math.floor(Math.random() * 999999), adaptive.level)
+      quizSession.add(soal)
+    }
+    if (!soal) return undefined
+    if (choice.fresh) freshIds.add(soal.id)
+    lastForm = formOf(soal)
+    save(markSeen(progress, choice.soal ? soal.id : (choice.gen as string)))
+    return soal
   }
   function givePower(p: BoostPower) {
     if (!session) return
@@ -1365,7 +1399,15 @@ async function launch() {
     for (let i = 0; i < plan.questions; i++) {
       if (!session || !strait) return
       strait.asked = i + 1
-      const soal = [straitPool(i), 'kompas', 'cuaca'].map((p) => fromPool(p)).find((s): s is Soal => !!s && gateable(s))
+      let soal: Soal | undefined
+      // One pool after the other, so that only the question really asked counts as seen (13C).
+      for (const p of [straitPool(i), 'kompas', 'cuaca']) {
+        const found = fromPool(p)
+        if (found && gateable(found)) {
+          soal = found
+          break
+        }
+      }
       if (!soal) continue
       toast.push({ id: 'strait', kind: 'info', text: t('strait.question', { n: i + 1, total: plan.questions }), duration: 3500 })
       await askGates(soal)
@@ -1497,11 +1539,16 @@ async function launch() {
     } else if (event.type === 'quiz') {
       if (event.question) quizSession.add(event.question)
       const runner = session.runner
-      usedQuestions.add(event.id)
-      void askQuestion(event.id).then((outcome) => {
-        afterAnswer(outcome)
-        runner.quizDone()
-      })
+      // 13C: a slot (pool + idea) picks its variant now; a fixed id and the questions made on the spot go straight on.
+      const id = event.id ?? (event.pool ? fromPool(event.pool, event.konsep)?.id : undefined)
+      if (!id) runner.quizDone()
+      else {
+        usedQuestions.add(id)
+        void askQuestion(id).then((outcome) => {
+          afterAnswer(outcome)
+          runner.quizDone()
+        })
+      }
     } else if (event.type === 'gate-quiz') {
       const runner = session.runner
       const soal = event.id ? allQuestions.find((q) => q.id === event.id) : fromPool(event.pool ?? '')
@@ -1598,6 +1645,7 @@ async function launch() {
       missions: cards(),
       journal: progress.journal.map(journalLine),
       distance: progress.distance,
+      concepts: conceptsMastered(progress.edu, topics),
       difficulty: store.value.difficulty,
       biota: biotaList.map((b) => ({ id: b.id, name: b.nama, state: progress.biota[b.id]?.identified ? ('known' as const) : progress.biota[b.id]?.seen ? ('seen' as const) : ('unknown' as const) })),
       teacher: teacherList(),
@@ -1672,11 +1720,19 @@ async function launch() {
         flow,
         menu,
         quiz: {
-          ask: askQuestion,
+          ask: (id: string, fresh = false) => {
+            if (fresh) freshIds.add(id)
+            return askQuestion(id)
+          },
           /** Add a made-up question (any form) and ask it on the card. */
           askNew: (q: Soal) => {
             quizSession.add(q)
             return askQuestion(q.id)
+          },
+          /** 13C (debug): the variant a mission slot would ask now. */
+          slot: (pool: string, konsep: string) => {
+            const soal = fromPool(pool, konsep)
+            return soal ? { id: soal.id, fresh: freshIds.has(soal.id), tanya: soal.tanya } : null
           },
           summary: showQuizSummary,
           reset: () => quizSession.reset(),
