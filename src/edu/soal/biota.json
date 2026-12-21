@@ -129,6 +129,62 @@
       "petunjuk": "Meskipun besar, ia bernapas dengan insang.",
       "pembahasan": "Hiu paus adalah ikan terbesar; ia bernapas dengan insang.",
       "perluCekGuru": true
+    },
+    {
+      "id": "biota-10",
+      "tingkat": 1,
+      "bentuk": "benar-salah",
+      "tanya": "Ikan badut berlindung di antara tentakel anemon laut.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Keduanya saling menguntungkan.",
+      "pembahasan": "Ikan badut berlindung pada anemon, dan anemon terbantu oleh ikan badut.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "biota-11",
+      "tingkat": 2,
+      "tanya": "Terumbu karang paling banyak tumbuh di perairan ...",
+      "pilihan": [
+        "dangkal, hangat, dan jernih",
+        "dalam dan gelap",
+        "dingin dan keruh"
+      ],
+      "benar": 0,
+      "petunjuk": "Karang membutuhkan cahaya dan hangat.",
+      "pembahasan": "Terumbu karang tumbuh di perairan yang dangkal, hangat, dan terang.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "biota-12",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Penyu harus naik ke permukaan untuk bernapas.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Penyu adalah reptil.",
+      "pembahasan": "Penyu bernapas dengan paru-paru, jadi harus naik ke permukaan.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "biota-13",
+      "tingkat": 2,
+      "tanya": "Kuda laut termasuk golongan ...",
+      "pilihan": [
+        "ikan",
+        "mamalia",
+        "siput"
+      ],
+      "benar": 0,
+      "petunjuk": "Walaupun bentuknya unik, ia bernapas dengan insang.",
+      "pembahasan": "Kuda laut termasuk ikan.",
+      "perluCekGuru": true
     }
   ]
 }

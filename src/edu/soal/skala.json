@@ -86,6 +86,62 @@
       "petunjuk": "1.000.000 cm sama dengan berapa kilometer?",
       "pembahasan": "1.000.000 cm = 10.000 m = 10 km.",
       "perluCekGuru": true
+    },
+    {
+      "id": "skala-7",
+      "tingkat": 1,
+      "bentuk": "angka",
+      "tanya": "Skala peta 1 : 100.000. Jarak dua pelabuhan di peta 3 cm. Berapa km jarak sebenarnya?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 3,
+      "toleransi": 0,
+      "satuan": "km",
+      "petunjuk": "1 cm di peta mewakili 1 km.",
+      "pembahasan": "3 cm × 100.000 = 300.000 cm = 3 km.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "skala-8",
+      "tingkat": 2,
+      "bentuk": "angka",
+      "tanya": "Skala peta 1 : 50.000. Jarak dua pulau di peta 6 cm. Berapa km jarak sebenarnya?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 3,
+      "toleransi": 0,
+      "satuan": "km",
+      "petunjuk": "1 cm di peta mewakili 50.000 cm = 0,5 km.",
+      "pembahasan": "6 × 0,5 km = 3 km.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "skala-9",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Peta berskala 1 : 10.000 menampilkan wilayah yang lebih kecil dan lebih rinci daripada peta berskala 1 : 100.000.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Skala yang lebih besar menggambarkan wilayah lebih kecil.",
+      "pembahasan": "Peta skala 1 : 10.000 lebih rinci dan mencakup wilayah lebih sempit.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "skala-10",
+      "tingkat": 3,
+      "tanya": "Skala yang paling besar (paling rinci) adalah ...",
+      "pilihan": [
+        "1 : 25.000",
+        "1 : 100.000",
+        "1 : 250.000"
+      ],
+      "benar": 0,
+      "petunjuk": "Bandingkan penyebutnya: makin kecil penyebut, makin besar skala.",
+      "pembahasan": "Penyebut 25.000 paling kecil, jadi skalanya paling besar.",
+      "perluCekGuru": true
     }
   ]
 }

@@ -72,7 +72,8 @@
       "satuan": "jam",
       "petunjuk": "Waktu = jarak ÷ kecepatan.",
       "pembahasan": "90 km ÷ 30 km/jam = 3 jam.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "kecepatan-waktu"
     },
     {
       "id": "kecepatan-6",
@@ -101,7 +102,97 @@
       "satuan": "km/jam",
       "petunjuk": "5 m/detik × 3.600 detik = jarak dalam 1 jam.",
       "pembahasan": "5 × 3.600 = 18.000 m = 18 km dalam 1 jam, jadi 18 km/jam.",
+      "perluCekGuru": true,
+      "konsep": "kecepatan-satuan"
+    },
+    {
+      "id": "kecepatan-8",
+      "tingkat": 3,
+      "bentuk": "angka",
+      "tanya": "Berapa m/detik kecepatan 72 km/jam?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 20,
+      "toleransi": 0,
+      "satuan": "m/detik",
+      "petunjuk": "Bagi dengan 3,6, atau kalikan 1.000 lalu bagi 3.600.",
+      "pembahasan": "72 × 1.000 ÷ 3.600 = 20 m/detik.",
+      "perluCekGuru": true,
+      "konsep": "kecepatan-satuan"
+    },
+    {
+      "id": "kecepatan-9",
+      "tingkat": 3,
+      "bentuk": "angka",
+      "tanya": "Berapa km/jam kecepatan 10 m/detik?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 36,
+      "toleransi": 0,
+      "satuan": "km/jam",
+      "petunjuk": "Kalikan dengan 3,6.",
+      "pembahasan": "10 × 3.600 ÷ 1.000 = 36 km/jam.",
+      "perluCekGuru": true,
+      "konsep": "kecepatan-satuan"
+    },
+    {
+      "id": "kecepatan-10",
+      "tingkat": 3,
+      "tanya": "Kapal A berlayar 18 km/jam. Kapal B berlayar 6 m/detik (21,6 km/jam). Kapal yang lebih cepat adalah ...",
+      "pilihan": [
+        "kapal B",
+        "kapal A",
+        "sama cepat"
+      ],
+      "benar": 0,
+      "petunjuk": "Samakan satuan dulu.",
+      "pembahasan": "6 m/detik = 21,6 km/jam, lebih besar daripada 18 km/jam.",
+      "perluCekGuru": true,
+      "konsep": "kecepatan-satuan"
+    },
+    {
+      "id": "kecepatan-11",
+      "tingkat": 1,
+      "bentuk": "angka",
+      "tanya": "Kapal bergerak 8 m setiap detik selama 5 detik. Berapa meter jarak yang ditempuh?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 40,
+      "toleransi": 0,
+      "satuan": "m",
+      "petunjuk": "Jarak = kecepatan × waktu.",
+      "pembahasan": "8 × 5 = 40 m.",
       "perluCekGuru": true
+    },
+    {
+      "id": "kecepatan-12",
+      "tingkat": 2,
+      "bentuk": "angka",
+      "tanya": "Kapal menempuh 120 km dalam 4 jam. Berapa km/jam kecepatannya?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 30,
+      "toleransi": 0,
+      "satuan": "km/jam",
+      "petunjuk": "Bagi jarak dengan waktu.",
+      "pembahasan": "120 ÷ 4 = 30 km/jam.",
+      "perluCekGuru": true,
+      "konsep": "kecepatan-waktu"
+    },
+    {
+      "id": "kecepatan-13",
+      "tingkat": 2,
+      "tanya": "Kapal A menempuh 100 km dalam 4 jam. Kapal B menempuh 90 km dalam 3 jam. Kapal yang lebih cepat adalah ...",
+      "pilihan": [
+        "kapal B",
+        "kapal A",
+        "sama cepat"
+      ],
+      "benar": 0,
+      "petunjuk": "Hitung kecepatan masing-masing.",
+      "pembahasan": "A: 100 ÷ 4 = 25 km/jam. B: 90 ÷ 3 = 30 km/jam.",
+      "perluCekGuru": true,
+      "konsep": "kecepatan-waktu"
     }
   ]
 }

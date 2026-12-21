@@ -14,7 +14,8 @@
       "benar": 1,
       "petunjuk": "Bayangkan peta: Utara di atas. Arah mana yang ada di sebelah kanan?",
       "pembahasan": "Dari Utara, putar 90° searah jarum jam → Timur.",
-      "tingkat": 1
+      "tingkat": 1,
+      "konsep": "kompas-arah"
     },
     {
       "id": "kompas-2",
@@ -53,7 +54,8 @@
       "benar": 1,
       "petunjuk": "Bayangkan peta: Barat ada di kiri. Kalau kamu menghadap Barat, arah mana yang ada di sebelah kirimu?",
       "pembahasan": "Dari Barat, putar 90° berlawanan arah jarum jam → Selatan. (Ingat: menghadap Utara, kiri adalah Barat; menghadap Barat, kiri adalah Selatan.)",
-      "tingkat": 2
+      "tingkat": 2,
+      "konsep": "kompas-arah"
     },
     {
       "id": "kompas-5",
@@ -107,7 +109,8 @@
       "benar": 0,
       "petunjuk": "Lawan arah dari Timur Laut.",
       "pembahasan": "Berlawanan dengan Timur Laut adalah Barat Daya.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "kompas-arah"
     },
     {
       "id": "kompas-9",
@@ -121,7 +124,8 @@
       "benar": 0,
       "petunjuk": "Setiap 45° berganti satu arah mata angin; kanan berarti searah jarum jam.",
       "pembahasan": "Dari Selatan putar searah jarum jam: 45° Barat Daya, 90° Barat, 135° Barat Laut.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "kompas-arah"
     },
     {
       "id": "kompas-10",
@@ -135,6 +139,175 @@
       "pembahasan": "Dari Utara putar kiri 45° menjadi Barat Laut.",
       "perluCekGuru": true,
       "konsep": "kompas-arah"
+    },
+    {
+      "id": "kompas-11",
+      "tingkat": 1,
+      "tanya": "Arah yang berada di antara Utara dan Timur disebut ...",
+      "pilihan": [
+        "Timur Laut",
+        "Barat Laut",
+        "Tenggara"
+      ],
+      "benar": 0,
+      "petunjuk": "Gabungkan nama kedua arah: Utara dan Timur.",
+      "pembahasan": "Di antara Utara dan Timur adalah Timur Laut.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "kompas-12",
+      "tingkat": 1,
+      "tanya": "Matahari terbenam di arah ...",
+      "pilihan": [
+        "Barat",
+        "Timur",
+        "Utara"
+      ],
+      "benar": 0,
+      "petunjuk": "Matahari terbit di Timur, terbenam di arah yang berlawanan.",
+      "pembahasan": "Matahari terbit di Timur dan terbenam di Barat.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "kompas-13",
+      "tingkat": 2,
+      "bentuk": "arah",
+      "tanya": "Kapal menghadap Timur, lalu belok kiri 90°. Ketuk arah hadap kapal sekarang.",
+      "pilihan": [],
+      "benar": 0,
+      "jawabArah": "U",
+      "petunjuk": "Kiri berarti berlawanan arah jarum jam.",
+      "pembahasan": "Dari Timur putar kiri seperempat putaran menjadi Utara.",
+      "perluCekGuru": true,
+      "konsep": "kompas-arah"
+    },
+    {
+      "id": "kompas-14",
+      "tingkat": 2,
+      "bentuk": "arah",
+      "tanya": "Kapal menghadap Selatan, lalu belok kiri 45°. Ketuk arah hadap kapal sekarang.",
+      "pilihan": [],
+      "benar": 0,
+      "jawabArah": "TG",
+      "petunjuk": "Kiri berarti berlawanan arah jarum jam. 45° adalah satu arah mata angin.",
+      "pembahasan": "Dari Selatan putar kiri 45° menjadi Tenggara.",
+      "perluCekGuru": true,
+      "konsep": "kompas-arah"
+    },
+    {
+      "id": "kompas-15",
+      "tingkat": 3,
+      "bentuk": "arah",
+      "tanya": "Kapal menghadap Barat Daya, lalu belok kanan 90°. Ketuk arah hadap kapal sekarang.",
+      "pilihan": [],
+      "benar": 0,
+      "jawabArah": "BL",
+      "petunjuk": "Kanan berarti searah jarum jam. 90° sama dengan dua arah mata angin.",
+      "pembahasan": "Dari Barat Daya putar kanan 90°: Barat, lalu Barat Laut.",
+      "perluCekGuru": true,
+      "konsep": "kompas-arah"
+    },
+    {
+      "id": "kompas-16",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Arah Barat Laut berada di antara Barat dan Utara.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Barat Laut menggabungkan nama Barat dan Utara.",
+      "pembahasan": "Barat Laut memang terletak di antara Barat dan Utara.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "kompas-17",
+      "tingkat": 1,
+      "tanya": "Nelayan membentangkan jaring menghadap matahari terbenam. Jaring itu menghadap ke ...",
+      "pilihan": [
+        "Barat",
+        "Timur",
+        "Selatan"
+      ],
+      "benar": 0,
+      "petunjuk": "Ingat arah matahari terbenam.",
+      "pembahasan": "Matahari terbenam di Barat, jadi jaring menghadap Barat.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "kompas-18",
+      "tingkat": 2,
+      "bentuk": "urutkan",
+      "tanya": "Urutkan arah mata angin searah jarum jam, mulai dari Utara.",
+      "pilihan": [
+        "Utara",
+        "Timur",
+        "Selatan",
+        "Barat"
+      ],
+      "benar": 0,
+      "petunjuk": "Searah jarum jam: dari atas ke kanan, lalu ke bawah, lalu ke kiri.",
+      "pembahasan": "Searah jarum jam: Utara, Timur, Selatan, Barat.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "kompas-19",
+      "tingkat": 3,
+      "tanya": "Kapal menghadap Tenggara, lalu berputar 180°. Sekarang kapal menghadap ke ...",
+      "pilihan": [
+        "Barat Laut",
+        "Timur Laut",
+        "Barat Daya"
+      ],
+      "benar": 0,
+      "petunjuk": "180° adalah setengah putaran: arahnya berlawanan.",
+      "pembahasan": "Berlawanan dengan Tenggara adalah Barat Laut.",
+      "perluCekGuru": true,
+      "konsep": "kompas-arah"
+    },
+    {
+      "id": "kompas-20",
+      "tingkat": 1,
+      "tanya": "Ujung jarum kompas yang bertanda biasanya menunjuk ke arah ...",
+      "pilihan": [
+        "Utara",
+        "Timur",
+        "Barat"
+      ],
+      "benar": 0,
+      "petunjuk": "Kompas dipakai untuk mencari arah mata angin utama.",
+      "pembahasan": "Jarum kompas menunjuk ke Utara (kutub magnet Bumi).",
+      "perluCekGuru": true
+    },
+    {
+      "id": "kompas-21",
+      "tingkat": 2,
+      "tanya": "Kapal menghadap Barat, lalu belok kanan 90°. Sekarang kapal menghadap ke ...",
+      "pilihan": [
+        "Utara",
+        "Selatan",
+        "Timur"
+      ],
+      "benar": 0,
+      "petunjuk": "Kanan berarti searah jarum jam.",
+      "pembahasan": "Dari Barat belok kanan seperempat putaran menjadi Utara.",
+      "perluCekGuru": true,
+      "konsep": "kompas-arah"
+    },
+    {
+      "id": "kompas-22",
+      "tingkat": 1,
+      "bentuk": "benar-salah",
+      "tanya": "Timur berlawanan arah dengan Barat.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Bayangkan setengah putaran dari Timur.",
+      "pembahasan": "Timur dan Barat saling berlawanan.",
+      "perluCekGuru": true
     }
   ]
 }

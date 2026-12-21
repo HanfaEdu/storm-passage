@@ -100,6 +100,90 @@
       "petunjuk": "Ingat bagaimana paus bernapas.",
       "pembahasan": "Paus adalah mamalia; ia bernapas dengan paru-paru dan menyusui anaknya.",
       "perluCekGuru": true
+    },
+    {
+      "id": "lingkungan-8",
+      "tingkat": 1,
+      "bentuk": "benar-salah",
+      "tanya": "Membuang sampah ke laut membahayakan hewan laut.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Hewan dapat tersangkut atau memakan sampah.",
+      "pembahasan": "Sampah dapat melukai atau meracuni hewan laut.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "lingkungan-9",
+      "tingkat": 2,
+      "tanya": "Cara yang baik untuk mengurangi sampah plastik adalah ...",
+      "pilihan": [
+        "membawa tas dan botol minum sendiri",
+        "membakar plastik di pantai",
+        "membuang plastik ke sungai"
+      ],
+      "benar": 0,
+      "petunjuk": "Pakai kembali barang yang sama.",
+      "pembahasan": "Membawa tas dan botol sendiri mengurangi plastik sekali pakai.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "lingkungan-10",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Menangkap ikan yang masih kecil membuat jumlah ikan berkurang di masa depan.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Ikan kecil belum sempat berkembang biak.",
+      "pembahasan": "Ikan muda belum bertelur, sehingga populasinya makin menurun.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "lingkungan-11",
+      "tingkat": 3,
+      "tanya": "Pemanasan global dapat membuat permukaan laut naik karena ...",
+      "pilihan": [
+        "es mencair dan air laut memuai",
+        "hujan berhenti turun",
+        "dasar laut naik"
+      ],
+      "benar": 0,
+      "petunjuk": "Suhu yang naik mengubah es dan air.",
+      "pembahasan": "Es kutub mencair dan air yang hangat sedikit memuai sehingga permukaan laut naik.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "lingkungan-12",
+      "tingkat": 1,
+      "tanya": "Penyu sering mengira kantong plastik adalah ...",
+      "pilihan": [
+        "ubur-ubur",
+        "batu",
+        "tumbuhan darat"
+      ],
+      "benar": 0,
+      "petunjuk": "Plastik bening melayang seperti makanan penyu.",
+      "pembahasan": "Kantong plastik bening mirip ubur-ubur, makanan penyu.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "lingkungan-13",
+      "tingkat": 2,
+      "tanya": "Sisa makanan terurai lebih cepat daripada plastik karena ...",
+      "pilihan": [
+        "sisa makanan berasal dari makhluk hidup",
+        "plastik lebih ringan",
+        "plastik berwarna"
+      ],
+      "benar": 0,
+      "petunjuk": "Bahan alami dapat diuraikan makhluk kecil.",
+      "pembahasan": "Bahan organik mudah diurai mikroorganisme, plastik sulit terurai.",
+      "perluCekGuru": true
     }
   ]
 }

@@ -29,7 +29,8 @@
       "benar": 0,
       "petunjuk": "Gunakan selisih waktu kilat dan guntur.",
       "pembahasan": "Selisih waktu kilat-guntur dikali kecepatan bunyi memberi jarak petir.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "petir-jarak"
     },
     {
       "id": "petir-3",
@@ -43,7 +44,8 @@
       "benar": 0,
       "petunjuk": "Jarak = kecepatan × waktu.",
       "pembahasan": "340 × 2 = 680 m.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "petir-jarak"
     },
     {
       "id": "petir-4",
@@ -57,7 +59,8 @@
       "benar": 0,
       "petunjuk": "Waktu = jarak ÷ kecepatan.",
       "pembahasan": "1.020 ÷ 340 = 3 detik.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "petir-jarak"
     },
     {
       "id": "petir-5",
@@ -87,6 +90,126 @@
       "petunjuk": "Petir menyambar benda yang paling tinggi dan terbuka.",
       "pembahasan": "Berdiri di tempat terbuka dekat tiang berbahaya. Masuklah ke bagian dalam kapal dan jauhi tiang dan benda logam yang tinggi.",
       "perluCekGuru": true
+    },
+    {
+      "id": "petir-7",
+      "tingkat": 2,
+      "tanya": "Cahaya merambat jauh lebih cepat daripada bunyi. Akibatnya pada petir adalah ...",
+      "pilihan": [
+        "kilat terlihat sebelum guntur terdengar",
+        "guntur terdengar sebelum kilat terlihat",
+        "kilat dan guntur selalu terasa bersamaan"
+      ],
+      "benar": 0,
+      "petunjuk": "Siapa yang sampai lebih dulu: cahaya atau bunyi?",
+      "pembahasan": "Cahaya sampai hampir seketika, bunyi lebih lambat. Jadi kilat terlihat dulu, guntur menyusul.",
+      "perluCekGuru": true,
+      "konsep": "petir-kilat-guntur"
+    },
+    {
+      "id": "petir-8",
+      "tingkat": 2,
+      "bentuk": "urutkan",
+      "tanya": "Urutkan yang kamu alami ketika petir menyambar di kejauhan.",
+      "pilihan": [
+        "Melihat kilat",
+        "Menghitung detik",
+        "Mendengar guntur"
+      ],
+      "benar": 0,
+      "petunjuk": "Cahaya datang lebih dulu, lalu kamu mulai menghitung.",
+      "pembahasan": "Kilat terlihat dulu, kamu menghitung detik, lalu guntur terdengar.",
+      "perluCekGuru": true,
+      "konsep": "petir-kilat-guntur"
+    },
+    {
+      "id": "petir-9",
+      "tingkat": 1,
+      "bentuk": "benar-salah",
+      "tanya": "Makin jauh petir, makin lama jeda antara kilat dan guntur.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Bunyi perlu waktu lebih lama untuk menempuh jarak yang lebih jauh.",
+      "pembahasan": "Bunyi merambat sekitar 340 m/detik, jadi jarak yang jauh butuh waktu lebih lama.",
+      "perluCekGuru": true,
+      "konsep": "petir-kilat-guntur"
+    },
+    {
+      "id": "petir-10",
+      "tingkat": 2,
+      "tanya": "Guntur terdengar 4 detik setelah kilat. Kecepatan bunyi 340 m/detik. Jarak petir sekitar ...",
+      "pilihan": [
+        "1.360 m",
+        "680 m",
+        "85 m"
+      ],
+      "benar": 0,
+      "petunjuk": "Jarak = kecepatan bunyi × waktu.",
+      "pembahasan": "340 × 4 = 1.360 m.",
+      "perluCekGuru": true,
+      "konsep": "petir-jarak"
+    },
+    {
+      "id": "petir-11",
+      "tingkat": 3,
+      "bentuk": "angka",
+      "tanya": "Jarak petir 1.700 m. Kecepatan bunyi 340 m/detik. Guntur terdengar berapa detik setelah kilat?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 5,
+      "toleransi": 0,
+      "satuan": "detik",
+      "petunjuk": "Waktu = jarak ÷ kecepatan bunyi.",
+      "pembahasan": "1.700 ÷ 340 = 5 detik.",
+      "perluCekGuru": true,
+      "konsep": "petir-jarak"
+    },
+    {
+      "id": "petir-12",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Berlindung di bawah pohon tinggi adalah cara aman saat ada petir.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 1,
+      "petunjuk": "Petir cenderung menyambar benda yang tinggi dan terbuka.",
+      "pembahasan": "Pohon tinggi justru berbahaya karena mudah disambar petir.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "petir-13",
+      "tingkat": 3,
+      "bentuk": "angka",
+      "tanya": "Guntur terdengar 6 detik setelah kilat. Kecepatan bunyi 340 m/detik. Berapa m jarak petir?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 2040,
+      "toleransi": 0,
+      "satuan": "m",
+      "petunjuk": "Jarak = kecepatan bunyi × waktu.",
+      "pembahasan": "340 × 6 = 2.040 m.",
+      "perluCekGuru": true,
+      "konsep": "petir-jarak"
+    },
+    {
+      "id": "petir-14",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Jeda 1 detik antara kilat dan guntur berarti petir sangat dekat, sekitar 340 m.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Jarak = 340 m/detik × 1 detik.",
+      "pembahasan": "Jeda 1 detik berarti jarak sekitar 340 m: sangat dekat.",
+      "perluCekGuru": true,
+      "konsep": "petir-jarak"
     }
   ]
 }

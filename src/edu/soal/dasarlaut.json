@@ -105,7 +105,190 @@
       "benar": 0,
       "petunjuk": "Cahaya datang dari atas.",
       "pembahasan": "Cahaya matahari paling banyak di dekat permukaan.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "dasarlaut-cahaya"
+    },
+    {
+      "id": "dasarlaut-8",
+      "tingkat": 2,
+      "tanya": "Palung laut adalah ...",
+      "pilihan": [
+        "bagian dasar laut yang sangat dalam berbentuk parit panjang",
+        "tumpukan pasir di pantai",
+        "gunung di tepi laut"
+      ],
+      "benar": 0,
+      "petunjuk": "Ingat bagian laut yang paling dalam.",
+      "pembahasan": "Palung laut adalah parit panjang dan sangat dalam di dasar laut.",
+      "perluCekGuru": true,
+      "konsep": "dasarlaut-palung"
+    },
+    {
+      "id": "dasarlaut-9",
+      "tingkat": 1,
+      "bentuk": "benar-salah",
+      "tanya": "Palung laut adalah bagian laut yang paling dangkal.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 1,
+      "petunjuk": "Palung justru paling dalam.",
+      "pembahasan": "Palung laut adalah bagian laut yang paling dalam, bukan paling dangkal.",
+      "perluCekGuru": true,
+      "konsep": "dasarlaut-palung"
+    },
+    {
+      "id": "dasarlaut-10",
+      "tingkat": 2,
+      "tanya": "Palung Mariana, palung laut terdalam di dunia, terletak di ...",
+      "pilihan": [
+        "Samudra Pasifik",
+        "Laut Jawa",
+        "Selat Malaka"
+      ],
+      "benar": 0,
+      "petunjuk": "Palung ini berada di samudra terbesar.",
+      "pembahasan": "Palung Mariana ada di bagian barat Samudra Pasifik.",
+      "perluCekGuru": true,
+      "konsep": "dasarlaut-palung"
+    },
+    {
+      "id": "dasarlaut-11",
+      "tingkat": 1,
+      "tanya": "Laut dalam sangat gelap karena ...",
+      "pilihan": [
+        "cahaya matahari tidak sampai ke sana",
+        "airnya berwarna hitam",
+        "tidak ada air di sana"
+      ],
+      "benar": 0,
+      "petunjuk": "Cahaya diserap air saat menembus ke bawah.",
+      "pembahasan": "Cahaya matahari makin berkurang di kedalaman dan hampir tidak ada di laut dalam.",
+      "perluCekGuru": true,
+      "konsep": "dasarlaut-cahaya"
+    },
+    {
+      "id": "dasarlaut-12",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Lamun paling banyak tumbuh di perairan dangkal yang terkena cahaya matahari.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Tumbuhan membutuhkan cahaya untuk membuat makanan.",
+      "pembahasan": "Lamun adalah tumbuhan laut yang membutuhkan cahaya, sehingga tumbuh di perairan dangkal.",
+      "perluCekGuru": true,
+      "konsep": "dasarlaut-cahaya"
+    },
+    {
+      "id": "dasarlaut-13",
+      "tingkat": 2,
+      "tanya": "Air asin lebih berat daripada air tawar. Karena itu air sungai yang masuk ke laut cenderung ...",
+      "pilihan": [
+        "mengapung di atas air laut",
+        "tenggelam di bawah air laut",
+        "menguap seketika"
+      ],
+      "benar": 0,
+      "petunjuk": "Yang lebih ringan akan berada di atas.",
+      "pembahasan": "Air tawar lebih ringan, jadi mengapung di atas air laut yang lebih asin.",
+      "perluCekGuru": true,
+      "konsep": "dasarlaut-salinitas"
+    },
+    {
+      "id": "dasarlaut-14",
+      "tingkat": 3,
+      "bentuk": "benar-salah",
+      "tanya": "Air yang lebih asin akan tenggelam di bawah air yang kurang asin.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Garam membuat air lebih rapat dan lebih berat.",
+      "pembahasan": "Air yang lebih asin lebih rapat dan lebih berat, sehingga berada di bagian bawah.",
+      "perluCekGuru": true,
+      "konsep": "dasarlaut-salinitas"
+    },
+    {
+      "id": "dasarlaut-15",
+      "tingkat": 2,
+      "tanya": "Garam di dalam air laut membuat air laut ... daripada air tawar.",
+      "pilihan": [
+        "lebih rapat",
+        "lebih ringan",
+        "lebih mudah membeku"
+      ],
+      "benar": 0,
+      "petunjuk": "Garam menambah massa pada volume yang sama.",
+      "pembahasan": "Garam terlarut membuat air laut lebih rapat dan lebih berat.",
+      "perluCekGuru": true,
+      "konsep": "dasarlaut-salinitas"
+    },
+    {
+      "id": "dasarlaut-16",
+      "tingkat": 2,
+      "bentuk": "urutkan",
+      "tanya": "Urutkan bagian dasar laut dari yang paling dangkal ke paling dalam.",
+      "pilihan": [
+        "Paparan benua",
+        "Lereng benua",
+        "Dataran laut dalam",
+        "Palung laut"
+      ],
+      "benar": 0,
+      "petunjuk": "Mulai dari yang dekat pantai.",
+      "pembahasan": "Dari pantai: paparan benua, lereng benua, dataran laut dalam, lalu palung laut.",
+      "perluCekGuru": true,
+      "konsep": "dasarlaut-bentuk-urutan"
+    },
+    {
+      "id": "dasarlaut-17",
+      "tingkat": 2,
+      "tanya": "Bagian dasar laut yang landai dan dangkal di dekat pantai disebut ...",
+      "pilihan": [
+        "paparan benua",
+        "palung laut",
+        "gunung laut"
+      ],
+      "benar": 0,
+      "petunjuk": "Namanya mengandung kata benua.",
+      "pembahasan": "Paparan benua (landas kontinen) adalah dasar laut yang landai dekat daratan.",
+      "perluCekGuru": true,
+      "konsep": "dasarlaut-bentuk-urutan"
+    },
+    {
+      "id": "dasarlaut-18",
+      "tingkat": 3,
+      "tanya": "Setelah paparan benua, dasar laut menurun curam menjadi ...",
+      "pilihan": [
+        "lereng benua",
+        "pantai berpasir",
+        "gunung laut"
+      ],
+      "benar": 0,
+      "petunjuk": "Dasar laut menurun menuju laut dalam.",
+      "pembahasan": "Di tepi paparan benua dasar laut menurun curam sebagai lereng benua.",
+      "perluCekGuru": true,
+      "konsep": "dasarlaut-bentuk-urutan"
+    },
+    {
+      "id": "dasarlaut-19",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Penyelam merasakan tekanan air lebih besar di kedalaman 30 m daripada di 10 m.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Makin dalam, makin banyak air di atasnya.",
+      "pembahasan": "Tekanan air bertambah seiring kedalaman.",
+      "perluCekGuru": true,
+      "konsep": "tekanan-kedalaman"
     }
   ]
 }

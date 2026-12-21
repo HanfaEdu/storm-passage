@@ -14,7 +14,8 @@
       "benar": 0,
       "petunjuk": "Waktu = jarak : kecepatan.",
       "pembahasan": "Waktu = jarak : kecepatan = 600 : 12 = 50 detik.",
-      "tingkat": 2
+      "tingkat": 2,
+      "konsep": "pulang-waktu"
     },
     {
       "id": "pulang-2",
@@ -27,7 +28,8 @@
       "benar": 1,
       "petunjuk": "Hitung waktu tiap pilihan: 600 : kecepatan. Mana yang tidak lebih dari 60 detik?",
       "pembahasan": "600 : 8 = 75 detik (terlambat). 600 : 12 = 50 detik (tepat waktu). 600 : 20 = 30 detik (tepat waktu, tetapi lebih cepat dari yang perlu). Yang paling pelan namun tepat waktu adalah 12 m/s.",
-      "tingkat": 3
+      "tingkat": 3,
+      "konsep": "pulang-waktu"
     },
     {
       "id": "pulang-3",
@@ -41,7 +43,8 @@
       "benar": 0,
       "petunjuk": "Kalikan dua angka itu.",
       "pembahasan": "10 × 20 = 200 m.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "pulang-waktu"
     },
     {
       "id": "pulang-4",
@@ -55,7 +58,8 @@
       "benar": 0,
       "petunjuk": "Waktu = jarak ÷ kecepatan.",
       "pembahasan": "900 ÷ 15 = 60 detik.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "pulang-waktu"
     },
     {
       "id": "pulang-5",
@@ -69,7 +73,114 @@
       "benar": 0,
       "petunjuk": "Kecepatan minimal = jarak ÷ waktu yang tersedia.",
       "pembahasan": "800 ÷ 80 = 10 m/detik.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "pulang-waktu"
+    },
+    {
+      "id": "pulang-6",
+      "tingkat": 1,
+      "bentuk": "angka",
+      "tanya": "Pelabuhan berjarak 300 m. Kapal berlayar 10 m/detik. Berapa detik sampai?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 30,
+      "toleransi": 0,
+      "satuan": "detik",
+      "petunjuk": "Waktu = jarak ÷ kecepatan.",
+      "pembahasan": "300 ÷ 10 = 30 detik.",
+      "perluCekGuru": true,
+      "konsep": "pulang-waktu"
+    },
+    {
+      "id": "pulang-7",
+      "tingkat": 2,
+      "tanya": "Badai tiba 50 detik lagi. Pelabuhan 400 m dan kapal berlayar 10 m/detik. Apakah kapal sempat tiba?",
+      "pilihan": [
+        "Sempat, tiba dalam 40 detik",
+        "Tidak sempat, butuh 60 detik",
+        "Tidak sempat, butuh 80 detik"
+      ],
+      "benar": 0,
+      "petunjuk": "Hitung waktu tempuh: jarak ÷ kecepatan.",
+      "pembahasan": "400 ÷ 10 = 40 detik, lebih singkat daripada 50 detik.",
+      "perluCekGuru": true,
+      "konsep": "pulang-waktu"
+    },
+    {
+      "id": "pulang-8",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Kapal 8 m/detik menempuh 400 m dalam 50 detik.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Jarak = kecepatan × waktu.",
+      "pembahasan": "8 × 50 = 400 m.",
+      "perluCekGuru": true,
+      "konsep": "pulang-waktu"
+    },
+    {
+      "id": "pulang-9",
+      "tingkat": 3,
+      "tanya": "Badai tiba 40 detik lagi. Pelabuhan 480 m. Kecepatan PALING PELAN yang masih tepat waktu adalah ...",
+      "pilihan": [
+        "12 m/detik",
+        "10 m/detik",
+        "14 m/detik"
+      ],
+      "benar": 0,
+      "petunjuk": "Kecepatan = jarak ÷ waktu.",
+      "pembahasan": "480 ÷ 40 = 12 m/detik. Lebih pelan dari itu tidak sempat.",
+      "perluCekGuru": true,
+      "konsep": "pulang-waktu"
+    },
+    {
+      "id": "pulang-10",
+      "tingkat": 3,
+      "bentuk": "angka",
+      "tanya": "Kapal berlayar 15 m/detik dan tiba dalam 60 detik. Berapa m jarak pelabuhan?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 900,
+      "toleransi": 0,
+      "satuan": "m",
+      "petunjuk": "Jarak = kecepatan × waktu.",
+      "pembahasan": "15 × 60 = 900 m.",
+      "perluCekGuru": true,
+      "konsep": "pulang-waktu"
+    },
+    {
+      "id": "pulang-11",
+      "tingkat": 2,
+      "bentuk": "urutkan",
+      "tanya": "Urutkan langkah menghitung apakah kapal sempat tiba sebelum badai.",
+      "pilihan": [
+        "Catat jarak ke pelabuhan",
+        "Bagi jarak dengan kecepatan",
+        "Bandingkan waktu tempuh dengan waktu badai tiba"
+      ],
+      "benar": 0,
+      "petunjuk": "Mulai dari data, lalu hitung, lalu putuskan.",
+      "pembahasan": "Catat jarak, hitung waktu tempuh (jarak ÷ kecepatan), lalu bandingkan dengan waktu badai.",
+      "perluCekGuru": true,
+      "konsep": "pulang-waktu"
+    },
+    {
+      "id": "pulang-12",
+      "tingkat": 2,
+      "tanya": "Kapal menempuh 720 m dalam 60 detik. Kecepatannya ...",
+      "pilihan": [
+        "12 m/detik",
+        "60 m/detik",
+        "720 m/detik"
+      ],
+      "benar": 0,
+      "petunjuk": "Kecepatan = jarak ÷ waktu.",
+      "pembahasan": "720 ÷ 60 = 12 m/detik.",
+      "perluCekGuru": true,
+      "konsep": "pulang-waktu"
     }
   ]
 }

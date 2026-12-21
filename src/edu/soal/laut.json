@@ -101,6 +101,91 @@
       "petunjuk": "Lihat siapa yang memakan ikan kecil.",
       "pembahasan": "Rantai makanan saling terhubung: bila ikan kecil habis, pemangsanya kekurangan makanan.",
       "perluCekGuru": true
+    },
+    {
+      "id": "laut-8",
+      "tingkat": 1,
+      "bentuk": "benar-salah",
+      "tanya": "Terumbu karang adalah rumah bagi banyak jenis ikan.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Banyak ikan berlindung di antara karang.",
+      "pembahasan": "Terumbu karang menyediakan tempat berlindung dan makanan.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "laut-9",
+      "tingkat": 2,
+      "tanya": "Kita tidak boleh menginjak terumbu karang karena ...",
+      "pilihan": [
+        "karang adalah makhluk hidup yang mudah rusak",
+        "karang terlalu panas",
+        "karang berbisa bagi semua orang"
+      ],
+      "benar": 0,
+      "petunjuk": "Karang adalah hewan kecil yang hidup berkelompok.",
+      "pembahasan": "Karang mudah patah dan butuh waktu lama untuk tumbuh kembali.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "laut-10",
+      "tingkat": 2,
+      "tanya": "Hutan bakau (mangrove) berguna bagi laut karena ...",
+      "pilihan": [
+        "menjadi tempat ikan berkembang biak dan menahan abrasi",
+        "menghasilkan garam",
+        "menghentikan ombak sepenuhnya"
+      ],
+      "benar": 0,
+      "petunjuk": "Akar bakau menahan lumpur dan jadi tempat berlindung.",
+      "pembahasan": "Akar bakau melindungi pantai dari abrasi dan menjadi tempat hidup anak ikan.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "laut-11",
+      "tingkat": 2,
+      "bentuk": "urutkan",
+      "tanya": "Urutkan rantai makanan dari yang dimakan sampai pemangsa.",
+      "pilihan": [
+        "Lamun",
+        "Penyu hijau",
+        "Hiu macan"
+      ],
+      "benar": 0,
+      "petunjuk": "Tumbuhan dimakan hewan, hewan dimakan pemangsa.",
+      "pembahasan": "Lamun dimakan penyu hijau, penyu dimakan hiu macan.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "laut-12",
+      "tingkat": 3,
+      "bentuk": "benar-salah",
+      "tanya": "Bila pemangsa puncak hilang, keseimbangan laut dapat terganggu.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Setiap makhluk punya peran dalam rantai makanan.",
+      "pembahasan": "Hilangnya pemangsa mengubah jumlah hewan lain sehingga keseimbangan laut terganggu.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "laut-13",
+      "tingkat": 1,
+      "tanya": "Air laut rasanya ...",
+      "pilihan": [
+        "asin",
+        "manis",
+        "tawar"
+      ],
+      "benar": 0,
+      "petunjuk": "Ada garam yang larut di dalamnya.",
+      "pembahasan": "Air laut asin karena mengandung garam.",
+      "perluCekGuru": true
     }
   ]
 }

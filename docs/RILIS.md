@@ -85,6 +85,33 @@ Total soal bertanda: 109 dari 123 soal di bank (sisanya, 14 soal, adalah soal aw
 | pulang | Matematika | `pulang-3`..`pulang-5` (3) | soal 3–5 (hitungan jarak/kecepatan/waktu) |
 | skala | Matematika | `skala-1`..`skala-6` (6) | konversi cm–m–km, hitungan skala (jawaban angka) |
 
+### 13D: soal varian baru (124 soal, semua bertanda `"perluCekGuru": true`)
+
+Ditulis untuk Fase 13D supaya misi yang diulang memberi soal berbeda (lihat 13C). Fakta ditulis konservatif dan sederhana; **guru perlu memeriksa** terutama: nama dan letak (Palung Mariana di Samudra Pasifik, Sunda Kelapa di Jakarta, Selat Bali/Laut Jawa), konsep IPAS (air asin lebih rapat sehingga air tawar mengapung di atasnya, es mencair dan air memuai sebagai penyebab naiknya permukaan laut, napas paus yang mengembun, sumbu Rasi Pari menunjuk ke Selatan, Bintang Utara hanya di belahan utara), urutan langkah menolong orang jatuh ke laut, dan hitungan angka. Kecepatan bunyi memakai 340 m/detik (udara) dan 1.500 m/detik (air), sama dengan permainan.
+
+| Topik | Id baru | Konsep yang diperkaya |
+| --- | --- | --- |
+| angin | `angin-10`..`angin-14` (5) | - |
+| bintang | `bintang-6`..`bintang-12` (7) | `bintang-gerak-semu`, `bintang-navigasi-malam`, `bintang-rasi-pari` |
+| biota | `biota-10`..`biota-13` (4) | - |
+| bunyi | `bunyi-8`..`bunyi-11` (4) | `sonar-kedalaman` |
+| cuaca | `cuaca-8`..`cuaca-13` (6) | - |
+| dasarlaut | `dasarlaut-8`..`dasarlaut-19` (12) | `dasarlaut-bentuk-urutan`, `dasarlaut-cahaya`, `dasarlaut-palung`, `dasarlaut-salinitas`, `tekanan-kedalaman` |
+| energi | `energi-8`..`energi-13` (6) | `energi-baterai` |
+| fenomena | `fenomena-8`..`fenomena-12` (5) | - |
+| kecepatan | `kecepatan-8`..`kecepatan-13` (6) | `kecepatan-satuan`, `kecepatan-waktu` |
+| keselamatan | `keselamatan-5`..`keselamatan-14` (10) | `keselamatan-apung` |
+| kompas | `kompas-11`..`kompas-22` (12) | `kompas-arah` |
+| laut | `laut-8`..`laut-13` (6) | - |
+| lingkungan | `lingkungan-8`..`lingkungan-13` (6) | - |
+| nusantara | `nusantara-9`..`nusantara-15` (7) | - |
+| paus | `paus-6`..`paus-14` (9) | `paus-bernapas`, `paus-naik-permukaan`, `paus-semburan` |
+| petir | `petir-7`..`petir-14` (8) | `petir-jarak`, `petir-kilat-guntur` |
+| pulang | `pulang-6`..`pulang-12` (7) | `pulang-waktu` |
+| skala | `skala-7`..`skala-10` (4) | - |
+
+Selain itu ada generator soal berangka di `src/edu/generators.ts` (13C): angkanya dibuat saat bermain dan pengecohnya dari kesalahan umum, jadi tidak ada daftar tetap yang perlu diperiksa; periksa rumus di `pembahasan`-nya.
+
 ### 12D10: Buku Catatan Penjelajah (yang perlu dicek guru)
 
 Pertanyaan kesimpulan (`science-questions.ts`) dibuat saat bermain dari data siswa sendiri; teksnya Bahasa Indonesia. Pernyataan yang dianggap "didukung data" hanya dibuat bila data benar-benar mendukungnya (gerak searah angin dalam 45°; kapal lurus tanpa belok). Panduan diskusi per fenomena ada di `docs/PANDUAN-GURU-SAINS.md` dan memuat butir bertanda **[perlu dicek guru]**: musim pancaroba di wilayah sekolah, perilaku pusaran arus, dan penjelasan batu apung.

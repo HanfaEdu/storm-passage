@@ -100,6 +100,76 @@
       "petunjuk": "Benda langit yang paling dekat dengan Bumi.",
       "pembahasan": "Gaya tarik Bulan (dan Matahari) membuat air laut pasang dan surut.",
       "perluCekGuru": true
+    },
+    {
+      "id": "fenomena-8",
+      "tingkat": 1,
+      "bentuk": "benar-salah",
+      "tanya": "Pelangi muncul ketika ada tetes air di udara dan cahaya matahari.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Tetes air menguraikan cahaya.",
+      "pembahasan": "Tetes air menguraikan cahaya matahari menjadi warna-warna.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "fenomena-9",
+      "tingkat": 1,
+      "tanya": "Air laut surut berarti permukaan laut ...",
+      "pilihan": [
+        "turun",
+        "naik",
+        "membeku"
+      ],
+      "benar": 0,
+      "petunjuk": "Surut artinya berkurang.",
+      "pembahasan": "Saat surut, permukaan air laut turun dan pantai tampak lebih luas.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "fenomena-10",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Penangkal petir menyalurkan muatan listrik petir ke tanah.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Ada kabel dari ujung penangkal petir ke tanah.",
+      "pembahasan": "Kabel penangkal petir mengalirkan listrik ke tanah dengan aman.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "fenomena-11",
+      "tingkat": 2,
+      "tanya": "Puting beliung yang berbentuk corong air di laut disebut ...",
+      "pilihan": [
+        "puting beliung laut (waterspout)",
+        "pelangi",
+        "gelombang pasang"
+      ],
+      "benar": 0,
+      "petunjuk": "Nama ini sama dengan fenomena yang ada di permainan.",
+      "pembahasan": "Puting beliung yang terbentuk di atas air disebut puting beliung laut atau waterspout.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "fenomena-12",
+      "tingkat": 1,
+      "tanya": "Pelangi biasanya tampak dengan ... warna.",
+      "pilihan": [
+        "tujuh",
+        "dua",
+        "satu"
+      ],
+      "benar": 0,
+      "petunjuk": "Mejikuhibiniu.",
+      "pembahasan": "Pelangi memiliki tujuh warna: merah, jingga, kuning, hijau, biru, nila, ungu.",
+      "perluCekGuru": true
     }
   ]
 }

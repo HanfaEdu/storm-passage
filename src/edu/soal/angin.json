@@ -126,6 +126,76 @@
       "petunjuk": "Kamu sudah mencobanya di latihan zig-zag.",
       "pembahasan": "Dengan berlayar menyamping terhadap angin secara berganti sisi (zig-zag), kapal tetap bisa maju ke arah datangnya angin.",
       "perluCekGuru": true
+    },
+    {
+      "id": "angin-10",
+      "tingkat": 1,
+      "bentuk": "benar-salah",
+      "tanya": "Angin darat bertiup dari darat ke laut pada malam hari.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Malam hari darat lebih cepat dingin.",
+      "pembahasan": "Pada malam hari darat lebih dingin, sehingga angin bertiup dari darat ke laut.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "angin-11",
+      "tingkat": 1,
+      "tanya": "Alat sederhana di pelabuhan yang menunjukkan arah angin adalah ...",
+      "pilihan": [
+        "kantung angin atau bendera angin",
+        "jangkar",
+        "tali tambat"
+      ],
+      "benar": 0,
+      "petunjuk": "Alat ini mengikuti tiupan angin.",
+      "pembahasan": "Kantung angin atau bendera angin menunjuk ke arah angin bertiup.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "angin-12",
+      "tingkat": 2,
+      "tanya": "Pada siang hari, angin laut bertiup dari ...",
+      "pilihan": [
+        "laut ke darat",
+        "darat ke laut",
+        "atas ke bawah"
+      ],
+      "benar": 0,
+      "petunjuk": "Siang hari darat lebih panas daripada laut.",
+      "pembahasan": "Siang hari udara panas di darat naik, udara dari laut mengalir ke darat.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "angin-13",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Angin laut bertiup dari laut ke darat pada siang hari.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Darat cepat panas saat siang.",
+      "pembahasan": "Udara dingin dari laut bergerak menggantikan udara panas di darat.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "angin-14",
+      "tingkat": 1,
+      "tanya": "Penunjuk angin di kapal menunjuk ke arah ...",
+      "pilihan": [
+        "datangnya angin",
+        "perginya angin",
+        "dasar laut"
+      ],
+      "benar": 0,
+      "petunjuk": "Angin diberi nama menurut arah asalnya.",
+      "pembahasan": "Penunjuk angin menunjuk ke arah asal angin bertiup.",
+      "perluCekGuru": true
     }
   ]
 }

@@ -114,6 +114,104 @@
       "petunjuk": "Lihat peta Indonesia: Jawa di bawah Kalimantan.",
       "pembahasan": "Pulau Kalimantan berada di sebelah utara Pulau Jawa.",
       "perluCekGuru": true
+    },
+    {
+      "id": "nusantara-9",
+      "tingkat": 1,
+      "tanya": "Laut di sebelah selatan Pulau Jawa adalah ...",
+      "pilihan": [
+        "Samudra Hindia",
+        "Laut China Selatan",
+        "Laut Banda"
+      ],
+      "benar": 0,
+      "petunjuk": "Laut ini sangat luas dan disebut samudra.",
+      "pembahasan": "Di selatan Pulau Jawa terbentang Samudra Hindia.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "nusantara-10",
+      "tingkat": 2,
+      "tanya": "Selat Bali memisahkan Pulau Jawa dan Pulau ...",
+      "pilihan": [
+        "Bali",
+        "Lombok",
+        "Madura"
+      ],
+      "benar": 0,
+      "petunjuk": "Namanya sama dengan pulau yang dipisahkan.",
+      "pembahasan": "Selat Bali ada di antara Pulau Jawa dan Pulau Bali.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "nusantara-11",
+      "tingkat": 2,
+      "tanya": "Pelaut Bugis dan Makassar sejak dahulu terkenal sebagai ...",
+      "pilihan": [
+        "pelaut ulung",
+        "petani garam",
+        "pembuat kain tenun"
+      ],
+      "benar": 0,
+      "petunjuk": "Mereka membuat Pinisi dan berlayar jauh.",
+      "pembahasan": "Pelaut Bugis-Makassar terkenal berlayar jauh dengan Pinisi.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "nusantara-12",
+      "tingkat": 3,
+      "bentuk": "benar-salah",
+      "tanya": "Jalur rempah menghubungkan Nusantara dengan pedagang dari negeri lain.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Rempah Maluku diminati banyak bangsa.",
+      "pembahasan": "Pelayaran dan perdagangan rempah menghubungkan Nusantara dengan dunia.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "nusantara-13",
+      "tingkat": 2,
+      "tanya": "Laut Jawa terletak di antara Pulau Jawa dan Pulau ...",
+      "pilihan": [
+        "Kalimantan",
+        "Sumatra",
+        "Papua"
+      ],
+      "benar": 0,
+      "petunjuk": "Laut ini ada di sebelah utara Pulau Jawa.",
+      "pembahasan": "Laut Jawa berada di antara Pulau Jawa dan Pulau Kalimantan.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "nusantara-14",
+      "tingkat": 1,
+      "bentuk": "benar-salah",
+      "tanya": "Kapal Pinisi digerakkan oleh layar.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Pinisi adalah kapal layar tradisional.",
+      "pembahasan": "Pinisi adalah kapal layar dengan tiang dan layar.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "nusantara-15",
+      "tingkat": 2,
+      "tanya": "Pelabuhan Sunda Kelapa adalah pelabuhan tua yang terletak di kota ...",
+      "pilihan": [
+        "Jakarta",
+        "Surabaya",
+        "Makassar"
+      ],
+      "benar": 0,
+      "petunjuk": "Pelabuhan ini ada di ibu kota negara kita saat ini.",
+      "pembahasan": "Sunda Kelapa adalah pelabuhan lama di Jakarta.",
+      "perluCekGuru": true
     }
   ]
 }
