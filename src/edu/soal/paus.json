@@ -71,7 +71,143 @@
       "benar": 0,
       "petunjuk": "Paus tetap tinggal di laut.",
       "pembahasan": "Paus bernapas dengan paru-paru dan harus naik ke permukaan untuk mengambil udara.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "paus-naik-permukaan"
+    },
+    {
+      "id": "paus-6",
+      "tingkat": 1,
+      "bentuk": "benar-salah",
+      "tanya": "Paus bernapas dengan paru-paru.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Paus adalah mamalia, bukan ikan.",
+      "pembahasan": "Paus bernapas dengan paru-paru, seperti manusia.",
+      "perluCekGuru": true,
+      "konsep": "paus-bernapas"
+    },
+    {
+      "id": "paus-7",
+      "tingkat": 2,
+      "tanya": "Anak di kampung nelayan melihat uap menyembur dari kepala paus. Itu tanda paus sedang ...",
+      "pilihan": [
+        "menghembuskan napas di permukaan",
+        "makan ikan kecil",
+        "tidur di dasar laut"
+      ],
+      "benar": 0,
+      "petunjuk": "Pikirkan alat napas paus.",
+      "pembahasan": "Uap itu adalah napas hangat paus yang keluar saat ia di permukaan.",
+      "perluCekGuru": true,
+      "konsep": "paus-bernapas"
+    },
+    {
+      "id": "paus-8",
+      "tingkat": 2,
+      "tanya": "Hewan laut yang bernapas dengan paru-paru, bukan insang, adalah ...",
+      "pilihan": [
+        "paus",
+        "ikan tuna",
+        "kepiting"
+      ],
+      "benar": 0,
+      "petunjuk": "Ikan memakai insang.",
+      "pembahasan": "Paus bernapas dengan paru-paru, sedangkan ikan memakai insang.",
+      "perluCekGuru": true,
+      "konsep": "paus-bernapas"
+    },
+    {
+      "id": "paus-9",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Semburan paus adalah air laut yang diminum lalu disemprotkan keluar.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 1,
+      "petunjuk": "Ingat apa yang keluar dari lubang napas.",
+      "pembahasan": "Semburan terutama napas hangat yang mengembun menjadi kabut, bukan air yang diminum.",
+      "perluCekGuru": true,
+      "konsep": "paus-semburan"
+    },
+    {
+      "id": "paus-10",
+      "tingkat": 3,
+      "tanya": "Kabut di atas kepala paus muncul karena napas paus yang hangat bertemu udara yang ...",
+      "pilihan": [
+        "lebih dingin",
+        "lebih panas",
+        "tanpa uap air"
+      ],
+      "benar": 0,
+      "petunjuk": "Uap panas yang bertemu udara dingin akan mengembun.",
+      "pembahasan": "Napas hangat dan lembap mengembun saat bertemu udara yang lebih dingin, seperti embun di gelas dingin.",
+      "perluCekGuru": true,
+      "konsep": "paus-semburan"
+    },
+    {
+      "id": "paus-11",
+      "tingkat": 1,
+      "tanya": "Lubang di kepala paus untuk bernapas disebut ...",
+      "pilihan": [
+        "lubang napas",
+        "insang",
+        "sirip"
+      ],
+      "benar": 0,
+      "petunjuk": "Namanya sama dengan fungsinya.",
+      "pembahasan": "Paus bernapas melalui lubang napas di bagian atas kepala.",
+      "perluCekGuru": true,
+      "konsep": "paus-semburan"
+    },
+    {
+      "id": "paus-12",
+      "tingkat": 1,
+      "tanya": "Paus yang menyelam lama harus ... untuk mengambil udara.",
+      "pilihan": [
+        "naik ke permukaan",
+        "menyelam lebih dalam",
+        "menempel di karang"
+      ],
+      "benar": 0,
+      "petunjuk": "Paus tidak punya insang.",
+      "pembahasan": "Paus naik ke permukaan agar paru-parunya terisi udara.",
+      "perluCekGuru": true,
+      "konsep": "paus-naik-permukaan"
+    },
+    {
+      "id": "paus-13",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Paus dapat tinggal terus di bawah air tanpa naik karena memiliki insang.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 1,
+      "petunjuk": "Paus bukan ikan.",
+      "pembahasan": "Paus tidak punya insang. Ia harus naik ke permukaan untuk bernapas.",
+      "perluCekGuru": true,
+      "konsep": "paus-naik-permukaan"
+    },
+    {
+      "id": "paus-14",
+      "tingkat": 2,
+      "tanya": "Sebelum menyelam dalam, paus menarik napas di permukaan. Ini menunjukkan paus ...",
+      "pilihan": [
+        "membutuhkan udara dari permukaan",
+        "bernapas dengan insang",
+        "mengambil udara dari air"
+      ],
+      "benar": 0,
+      "petunjuk": "Dari mana paus mendapat udara?",
+      "pembahasan": "Paus membawa udara dari permukaan di dalam paru-parunya.",
+      "perluCekGuru": true,
+      "konsep": "paus-naik-permukaan"
     }
   ]
 }

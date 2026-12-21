@@ -29,7 +29,8 @@
       "benar": 0,
       "petunjuk": "Alat keselamatan paling dasar di kapal.",
       "pembahasan": "Jaket pelampung membuat orang tetap mengapung bila jatuh ke laut.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "keselamatan-apung"
     },
     {
       "id": "keselamatan-3",
@@ -57,6 +58,152 @@
       "benar": 0,
       "petunjuk": "Sinyal harus terdengar dari jauh.",
       "pembahasan": "Bunyi keras membantu memberi isyarat bahaya atau meminta bantuan.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "keselamatan-5",
+      "tingkat": 1,
+      "bentuk": "benar-salah",
+      "tanya": "Orang yang memakai jaket pelampung tetap mengapung walaupun sudah lelah.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Jaket pelampung berisi bahan yang ringan dan mengapung.",
+      "pembahasan": "Jaket pelampung menahan tubuh di permukaan air tanpa perlu berenang.",
+      "perluCekGuru": true,
+      "konsep": "keselamatan-apung"
+    },
+    {
+      "id": "keselamatan-6",
+      "tingkat": 2,
+      "tanya": "Anak-anak akan naik perahu kecil di pantai. Alat apung yang tepat adalah ...",
+      "pilihan": [
+        "jaket pelampung yang pas dan terikat",
+        "ban dalam tanpa tali",
+        "botol minum kosong di saku"
+      ],
+      "benar": 0,
+      "petunjuk": "Pilih yang melekat di badan dan tidak terlepas.",
+      "pembahasan": "Jaket pelampung yang pas dan terikat tetap di badan dan menahan tubuh di permukaan.",
+      "perluCekGuru": true,
+      "konsep": "keselamatan-apung"
+    },
+    {
+      "id": "keselamatan-7",
+      "tingkat": 2,
+      "bentuk": "urutkan",
+      "tanya": "Urutkan langkah menolong orang yang jatuh ke laut.",
+      "pilihan": [
+        "Berteriak memberi tahu awak kapal",
+        "Melempar pelampung",
+        "Menunjuk dan terus mengawasi orang itu",
+        "Mendekatkan kapal pelan-pelan"
+      ],
+      "benar": 0,
+      "petunjuk": "Beri tahu dulu, beri alat apung, lalu jangan kehilangan jejak.",
+      "pembahasan": "Beri tahu, lempar pelampung, awasi posisi orang itu, lalu dekati dengan pelan.",
+      "perluCekGuru": true,
+      "konsep": "keselamatan-apung"
+    },
+    {
+      "id": "keselamatan-8",
+      "tingkat": 1,
+      "tanya": "Alat yang membantu memberi tanda cahaya saat darurat di malam hari adalah ...",
+      "pilihan": [
+        "senter atau lampu isyarat",
+        "payung",
+        "bantal"
+      ],
+      "benar": 0,
+      "petunjuk": "Malam gelap, jadi butuh cahaya.",
+      "pembahasan": "Senter atau lampu isyarat terlihat dari jauh pada malam hari.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "keselamatan-9",
+      "tingkat": 2,
+      "tanya": "Sebelum melaut, nakhoda sebaiknya memeriksa ...",
+      "pilihan": [
+        "prakiraan cuaca",
+        "warna cat kapal",
+        "jumlah ikan kemarin"
+      ],
+      "benar": 0,
+      "petunjuk": "Cuaca buruk berbahaya bagi kapal.",
+      "pembahasan": "Prakiraan cuaca membantu nakhoda memutuskan apakah aman berlayar.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "keselamatan-10",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Penumpang boleh berdiri di pinggir kapal saat ombak besar.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 1,
+      "petunjuk": "Ombak membuat kapal bergoyang.",
+      "pembahasan": "Berdiri di pinggir kapal saat ombak besar berbahaya karena mudah jatuh ke laut.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "keselamatan-11",
+      "tingkat": 1,
+      "tanya": "Jika melihat orang jatuh ke laut, tindakan pertama yang tepat adalah ...",
+      "pilihan": [
+        "berteriak memberi tahu awak kapal dan melempar pelampung",
+        "ikut terjun tanpa alat apung",
+        "diam dan menunggu"
+      ],
+      "benar": 0,
+      "petunjuk": "Cepat beri tahu orang lain dan beri alat apung.",
+      "pembahasan": "Beri tahu awak kapal dan lempar pelampung agar orang itu tetap mengapung.",
+      "perluCekGuru": true,
+      "konsep": "keselamatan-apung"
+    },
+    {
+      "id": "keselamatan-12",
+      "tingkat": 3,
+      "tanya": "Jumlah jaket pelampung di kapal harus ...",
+      "pilihan": [
+        "sama dengan atau lebih banyak daripada jumlah orang",
+        "cukup untuk setengah penumpang",
+        "tidak perlu dihitung"
+      ],
+      "benar": 0,
+      "petunjuk": "Siapa saja bisa jatuh ke laut.",
+      "pembahasan": "Setiap orang harus mendapat satu jaket pelampung.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "keselamatan-13",
+      "tingkat": 2,
+      "tanya": "Tanda bahaya yang terlihat dari jauh pada siang hari adalah ...",
+      "pilihan": [
+        "kain atau bendera terang yang dilambaikan",
+        "menyalakan lampu kamar",
+        "menutup jendela kapal"
+      ],
+      "benar": 0,
+      "petunjuk": "Pilih yang menarik perhatian dari jauh.",
+      "pembahasan": "Kain berwarna terang yang dilambaikan mudah terlihat oleh kapal lain.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "keselamatan-14",
+      "tingkat": 1,
+      "bentuk": "benar-salah",
+      "tanya": "Jaket pelampung harus mudah dijangkau, bukan disimpan di tempat terkunci.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Saat darurat tidak ada waktu mencari kunci.",
+      "pembahasan": "Alat keselamatan harus mudah dicapai dengan cepat.",
       "perluCekGuru": true
     }
   ]

@@ -100,6 +100,91 @@
       "petunjuk": "Cuacanya sering berubah-ubah.",
       "pembahasan": "Masa peralihan antarmusim disebut pancaroba; cuaca sering berubah dan angin bisa kencang.",
       "perluCekGuru": true
+    },
+    {
+      "id": "cuaca-8",
+      "tingkat": 1,
+      "tanya": "Langit tiba-tiba gelap dan angin menguat di laut. Kemungkinan akan datang ...",
+      "pilihan": [
+        "hujan lebat atau badai",
+        "pelangi",
+        "salju"
+      ],
+      "benar": 0,
+      "petunjuk": "Awan gelap dan angin kencang adalah tanda cuaca buruk.",
+      "pembahasan": "Langit gelap dan angin menguat menandakan hujan lebat atau badai akan datang.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "cuaca-9",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Indonesia mengalami musim hujan dan musim kemarau.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Indonesia berada di daerah tropis.",
+      "pembahasan": "Di daerah tropis seperti Indonesia ada dua musim: hujan dan kemarau.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "cuaca-10",
+      "tingkat": 2,
+      "bentuk": "urutkan",
+      "tanya": "Urutkan peristiwa dalam daur air.",
+      "pilihan": [
+        "Air laut menguap",
+        "Uap air membentuk awan",
+        "Hujan turun"
+      ],
+      "benar": 0,
+      "petunjuk": "Air naik dulu, lalu turun.",
+      "pembahasan": "Air menguap, membentuk awan, lalu turun sebagai hujan.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "cuaca-11",
+      "tingkat": 1,
+      "tanya": "Alat untuk mengukur banyaknya hujan adalah ...",
+      "pilihan": [
+        "penakar hujan",
+        "termometer",
+        "kompas"
+      ],
+      "benar": 0,
+      "petunjuk": "Namanya mirip dengan fungsinya.",
+      "pembahasan": "Penakar hujan mengukur tinggi air hujan yang jatuh.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "cuaca-12",
+      "tingkat": 2,
+      "tanya": "Tanda yang menunjukkan hujan akan turun adalah ...",
+      "pilihan": [
+        "awan gelap menebal",
+        "langit biru bersih",
+        "bintang banyak terlihat"
+      ],
+      "benar": 0,
+      "petunjuk": "Awan hujan tampak gelap dan tebal.",
+      "pembahasan": "Awan yang gelap dan tebal biasanya membawa hujan.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "cuaca-13",
+      "tingkat": 1,
+      "bentuk": "benar-salah",
+      "tanya": "Musim kemarau memiliki hujan yang lebih sedikit daripada musim hujan.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Namanya menunjukkan sedikit hujan.",
+      "pembahasan": "Pada musim kemarau hujan lebih jarang turun.",
+      "perluCekGuru": true
     }
   ]
 }

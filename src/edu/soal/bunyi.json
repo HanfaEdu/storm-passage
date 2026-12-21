@@ -57,7 +57,8 @@
       "satuan": "m",
       "petunjuk": "Bunyi pergi ke dasar dan kembali, jadi jarak total dibagi dua.",
       "pembahasan": "1.500 × 1 = 1.500 m (pergi dan pulang); kedalamannya 1.500 ÷ 2 = 750 m.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "sonar-kedalaman"
     },
     {
       "id": "bunyi-5",
@@ -101,6 +102,64 @@
       "petunjuk": "Jarak = kecepatan × waktu.",
       "pembahasan": "340 × 3 = 1.020 m.",
       "perluCekGuru": true
+    },
+    {
+      "id": "bunyi-8",
+      "tingkat": 1,
+      "bentuk": "benar-salah",
+      "tanya": "Bunyi dihasilkan oleh benda yang bergetar.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Sentuh tenggorokan saat berbicara.",
+      "pembahasan": "Semua bunyi berasal dari getaran.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "bunyi-9",
+      "tingkat": 2,
+      "tanya": "Lumba-lumba memakai bunyi untuk ...",
+      "pilihan": [
+        "menemukan makanan dan arah di dalam air",
+        "membuat air hangat",
+        "memanggil hujan"
+      ],
+      "benar": 0,
+      "petunjuk": "Bunyi dipantulkan oleh benda di sekitarnya.",
+      "pembahasan": "Lumba-lumba memancarkan bunyi dan mendengar pantulannya.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "bunyi-10",
+      "tingkat": 2,
+      "bentuk": "angka",
+      "tanya": "Gema sonar kembali setelah 0,2 detik. Bunyi merambat 1.500 m/detik. Berapa m kedalaman laut?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 150,
+      "toleransi": 0,
+      "satuan": "m",
+      "petunjuk": "Bunyi pergi-pulang; bagi dua jarak total.",
+      "pembahasan": "1.500 × 0,2 = 300 m pergi-pulang. 300 ÷ 2 = 150 m.",
+      "perluCekGuru": true,
+      "konsep": "sonar-kedalaman"
+    },
+    {
+      "id": "bunyi-11",
+      "tingkat": 3,
+      "bentuk": "angka",
+      "tanya": "Gema sonar kembali setelah 0,1 detik. Bunyi merambat 1.500 m/detik. Berapa m kedalaman laut?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 75,
+      "toleransi": 0,
+      "satuan": "m",
+      "petunjuk": "Bunyi pergi-pulang; bagi dua jarak total.",
+      "pembahasan": "1.500 × 0,1 = 150 m pergi-pulang. 150 ÷ 2 = 75 m.",
+      "perluCekGuru": true,
+      "konsep": "sonar-kedalaman"
     }
   ]
 }

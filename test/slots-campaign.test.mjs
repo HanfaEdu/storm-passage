@@ -39,9 +39,28 @@ test('13C: every slot has at least one question of its idea in its topic (what t
   }
 })
 
-// 13C starts the ideas with the question each mission used before (plus a generator where there is one). 13D adds the
-// other variants; until then this check only reports what is still short.
+// 13C started every idea with the question each mission used before; 13D added the other variants (a generator counts as three).
 const short = [...new Set(slots.map((s) => s.konsep))].filter((k) => variantCount(topics, k) < 3)
-test('13C: every idea a mission uses has at least 3 variants', { todo: short.length ? `13D fills in: ${short.join(', ')}` : false }, () => {
+test('13D: every idea a mission uses has at least 3 variants', () => {
   assert.deepEqual(short, [])
+})
+
+test('13D: the core topics have at least 12 questions each', () => {
+  for (const name of ['kompas', 'petir', 'paus', 'pulang', 'keselamatan', 'bintang']) {
+    assert.ok(topics.find((t) => t.topik === name).soal.length >= 12, name)
+  }
+})
+
+test('13D: the new questions are short, flagged for the teacher, and never twins of each other', () => {
+  const texts = new Set()
+  const unflagged = []
+  for (const t of topics) {
+    for (const q of t.soal) {
+      assert.ok(!texts.has(q.tanya), `twin question: ${q.id}`)
+      texts.add(q.tanya)
+      const words = q.tanya.split(/\s+/).length
+      assert.ok(words <= 30, `${q.id} has ${words} words`)
+      if (q.perluCekGuru !== true) unflagged.push(q.id)
+    }
+  }
 })

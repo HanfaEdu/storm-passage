@@ -57,7 +57,8 @@
       "benar": 0,
       "petunjuk": "Bintang ini ada di dekat arah Utara.",
       "pembahasan": "Bintang Utara (Polaris) berada hampir tepat di arah Utara di belahan Bumi utara.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "bintang-navigasi-malam"
     },
     {
       "id": "bintang-5",
@@ -71,7 +72,114 @@
       "benar": 0,
       "petunjuk": "Pola bintang dihafal turun-temurun.",
       "pembahasan": "Pelaut mengenali pola rasi bintang untuk memperkirakan arah ketika tidak ada kompas.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "bintang-navigasi-malam"
+    },
+    {
+      "id": "bintang-6",
+      "tingkat": 1,
+      "bentuk": "benar-salah",
+      "tanya": "Bintang tampak bergerak di langit malam karena Bumi berputar pada porosnya.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Bumi berputar sekali dalam sehari.",
+      "pembahasan": "Putaran Bumi (rotasi) membuat bintang tampak bergerak dari timur ke barat.",
+      "perluCekGuru": true,
+      "konsep": "bintang-gerak-semu"
+    },
+    {
+      "id": "bintang-7",
+      "tingkat": 2,
+      "tanya": "Matahari tampak bergerak dari timur ke barat setiap hari. Penyebabnya adalah ...",
+      "pilihan": [
+        "rotasi Bumi",
+        "Matahari mengelilingi Bumi",
+        "Bulan menarik Matahari"
+      ],
+      "benar": 0,
+      "petunjuk": "Pikirkan gerak Bumi, bukan gerak Matahari.",
+      "pembahasan": "Bumi berputar (rotasi), sehingga Matahari tampak bergerak. Gerak ini disebut gerak semu.",
+      "perluCekGuru": true,
+      "konsep": "bintang-gerak-semu"
+    },
+    {
+      "id": "bintang-8",
+      "tingkat": 2,
+      "bentuk": "urutkan",
+      "tanya": "Urutkan apa yang tampak pada Matahari dalam sehari.",
+      "pilihan": [
+        "Terbit di timur",
+        "Naik ke tengah langit",
+        "Terbenam di barat"
+      ],
+      "benar": 0,
+      "petunjuk": "Mulai dari pagi hari.",
+      "pembahasan": "Pagi terbit di timur, siang di tengah langit, sore terbenam di barat.",
+      "perluCekGuru": true,
+      "konsep": "bintang-gerak-semu"
+    },
+    {
+      "id": "bintang-9",
+      "tingkat": 1,
+      "tanya": "Rasi Pari (Salib Selatan) tampak di langit di ...",
+      "pilihan": [
+        "belahan Bumi selatan",
+        "kutub utara",
+        "siang hari"
+      ],
+      "benar": 0,
+      "petunjuk": "Namanya mengandung kata \"Selatan\".",
+      "pembahasan": "Rasi Pari terlihat di langit malam di belahan Bumi selatan.",
+      "perluCekGuru": true,
+      "konsep": "bintang-rasi-pari"
+    },
+    {
+      "id": "bintang-10",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Rasi Pari membantu pelaut menemukan arah Selatan.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Sumbu panjang rasi ini menunjuk ke satu arah.",
+      "pembahasan": "Memanjangkan sumbu Rasi Pari menuju titik di atas arah Selatan.",
+      "perluCekGuru": true,
+      "konsep": "bintang-rasi-pari"
+    },
+    {
+      "id": "bintang-11",
+      "tingkat": 2,
+      "tanya": "Sumbu panjang Rasi Pari kira-kira menunjuk ke arah ...",
+      "pilihan": [
+        "Selatan",
+        "Utara",
+        "Timur"
+      ],
+      "benar": 0,
+      "petunjuk": "Rasi Pari dipakai untuk mencari Selatan.",
+      "pembahasan": "Garis dari sumbu panjang Rasi Pari menunjuk ke arah Selatan.",
+      "perluCekGuru": true,
+      "konsep": "bintang-rasi-pari"
+    },
+    {
+      "id": "bintang-12",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Bintang Utara hanya dipakai sebagai petunjuk di belahan Bumi utara.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 0,
+      "petunjuk": "Bintang ini hampir tepat di atas Kutub Utara.",
+      "pembahasan": "Bintang Utara tampak di belahan Bumi utara dan menunjukkan arah Utara.",
+      "perluCekGuru": true,
+      "konsep": "bintang-navigasi-malam"
     }
   ]
 }

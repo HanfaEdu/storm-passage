@@ -101,6 +101,91 @@
       "petunjuk": "Panel surya membutuhkan cahaya.",
       "pembahasan": "Cahaya matahari yang kurang membuat panel surya menghasilkan lebih sedikit listrik.",
       "perluCekGuru": true
+    },
+    {
+      "id": "energi-8",
+      "tingkat": 1,
+      "tanya": "Kapal layar memakai angin. Kapal motor memakai ...",
+      "pilihan": [
+        "bahan bakar",
+        "awan",
+        "ombak kecil"
+      ],
+      "benar": 0,
+      "petunjuk": "Mesin butuh bahan bakar atau listrik.",
+      "pembahasan": "Kapal motor digerakkan mesin yang memakai bahan bakar.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "energi-9",
+      "tingkat": 2,
+      "bentuk": "benar-salah",
+      "tanya": "Minyak bumi adalah sumber energi terbarukan.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 1,
+      "petunjuk": "Minyak bumi terbentuk sangat lama dan bisa habis.",
+      "pembahasan": "Minyak bumi tidak terbarukan karena pembentukannya memerlukan waktu jutaan tahun.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "energi-10",
+      "tingkat": 2,
+      "bentuk": "angka",
+      "tanya": "Baterai surya terisi 60%. Mesin listrik memakai 6% setiap menit. Berapa menit mesin dapat menyala?",
+      "pilihan": [],
+      "benar": 0,
+      "jawabAngka": 10,
+      "toleransi": 0,
+      "satuan": "menit",
+      "petunjuk": "Bagi isi baterai dengan pemakaian per menit.",
+      "pembahasan": "60 ÷ 6 = 10 menit.",
+      "perluCekGuru": true,
+      "konsep": "energi-baterai"
+    },
+    {
+      "id": "energi-11",
+      "tingkat": 2,
+      "tanya": "Panel surya paling banyak menghasilkan listrik saat ...",
+      "pilihan": [
+        "siang hari yang cerah",
+        "malam hari",
+        "hujan deras"
+      ],
+      "benar": 0,
+      "petunjuk": "Panel surya membutuhkan cahaya matahari.",
+      "pembahasan": "Cahaya matahari paling kuat saat siang yang cerah.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "energi-12",
+      "tingkat": 1,
+      "bentuk": "benar-salah",
+      "tanya": "Panel surya menghasilkan banyak listrik pada malam hari tanpa baterai.",
+      "pilihan": [
+        "Benar",
+        "Salah"
+      ],
+      "benar": 1,
+      "petunjuk": "Malam tidak ada cahaya matahari.",
+      "pembahasan": "Tanpa cahaya matahari, panel surya tidak menghasilkan listrik. Karena itu ada baterai.",
+      "perluCekGuru": true
+    },
+    {
+      "id": "energi-13",
+      "tingkat": 1,
+      "tanya": "Energi angin dipakai oleh kincir angin dan ...",
+      "pilihan": [
+        "layar kapal",
+        "mesin diesel",
+        "lampu senter"
+      ],
+      "benar": 0,
+      "petunjuk": "Cari yang bergerak karena didorong angin.",
+      "pembahasan": "Layar kapal didorong angin sehingga kapal bergerak.",
+      "perluCekGuru": true
     }
   ]
 }
