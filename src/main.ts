@@ -1148,6 +1148,7 @@ async function launch() {
     if (!resume) {
       resetPlayState()
       save(startRun(progress))
+      badgesAtStart = badgesNow()
     } else clearGates()
     // The reef plots come first: the floor rises to a lit shelf under each one (13-0).
     reefs = (def.reefs ?? []).map((r) => ({ ...relative(origin, r.at.fwd, r.at.right), radius: r.radius, health: r.health }))
@@ -1196,6 +1197,9 @@ async function launch() {
   let lastForm: Bentuk | undefined
   /** 13E: gates asked so far in a practice round (each takes the next idea of the topic). */
   let practiceGates = 0
+  /** 13E: the badges held when the run began, so that the result can say which one is new. */
+  const badgesNow = () => new Set([...badgeList(progress).filter((b) => b.have).map((b) => b.id as string), ...expertBadges(progress).filter((b) => b.have).map((b) => `ahli-${b.chapter}`)])
+  let badgesAtStart = new Set<string>()
   let storedPowers: BoostPower[] = []
   let tailwindLeft = 0
   let eagleLeft = 0
@@ -1543,6 +1547,12 @@ async function launch() {
         const right = flags.filter(Boolean).length
         save({ ...progress, after: recordPractice(progress.after, def.variant.topic, right, Math.max(flags.length, practiceRound)) })
         ;(view.notes ??= []).push(t('result.practice', { right, total: Math.max(flags.length, practiceRound) }))
+      }
+      // A badge earned in this run (a question count, a seventh day, a whole chapter in Expert Mode).
+      for (const id of badgesNow()) {
+        if (badgesAtStart.has(id)) continue
+        const name = id.startsWith('ahli-') ? t('badge.ahli', { chapter: t(`chapter.${id.slice(5)}` as StringKey).split(' · ')[0] }) : t(`badge.${id}` as StringKey)
+        ;(view.notes ??= []).push(t('result.badge', { name }))
       }
       // The last mission of the campaign opens the new modes: say so once.
       if (!wasOpen && afterOpen(progress)) (view.notes ??= []).push(t('result.after.opened'))
