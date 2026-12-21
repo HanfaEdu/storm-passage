@@ -181,11 +181,20 @@ Sesudah (13F):
 - HUD selam: "🐠 n jenis · m belum tercatat" (jenis yang tampil dalam 150 m) dan titik kuning kecil di radar untuk yang belum tercatat; tombol Aksi utama berbunyi "Foto Biota"; Jurnal menampilkan "Tercatat n/25" dan petunjuk tempat mencari tiap jenis yang belum tercatat (nama tetap disembunyikan).
 - `bench:quality` scenario `dive` (potato, 20 detik): 60,0 fps sebelum dan sesudah di mesin ini; **angka ini tidak membedakan** karena adegan selam di software GL selalu secepat vsync. Ukuran yang lebih berguna di dekat titik muat: panggilan gambar 16 → 18 dan segitiga 15,1 rb → 17,5 rb (potato), hewan 2 jenis/13 instance → 5 jenis/19 instance dalam 120 m.
 
+### 13A–13B: perubahan kontrol dan penghapusan Salin (untuk guru dan siswa)
+
+- **Kontrol sentuh baru (13A):** gas sekarang **tuas bertakik** yang tetap di posisinya saat jempol diangkat (mesin: mundur, henti, pelan, sedang, penuh; layar: gulung sampai penuh dalam seperempat; selam: diam, pelan, sedang, cepat), kemudi kembali lurus sendiri, satu **tombol Aksi utama** yang berubah menurut keadaan (Jawab, Selam, Muncul, Foto Biota, Sonar, Kekuatan, Klakson), dan tombol lain ada di laci "⋯". Penggeser zoom dihapus (cubit tetap bekerja). Kapal tidak lagi berhenti sendiri saat jempol lepas.
+- **Siswa yang sudah terbiasa joystick lama:** Pengaturan → Kontrol → **Gaya kontrol** → "Joystick klasik". Pengaturan itu juga memuat tangan kidal, ukuran tombol, dan transparansi; keyboard dan gamepad ikut memakai takik.
+- **Fitur Salin dihapus (13B):** "Salin hasil", "Salin laporan", dan "Salin catatan" (beserta `formatResult` dan `formatReport`) dihapus karena menyalin teks hasil siswa ke papan klip mudah membocorkan nama dan nilai ke tempat yang tidak diawasi, dan tombolnya tampil di setiap akhir misi untuk semua siswa. Gantinya **Tangkap Layar** (Mode Foto, bingkai Polos, Kartu Pelayaran, atau Kartu Biota; Bagikan atau Simpan). Kartu hanya memuat nama kapal yang diketik sendiri (opsional); tidak ada yang dikirim ke server. Tampilan `?guru=1` tetap ada, hanya tanpa tombol salin.
+- **13G, bot keseimbangan:** `scripts/bot.mjs` kini memilih takik terdekat (`snapToNotch`, `BOT_LEVER=off` untuk pedal lama). Hasil `bench:balance`: pilot mahir menyelesaikan 16/16 misi **dan dalam par 16/16** di Mudah, Normal, dan Sulit; pilot pemula menyelesaikan 16/16 di ketiganya (hanya Lepas Tambat melewati par). Remix dan Pelayaran Harian ikut diuji dengan takik yang sama oleh `npm test` (501 lulus).
+
 ## 7. Ukuran dan kinerja (12G)
 
 - `dist/index.html`: **2.200,38 kB** (gzip 1.178,39 kB; 1 kB = 1000 byte) = 2,10 MiB. Sasaran "≤ 2,2 MB" tercapai bila MB = MiB, dan **pas di batas** bila MB = 1.000.000 byte (lebih 0,4 kB). 12G tidak menambah aset; sejak 12E ukuran naik hanya dari kode dan teks.
 - `npm run bench:quality` (Chromium tanpa GPU, software GL, jadi hanya untuk membandingkan, bukan angka perangkat sebenarnya), 10 detik, 1280×720: free roam potato 2,7 fps / low 1,2 / medium 0,7 / high 0,6; misi 1 potato 3,2 / low 1,4 / medium 0,7 / high 0,6; misi Jalur Suar (18 bahaya) potato 2,1 / high 0,5. Pembanding Fase 12C: free roam potato 2,0–2,5 fps di mesin yang sama. **Angka di atas belum membuktikan ≥ 30 fps di HP**; itu hanya bisa diukur di HP sungguhan (bagian 1).
 - Tangkapan layar HP (390×844, DPR 2) ada di `docs/screenshots/fase-12/`.
+- **13G (setelah 13F):** `dist/index.html` **2.339.095 byte** (2,23 MiB), jadi sasaran "≤ 2,2 MB" **tidak lagi tercapai** (naik dari kode dan teks 13A–13F; tidak ada aset baru). `bench:quality` potato 20 detik, 1280×720, software GL: free roam 3,0 fps, misi 1 3,3 fps (sebelumnya 3,3 dan 3,5 di 13D/13E, selisih dalam derau ±0,4), selam 60,0 fps (sama dengan sebelum 13F). Angka ini hanya pembanding antarbangunan, bukan angka HP.
+- Tangkapan layar HP 13G (390×844, DPR 2): `docs/screenshots/fase-13/` (menu, misi 1 dengan tuas gas, selam dengan penanda biota, menu Setelah Tamat, Jurnal dengan Ensiklopedia).
 
 ## 8. Yang belum ada atau belum teruji (jujur)
 - 13E: pewaktu soal Mode Ahli (12 detik di tingkat Sulit) hanya dipasang di **kartu soal**; soal di gerbang jawaban memakai ruang dan waktu pelayaran sendiri. Habis waktu dihitung satu jawaban salah (bukan gagal misi).
@@ -196,6 +205,7 @@ Sesudah (13F):
 - 13F: rata-rata 12 jenis di Sedang/Tinggi tercapai (11,99 pada satu titik palung, karena laut terbuka hanya memuat 10 jenis); angka frame di HP sungguhan belum diukur.
 - 13F: penyu hijau terlihat di 20 dari 20 penyelaman (jenis "jarang" yang hidup di tiga habitat); sasaran ≥ 5/20 untuk tiga jenis tercapai, tetapi penyu hijau jadi biasa.
 - Belum diuji di HP sungguhan dan bersama siswa (bagian 1 dan 5).
+- 13A–13G: tuas gas bertakik, Tangkap Layar (Bagikan lewat Web Share files, cadangan unduh di iOS), pewaktu Mode Ahli, dan penanda biota baru **hanya diuji di Chromium tanpa GPU dan ukuran layar tiruan** (`check:layout` 4 ukuran, skrip Playwright, bot); belum dengan jempol sungguhan, HP kelas Redmi Note 10 Pro, atau siswa.
 - Dari rencana Fase 12 yang belum dibuat: lumba-lumba pemandu, ROV/biota berpendar/ventilasi hidrotermal, siklus penuh buku catatan di Sungai Dasar, klakson berarah dan baling-baling angin di Kabut Malam, titik radar kapal hantu.
 - Misi **Sungai Dasar**: penyelesaiannya (soal "urutkan" setelah naik) hanya diuji lewat tes unit; uji otomatis di peramban berhenti di kartu itu.
 - Kapal hantu di Lomba Pinisi tampak besar bila dekat kamera saat start.
