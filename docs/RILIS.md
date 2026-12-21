@@ -146,6 +146,15 @@ selalu benar setelah waktu tetap, dan bagian selam (kedalaman, sungai, paus, fot
 yang diasumsikan, bukan disimulasikan. Sonar permukaan (Peta Gema) disimulasikan sungguhan dengan lantai laut misi.
 Angka waktu manusia yang sebenarnya hanya bisa didapat dari uji dengan siswa.
 
+### 13E: mode setelah tamat (Pelayaran Harian, Remix, Latihan Topik, Mode Ahli)
+
+Semua mode membuat `MissionDef` biasa; `scripts/bot.mjs` (bot yang sama dengan `bench:balance`) memainkannya di tes:
+- **Pelayaran Harian**: 40 tanggal berbeda, bot mahir menyelesaikan semuanya di Mudah **dalam par** dan di Sulit; tidak ada tujuan di dalam karang, batu, atau gosong (Mudah, Normal, Sulit); tanggal yang sama selalu memberi misi yang sama (`test/daily.test.mjs`).
+- **Remix**: 16 misi x 3 seed x Mudah/Normal, semuanya selesai oleh bot; tujuan hanya berputar sampai 0,8 rad dan memanjang/memendek paling banyak 30 %; misi yang terikat dasar laut (selam, sonar) hanya berganti angin, cuaca dan soal (`test/remix.test.mjs`).
+- **Latihan Topik**: 10 pelampung + 10 gerbang soal, tanpa angin, karang, badai, atau batas waktu; salah menjawab di gerbang tidak merusak lambung.
+- Simpanan baru `Progress.after` (harian, remix, ahli, latihan, penghitung soal hitungan); simpanan lama terbaca kosong dan mode terkunci sampai Bab 4 selesai (`test/after.test.mjs`).
+- Bot diubah sedikit agar sesuai pemain nyata: memakai mesin saat tinggal profil sonar di laut berangin, dan untuk 140 m terakhir menuju rakit. Hasil `bench:balance` untuk 16 misi tidak berubah (Mudah 16/16 dalam par, Normal 15/16, Sulit 15/16 untuk pilot mahir).
+
 ## 7. Ukuran dan kinerja (12G)
 
 - `dist/index.html`: **2.200,38 kB** (gzip 1.178,39 kB; 1 kB = 1000 byte) = 2,10 MiB. Sasaran "≤ 2,2 MB" tercapai bila MB = MiB, dan **pas di batas** bila MB = 1.000.000 byte (lebih 0,4 kB). 12G tidak menambah aset; sejak 12E ukuran naik hanya dari kode dan teks.
@@ -153,6 +162,9 @@ Angka waktu manusia yang sebenarnya hanya bisa didapat dari uji dengan siswa.
 - Tangkapan layar HP (390×844, DPR 2) ada di `docs/screenshots/fase-12/`.
 
 ## 8. Yang belum ada atau belum teruji (jujur)
+- 13E: pewaktu soal Mode Ahli (12 detik di tingkat Sulit) hanya dipasang di **kartu soal**; soal di gerbang jawaban memakai ruang dan waktu pelayaran sendiri. Habis waktu dihitung satu jawaban salah (bukan gagal misi).
+- 13E: bagian selam dan sonar pada Pelayaran Harian diuji bot dengan kecepatan yang diasumsikan (sama dengan misi kampanye); sensus dan paus di dalamnya belum dimainkan manusia.
+- 13E: "siang/malam" pada Remix berarti langit badai atau langit bersih berbintang (belum ada siklus hari sungguhan).
 
 - Belum diuji di HP sungguhan dan bersama siswa (bagian 1 dan 5).
 - Dari rencana Fase 12 yang belum dibuat: lumba-lumba pemandu, ROV/biota berpendar/ventilasi hidrotermal, siklus penuh buku catatan di Sungai Dasar, klakson berarah dan baling-baling angin di Kabut Malam, titik radar kapal hantu.

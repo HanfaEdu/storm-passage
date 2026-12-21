@@ -215,6 +215,14 @@ export class QuizSession {
     return this.finish(cur, ok)
   }
 
+  /** 13E (Expert Mode): the time ran out. It counts as one wrong attempt, so the question can no longer be right on the first try. */
+  miss(): Answer {
+    const cur = this.current
+    if (!cur || cur.done) throw new Error('no open question')
+    cur.attempts++
+    return { verdict: 'salah', attempt: cur.attempts, done: false, petunjuk: cur.soal.petunjuk }
+  }
+
   /** What the last finished question cost; null while it is still open. */
   get lastOutcome(): Outcome | null {
     return this.current?.done ? (this.results.get(this.current.soal.id) ?? null) : null

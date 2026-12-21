@@ -2414,6 +2414,100 @@ canvas.idle {
   margin-bottom: 12px;
 }
 
+/* 13E: the countdown on a question card in Expert Mode. */
+.quiz-timer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.quiz-timer-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: #ffffff22;
+  overflow: hidden;
+}
+.quiz-timer-bar i {
+  display: block;
+  height: 100%;
+  background: #ffbc74;
+  transition: width 0.25s linear;
+}
+
+/* 13E: After the Voyage: the daily card, the practice chart, the badges; Remix stars are blue. */
+#menu .after-card,
+#menu .after-badge {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #ffffff0f;
+  overflow-wrap: anywhere;
+}
+#menu .after-card {
+  margin-bottom: 12px;
+}
+#menu .after-card .best {
+  margin: 0;
+}
+#menu .after-topics,
+#menu .after-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+#menu .after-topic {
+  display: grid;
+  gap: 3px;
+}
+#menu .after-topic .menu-button {
+  min-height: 0;
+  padding: 8px 10px;
+}
+#menu .after-bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: #ffffff22;
+  overflow: hidden;
+}
+#menu .after-bar i {
+  display: block;
+  height: 100%;
+  background: #6cc4ff;
+}
+#menu .after-badge h4 {
+  margin: 0;
+}
+#menu .after-badge.have {
+  outline: 2px solid #ffbc74;
+}
+#menu .after-badge.have .after-bar i {
+  background: #ffbc74;
+}
+#menu .after-masters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+#menu .after-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ffffff14;
+  font-size: 13px;
+}
+#menu .after-chip.have {
+  background: #ffbc7433;
+  color: #ffbc74;
+}
+#menu .stars.blue .star.on {
+  color: #6cc4ff;
+}
+
 /* 13A: the distance to the sea floor under the depth reading; amber and bold inside 3 m. */
 #dive-floor {
   margin-top: 2px;

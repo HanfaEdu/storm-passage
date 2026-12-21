@@ -573,6 +573,47 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.click('#yard-hull-biru')
   await check(page, 'shipyard maxed with looks', 'shipyard-rich')
   await page.click('#yard-back')
+  // 13E: After the Voyage. Locked first; then open with the campaign done, the page with a long day and every badge, and the
+  // mission page with its Remix and Expert buttons.
+  if (!(await page.evaluate(() => document.getElementById('menu-after')?.getAttribute('aria-disabled') === 'true'))) fail('After the Voyage must be locked before chapter 4 is done')
+  await check(page, 'main menu with the locked After the Voyage', 'menu-after-locked')
+  await page.evaluate(() => window.stormPassage.giveStars(48))
+  await page.click('#menu-after')
+  await page.waitForSelector('#after-daily')
+  await check(page, 'after the voyage (nothing done yet)', 'after')
+  await page.evaluate(() => {
+    const day = { stars: 3, time: 200, score: 2500 }
+    const daily = {}
+    for (let i = 1; i <= 9; i++) daily[`2026120${i}`] = day
+    daily[`${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}${String(new Date().getDate()).padStart(2, '0')}`] = day
+    const practice = {}
+    for (const t of ['angin', 'bintang', 'biota', 'bunyi', 'cuaca', 'dasarlaut', 'energi', 'fenomena', 'kecepatan', 'keselamatan', 'kompas', 'laut', 'lingkungan', 'nusantara', 'paus', 'petir', 'pulang', 'skala']) practice[t] = { best: 9, last: 7, total: 10, rounds: 3 }
+    const expert = Object.fromEntries(['peta-gema', 'sungai-dasar', 'turun-ke-palung', 'lepas-tambat'].map((id) => [id, { stars: 3, time: 100 }]))
+    window.stormPassage.seedAfter({ daily, practice, expert, remix: { 'lepas-tambat': { stars: 3, time: 90, score: 2000, runs: 2 } }, genRight: 25 })
+  })
+  await page.click('#after-back')
+  await page.click('#menu-after')
+  await page.waitForSelector('#after-daily')
+  await check(page, 'after the voyage (days sailed, practice chart, badges)', 'after-done')
+  await page.click('#after-back')
+  await page.click('#menu-missions')
+  await page.click('[data-mission="lepas-tambat"]')
+  await page.waitForSelector('#briefing-remix')
+  await check(page, 'briefing with Remix and Expert Mode', 'briefing-after')
+  await page.click('#briefing-back')
+  await page.click('#missions-back')
+  await page.close()
+  // The same page in English, the longest texts.
+  page = await tab('&onboarding=0&lang=en')
+  await page.evaluate(() => window.stormPassage.giveStars(48))
+  await page.click('#menu-after')
+  await page.waitForSelector('#after-daily')
+  await check(page, 'after the voyage in English', 'after-en')
+  await page.click('#after-back')
+  await page.click('#menu-missions')
+  await page.click('[data-mission="lepas-tambat"]')
+  await page.waitForSelector('#briefing-remix')
+  await check(page, 'briefing with Remix and Expert Mode in English', 'briefing-after-en')
   await page.close()
 
   }
@@ -612,6 +653,18 @@ for (const size of sizes.filter((s) => !only.length || only.includes(s.name))) {
   await page.waitForSelector('#quiz', { state: 'hidden' })
   const outcome = await page.evaluate(() => window.__quizDone)
   if (!outcome || outcome.id !== 'pulang-2') fail('quiz did not resolve with its outcome')
+  // 13E: the Expert Mode countdown on the longest question.
+  await page.evaluate(() => {
+    window.__quizDone = window.stormPassage.quiz.askTimed('pulang-2', 12)
+  })
+  await page.waitForSelector('#quiz-timer')
+  await check(page, 'quiz question with the expert timer', 'quiz-timer')
+  const right2 = await page.evaluate(() => window.stormPassage.quiz.answerOf('pulang-2'))
+  const texts2 = await page.$$eval('.quiz-choice', (nodes) => nodes.map((n) => n.textContent.replace(/^[0-9]/, '')))
+  await (await page.$$('.quiz-choice'))[texts2.findIndex((text) => text === right2)].click()
+  await page.waitForSelector('.quiz-next')
+  await page.click('.quiz-next')
+  await page.waitForSelector('#quiz', { state: 'hidden' })
   await page.evaluate(() => {
     window.__quizDone = window.stormPassage.quiz.ask('paus-2')
   })

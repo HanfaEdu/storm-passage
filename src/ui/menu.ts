@@ -27,6 +27,18 @@ export interface MissionCard {
   note?: string
   /** 12F: Nakhoda Daeng's opening line, shown in the briefing. */
   guide?: string
+  /** 13E: after the campaign a finished mission can be played as a Remix or in Expert Mode; the stars of each. */
+  variants?: { remix: number; expert: number }
+}
+
+/** 13E: the page "After the Voyage"; every text is already in the player's language. */
+export interface AfterView {
+  open: boolean
+  daily: { summary: string; done: boolean; stars: number; days: number; goal: number }
+  topics: { id: string; name: string; best: number; total: number; rounds: number }[]
+  badges: { id: string; name: string; text: string; n: number; of: number; have: boolean }[]
+  expert: { chapter: string; n: number; of: number; have: boolean }[]
+  remixStars: number
 }
 
 export interface ResultView {
@@ -48,6 +60,10 @@ export interface ResultView {
   level?: string
   /** 12E: Keping Rempah earned by this run and the purse after it. */
   coins?: { earned: number; total: number }
+  /** 13E: a line under the verdict: the practice round's first-try count, or "a new mode is open". */
+  notes?: string[]
+  /** 13E: the stars are Remix stars: drawn in blue. */
+  blue?: boolean
 }
 
 export interface MenuActions {
@@ -70,6 +86,11 @@ export interface MenuActions {
   chooseLook(kind: 'sail' | 'hull', id: string): void
   /** 13B: make a picture: the Voyage Card from the result, the notes page. */
   shot(request: ShotRequest): void
+  /** 13E: the Daily Voyage, a practice round of a topic, a remix or an expert run of a finished mission. */
+  startDaily(): void
+  startPractice(topic: string): void
+  startRemix(id: string): void
+  startExpert(id: string): void
 }
 
 /** One question for the teacher's list (`?guru=1`); text is the bank's own. */
@@ -152,6 +173,8 @@ export interface MenuData {
   notebook?: NotebookView
   shipyard?: ShipyardView
   collection?: CollectionView
+  /** 13E: After the Voyage. */
+  after?: AfterView
   /** Keping Rempah in the purse, for the menu button. */
   coins?: number
 }
@@ -380,7 +403,7 @@ export class Menu {
     }
     const title = (text: string, small = false) => add(el(small ? 'h2' : 'h1', small ? 'sub' : 'title', text))
 
-    const { hasProgress, missions, journal, distance, concepts, teacher, teacherExtra, difficulty, biota, notebook, shipyard, collection, coins } = this.data()
+    const { hasProgress, missions, journal, distance, concepts, teacher, teacherExtra, difficulty, biota, notebook, shipyard, collection, coins, after } = this.data()
     if (screen === 'menu') {
       title(t('game.name'))
       add(el('p', 'tagline', t('game.subtitle')))
@@ -398,6 +421,9 @@ export class Menu {
         button(t('menu.free'), () => this.act.startFree(), { id: 'menu-free', primary: missions.length === 0 }),
         button(t('menu.journal'), () => this.flow.openJournal(), { id: 'menu-journal' }),
         button(coins !== undefined ? `${t('menu.shipyard')} · ${coins}` : t('menu.shipyard'), () => this.flow.openShipyard(), { id: 'menu-shipyard' }),
+        ...(after
+          ? [button(t('menu.after'), () => this.flow.openAfter(), { id: 'menu-after', disabled: !after.open, hint: after.open ? undefined : t('menu.after.locked') })]
+          : []),
         button(t('settings'), () => this.act.openSettings(), { id: 'menu-settings' }),
         button(t('help'), () => this.act.openHelp(), { id: 'menu-help' }),
       )
@@ -474,6 +500,57 @@ export class Menu {
       looks(t('yard.sails'), 'sail', shipyard.sails)
       looks(t('yard.hulls'), 'hull', shipyard.hulls)
       add(button(t('missions.back'), () => this.flow.back(), { id: 'yard-back' }))
+    } else if (screen === 'after' && after) {
+      title(t('after.title'), true)
+      add(el('p', 'story', t('after.intro')))
+      // The Daily Voyage.
+      add(el('h3', undefined, t('after.daily')))
+      const day = add(el('div', 'after-card'))
+      day.id = 'after-daily-card'
+      day.append(el('p', undefined, after.daily.summary))
+      if (after.daily.done) day.append(el('p', 'best', t('after.daily.done', { n: after.daily.stars })))
+      day.append(el('small', undefined, t('after.daily.days', { n: after.daily.days, goal: after.daily.goal })))
+      day.append(button(t(after.daily.done ? 'after.daily.again' : 'after.daily.sail'), () => this.act.startDaily(), { primary: true, id: 'after-daily' }))
+      // Remix and Expert Mode: they live on the page of each finished mission.
+      add(el('h3', undefined, t('after.remix')))
+      add(el('p', 'story', t('after.remix.text', { n: after.remixStars })))
+      add(el('h3', undefined, t('after.expert')))
+      add(el('p', 'story', t('after.expert.text')))
+      const masters = add(el('div', 'after-masters'))
+      for (const e of after.expert) {
+        const chip = el('span', 'after-chip' + (e.have ? ' have' : ''), `${e.have ? '★ ' : ''}${t('badge.ahli', { chapter: t(`chapter.${e.chapter}` as StringKey).split(' · ')[0] })} · ${e.n}/${e.of}`)
+        chip.dataset.chapter = e.chapter
+        masters.append(chip)
+      }
+      // Topic Practice: a button for each topic and a small chart of the first-try answers.
+      add(el('h3', undefined, t('after.practice')))
+      add(el('p', 'story', t('after.practice.text')))
+      const grid = add(el('div', 'after-topics'))
+      for (const topic of after.topics) {
+        const cell = el('div', 'after-topic')
+        cell.append(button(topic.name, () => this.act.startPractice(topic.id), { id: `after-topic-${topic.id}` }))
+        const bar = el('span', 'after-bar')
+        bar.append(el('i'))
+        ;(bar.firstElementChild as HTMLElement).style.width = `${topic.rounds ? Math.round((100 * topic.best) / topic.total) : 0}%`
+        bar.setAttribute('role', 'img')
+        bar.setAttribute('aria-label', topic.rounds ? t('after.practice.chart', { best: topic.best, total: topic.total }) : t('after.practice.none'))
+        cell.append(bar, el('small', undefined, topic.rounds ? t('after.practice.bar', { best: topic.best, total: topic.total }) : t('after.practice.none')))
+        grid.append(cell)
+      }
+      // The collection badges.
+      add(el('h3', undefined, t('after.badges')))
+      const shelf = add(el('div', 'after-badges'))
+      for (const b of after.badges) {
+        const card = el('article', 'after-badge' + (b.have ? ' have' : ''))
+        card.dataset.badge = b.id
+        card.append(el('h4', undefined, `${b.have ? '★ ' : ''}${b.name}`), el('small', undefined, b.text))
+        const bar = el('span', 'after-bar')
+        bar.append(el('i'))
+        ;(bar.firstElementChild as HTMLElement).style.width = `${Math.round((100 * b.n) / b.of)}%`
+        card.append(bar, el('small', undefined, b.have ? t('badge.have') : t('badge.progress', { n: b.n, of: b.of })))
+        shelf.append(card)
+      }
+      add(button(t('missions.back'), () => this.flow.back(), { id: 'after-back' }))
     } else if (screen === 'missions') {
       title(t('missions.title'), true)
       const list = add(el('div', 'cards'))
@@ -516,10 +593,14 @@ export class Menu {
       }
       if (difficulty) add(this.levelChoice(difficulty))
       const list = add(el('div', 'buttons'))
-      list.append(
-        button(t('briefing.sail'), () => this.act.startMission(this.flow.missionId!), { primary: true, id: 'briefing-sail' }),
-        button(t('missions.back'), () => this.flow.back(), { id: 'briefing-back' }),
-      )
+      list.append(button(t('briefing.sail'), () => this.act.startMission(this.flow.missionId!), { primary: true, id: 'briefing-sail' }))
+      // 13E: a finished mission can be sailed again with new wind and goals, or at the hard level.
+      if (m?.variants)
+        list.append(
+          button(t('briefing.remix'), () => this.act.startRemix(m.id), { id: 'briefing-remix', hint: `${t('briefing.remix.hint')} ${t('briefing.remix.stars', { n: m.variants.remix })}` }),
+          button(t('briefing.expert'), () => this.act.startExpert(m.id), { id: 'briefing-expert', hint: `${t('briefing.expert.hint')} ${t('briefing.expert.stars', { n: m.variants.expert })}` }),
+        )
+      list.append(button(t('missions.back'), () => this.flow.back(), { id: 'briefing-back' }))
     } else if (screen === 'result' && this.result) {
       const r = this.result
       add(el('p', 'verdict ' + (r.success ? 'ok' : 'fail'), t(r.success ? 'result.success' : 'result.fail')))
@@ -544,7 +625,7 @@ export class Menu {
       if (r.level) stat(t('result.level'), r.level)
       if (r.coins) stat(t('coins.name'), t('result.coins', { n: r.coins.earned, total: r.coins.total }))
       if (r.success) {
-        const s = el('p', 'stars big')
+        const s = el('p', 'stars big' + (r.blue ? ' blue' : ''))
         s.setAttribute('aria-label', t('missions.stars', { n: r.stars }))
         for (let i = 0; i < 3; i++) {
           const on = i < r.stars
@@ -556,6 +637,7 @@ export class Menu {
         add(s)
         if (r.goals?.length === 3) add(goalList(r.goals.map((g) => g.label), r.goals.map((g) => g.done)))
         if (r.record) add(el('p', 'record', t('result.record')))
+        for (const note of r.notes ?? []) add(el('p', 'story result-note', note))
       }
       const list = add(el('div', 'buttons'))
       if (r.success)

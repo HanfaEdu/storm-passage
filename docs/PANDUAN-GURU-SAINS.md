@@ -11,6 +11,8 @@ Panduan ini untuk guru yang memakai **Nusantara X** di kelas (fase 12D10). Satu 
 
 Untuk diskusi kelas, buka game dengan alamat berakhiran `?guru=1`: halaman **Jurnal → Buku Catatan** tampil hanya-baca (pengamatan, dugaan, hasil, kesimpulan). Sejak Fase 13B tombol "Salin" dihapus; untuk diskusi kelas, siswa memakai **📷 Tangkap Layar** (Kartu Catatan) dan membagikan gambarnya.
 
+**Setelah Tamat (Fase 13E).** Setelah siswa menamatkan Bab 4 (atau langsung bila alamat berakhiran `?guru=1`), menu utama membuka **Setelah Tamat**. Untuk kelas: **Pelayaran Harian** memberi satu misi campuran yang sama untuk semua siswa pada hari itu (cocok sebagai pemanasan 10 menit); **Latihan Topik** memilih satu topik (mis. Dasar Laut) dengan 10 soal di gerbang jawaban, laut tenang, tidak bisa gagal, dan hanya menampilkan grafik kecil "benar pertama kali" (tanpa nilai); **Remix** dan **Mode Ahli** ada di halaman setiap misi yang sudah selesai. Lencana **Penjelajah Soal**, **Ahli Hitung**, **Tujuh Hari Berlayar** dan **Nakhoda Ahli** hanya penanda kemajuan; jangan dipakai sebagai nilai. Soal pada mode ini diambil dari bank yang sama (termasuk soal bertanda `perluCekGuru`), jadi pemeriksaan guru di `docs/RILIS.md` bagian 4 berlaku juga di sini.
+
 Siklus lengkap saat ini tersedia untuk **puting beliung** (misi 7, Tembok Air) dan **kapal besar** (misi 5, Sinyal Darurat). Enam fenomena lain di bawah ini punya Kartu Info Alam dan bisa dipakai sebagai bahan diskusi tanpa siklus di dalam game.
 
 Cara menilai: nilai **proses**, bukan hanya ketepatan. Siswa yang dugaannya meleset tetapi bisa menjelaskan apa yang berbeda dari bayangannya sudah berpikir ilmiah.

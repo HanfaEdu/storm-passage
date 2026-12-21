@@ -46,7 +46,7 @@ export type ObjectiveDef =
    * 12D1: a question on the board at the top and answer gates ahead. Either one fixed question (`id`) or one picked from a
    * topic (`pool`) by the player's level. `reward` is the power a right answer gives (else one is picked).
    */
-  | { type: 'gate-quiz'; id?: string; pool?: string; reward?: string }
+  | { type: 'gate-quiz'; id?: string; pool?: string; konsep?: string; reward?: string }
   /** 12D8: a question whose answer is read from the world (wind vane, compass, radar), made on the spot. */
   /** 12D7: the Strait Guard: rapid gate questions; each wrong answer calls a big wave, each right one pushes the storm back. */
   | { type: 'strait-guard'; questions: number }
@@ -71,9 +71,20 @@ export interface ScriptStep {
   action: ScriptAction
 }
 
+/** 13E: a mission made from another one or from a seed (see `after.ts`); the campaign's sixteen have none. */
+export type Variant =
+  | { kind: 'daily'; seed: number }
+  | { kind: 'remix'; base: string; seed: number }
+  | { kind: 'practice'; topic: string; seed: number }
+  | { kind: 'expert'; base: string }
+
 export interface MissionDef {
   id: string
   number: number
+  /** 13E: set on a mission that is not one of the sixteen. */
+  variant?: Variant
+  /** 13E: the seed of the wind (default: from the mission number), so that a remix has its own wind. */
+  windSeed?: number
   par: number // seconds for the time star
   /** The mission's own goal, the third star (see `scoring.ts`). */
   bonus: BonusDef
