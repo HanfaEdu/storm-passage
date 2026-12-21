@@ -9,8 +9,19 @@ import { Power } from '../src/simulation/power.ts'
 import { HazardTracker, hazardsOf, kitsOf, pickKits, relative, repairKitAmount } from '../src/world/hazards.ts'
 import { pathAlong } from '../src/game/ghost.ts'
 import { SonarLog, makeFloor, pingSpacing, profileStats } from '../src/world/seafloor.ts'
+import { notchTable } from '../src/simulation/throttle.ts'
 
 const dt = 0.05
+/**
+ * 13G: the thrust a notched lever can give. The 13A lever stays at its notch (engine: reverse, stop, slow, medium, full; sail: furled to full in
+ * quarters), so a pilot asking for 0.7 gets the nearest notch, as a player does. `BOT_LEVER=off` returns the old continuous pedal.
+ */
+export const snapToNotch = (thrust, mode) => {
+  if (process.env.BOT_LEVER === 'off') return thrust
+  let best = notchTable[mode][0].thrust
+  for (const n of notchTable[mode]) if (Math.abs(n.thrust - thrust) < Math.abs(best - thrust) - 1e-9) best = n.thrust
+  return best
+}
 const maxSeconds = 1500
 const flat = { height: () => 0, rogue: undefined }
 /** Seconds the bot takes to answer, by kind of question (it keeps sailing). */
@@ -245,6 +256,7 @@ export function play(def, level, skill) {
       }
       vessel.speedLimit = null
       vessel.slowdown = 0
+      thrust = snapToNotch(thrust, sail && !engine ? 'sail' : 'engine')
       vessel.step(dt, flat, { thrust, turn }, drive)
       if (sail) sail.power.update(dt, { load: vessel.engineLoad, calm: 0.5 })
       hull.update(dt, { slam: 0, roll: 0, speed: vessel.speed, crest: false }, rules)
