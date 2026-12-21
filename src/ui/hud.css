@@ -2519,15 +2519,20 @@ canvas.idle {
 #dive-floor[hidden] {
   display: none;
 }
-/* 13F: how many kinds of sea life are around, and how many are not yet in the encyclopedia. */
+/* 13F: how many kinds of sea life are around, and how many are not in the encyclopedia yet (a small card in the top column, under the goal card). */
 #dive-life {
-  margin-top: 2px;
-  font-size: 11px;
-  color: #b9f0e4;
-  text-align: center;
-  line-height: 1.2;
+  box-sizing: border-box;
+  align-self: flex-end;
+  width: auto !important;
   max-width: 100%;
-  overflow-wrap: anywhere;
+  padding: 3px 10px;
+  border-radius: 10px;
+  background: #0613213d;
+  border: 1px solid #ffffff1f;
+  font-size: 12px;
+  line-height: 1.2;
+  color: #b9f0e4;
+  pointer-events: none;
 }
 #dive-life[hidden] {
   display: none;
