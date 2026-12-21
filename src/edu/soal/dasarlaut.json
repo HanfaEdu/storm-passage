@@ -16,7 +16,8 @@
       "benar": 0,
       "petunjuk": "Mulai dari yang paling dangkal.",
       "pembahasan": "Dari pantai: landas kontinen (dangkal), lereng benua (curam), lalu dasar laut dalam.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "dasarlaut-bentuk-urutan"
     },
     {
       "id": "dasarlaut-2",
@@ -30,7 +31,8 @@
       "benar": 0,
       "petunjuk": "Contohnya Palung Mariana.",
       "pembahasan": "Palung laut adalah bagian laut yang sangat dalam, berbentuk lembah memanjang.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "dasarlaut-palung"
     },
     {
       "id": "dasarlaut-3",
@@ -44,7 +46,8 @@
       "benar": 0,
       "petunjuk": "Mengapa laut dalam gelap?",
       "pembahasan": "Air menyerap cahaya sehingga semakin dalam semakin gelap.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "dasarlaut-cahaya"
     },
     {
       "id": "dasarlaut-4",
@@ -58,7 +61,8 @@
       "benar": 0,
       "petunjuk": "Bayangkan lebih banyak air di atasmu.",
       "pembahasan": "Semakin dalam, semakin banyak air di atas sehingga tekanan makin besar.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "tekanan-kedalaman"
     },
     {
       "id": "dasarlaut-5",
@@ -72,7 +76,8 @@
       "benar": 0,
       "petunjuk": "Inilah sebab terbentuknya \"sungai\" di dasar laut.",
       "pembahasan": "Air yang sangat asin lebih rapat sehingga menggenang dan mengalir di dasar laut seperti sungai.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "dasarlaut-salinitas"
     },
     {
       "id": "dasarlaut-6",

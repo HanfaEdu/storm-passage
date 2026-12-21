@@ -16,6 +16,8 @@ export interface Soal extends FormFields {
   pembahasan: string
   /** 1 easy – 3 hard. */
   tingkat: 1 | 2 | 3
+  /** 13C: the idea tested. Questions with the same `konsep` are variants of each other. */
+  konsep?: string
 }
 
 export interface Topik {
@@ -106,6 +108,7 @@ export function validateTopic(raw: unknown): string[] {
     if (!s?.petunjuk) errors.push(`${where}: petunjuk missing`)
     if (!s?.pembahasan) errors.push(`${where}: pembahasan missing`)
     if (s?.tingkat !== 1 && s?.tingkat !== 2 && s?.tingkat !== 3) errors.push(`${where}: tingkat must be 1, 2 or 3`)
+    if (s?.konsep !== undefined && (typeof s.konsep !== 'string' || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s.konsep))) errors.push(`${where}: konsep must be a short lower-case word like "paus-bernapas"`)
   }
   return errors
 }

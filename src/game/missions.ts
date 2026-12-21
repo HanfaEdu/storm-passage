@@ -25,8 +25,12 @@ export type ObjectiveDef =
   | { type: 'heading-into'; chances: number }
   /** Like a buoy, but with no marker on the screen: the player sails to the written coordinate. */
   | { type: 'coordinate'; kind: 'buoy'; at: Offset; radius: number }
-  /** Show one question from the bank; continue once it is answered right. */
-  | { type: 'quiz'; id: string }
+  /**
+   * Show one question; continue once it is answered right. Either a fixed question (`id`) or, from 13C, a slot: one question
+   * of the idea `konsep` out of the topic `pool` (or made by that idea's generator). A slot gives a different question
+   * each time the mission is repeated.
+   */
+  | { type: 'quiz'; id?: string; pool?: string; konsep?: string }
   /** A strike `delay` seconds of thunder away. The player counts the gap and answers the distance. */
   | { type: 'count-thunder'; delay: number }
   /** Questions answered before leaving; the answers give the time limit: distance ÷ speed + margin. */
@@ -131,7 +135,8 @@ const coordinate = (north: number, east: number, radius = 28): ObjectiveDef => (
   at: { north, east },
   radius,
 })
-const quiz = (id: string): ObjectiveDef => ({ type: 'quiz', id })
+/** 13C: a question slot: a variant of the idea `konsep` from the topic `pool`; the history picks which one. */
+const slot = (pool: string, konsep: string): ObjectiveDef => ({ type: 'quiz', pool, konsep })
 /** 12D1: a question on answer gates (the player's level picks it from the topic's pool). */
 const gatePool = (pool: string): ObjectiveDef => ({ type: 'gate-quiz', pool })
 const gateId = (id: string): ObjectiveDef => ({ type: 'gate-quiz', id })
@@ -241,7 +246,7 @@ const defs: MissionDef[] = [
       { type: 'count-thunder', delay: 3 },
       { type: 'count-thunder', delay: 2 },
       { type: 'count-thunder', delay: 5 },
-      quiz('petir-1'),
+      slot('petir', 'petir-kilat-guntur'),
       guard(),
     ],
     script: [{ at: 1.5, action: { do: 'hint', key: 'hint.thunder' } }],
@@ -274,7 +279,7 @@ const defs: MissionDef[] = [
       { type: 'reach', kind: 'beacon', at: { fwd: 600, right: 250 }, radius: 40 },
       { type: 'rescue', kind: 'raft', at: { fwd: 700, right: 290 } },
       { type: 'rescue', kind: 'raft', at: { fwd: 770, right: 330 } },
-      quiz('keselamatan-1'),
+      slot('keselamatan', 'keselamatan-apung'),
     ],
     script: [],
     goals: 3,
@@ -286,7 +291,7 @@ const defs: MissionDef[] = [
     bonus: { kind: 'quiz-first-try', min: 3 },
     encounters: true,
     needs: 'dive',
-    objectives: [{ type: 'dive-find' }, quiz('paus-1'), quiz('paus-2'), quiz('paus-3')],
+    objectives: [{ type: 'dive-find' }, slot('paus', 'paus-bernapas'), slot('paus', 'paus-semburan'), slot('paus', 'paus-naik-permukaan')],
     script: [],
     goals: 3,
   },
@@ -302,7 +307,7 @@ const defs: MissionDef[] = [
       { kind: 'waterspout', at: { fwd: 320, right: 60 }, start: 20 },
       { kind: 'waterspout', at: { fwd: 420, right: -140 }, start: 75 },
     ],
-    objectives: [{ type: 'heading-into', chances: 2 }, quiz('petir-5'), { type: 'survive', seconds: 150 }],
+    objectives: [{ type: 'heading-into', chances: 2 }, slot('petir', 'petir-kilat-guntur'), { type: 'survive', seconds: 150 }],
     script: [
       { at: 0, action: { do: 'rogue', from: 0.7, eta: 65 } },
       { at: 100, action: { do: 'rogue', from: -0.5, eta: 40 } },
@@ -335,7 +340,7 @@ const defs: MissionDef[] = [
     bonus: { kind: 'no-assist' },
     encounters: false,
     calm: true,
-    objectives: [{ type: 'star-south', distance: 450, radius: 60 }, quiz('bintang-1'), quiz('bintang-2'), quiz('bintang-3')],
+    objectives: [{ type: 'star-south', distance: 450, radius: 60 }, slot('bintang', 'bintang-gerak-semu'), slot('bintang', 'bintang-rasi-pari'), slot('bintang', 'bintang-navigasi-malam')],
     script: [{ at: 1.5, action: { do: 'hint', key: 'hint.stars' } }],
     goals: 3,
   },
@@ -377,7 +382,7 @@ const defs: MissionDef[] = [
       { kind: 'ship', at: { fwd: 560, right: 380 }, start: 40, heading: -Math.PI / 2, speed: 6 },
     ],
     repairKits: [{ fwd: 480, right: 150 }],
-    objectives: [reachAt({ fwd: 780, right: 40 }, 32, 'harbor'), quiz('kecepatan-3')],
+    objectives: [reachAt({ fwd: 780, right: 40 }, 32, 'harbor'), slot('kecepatan', 'kecepatan-waktu')],
     script: [{ at: 1.5, action: { do: 'hint', key: 'hint.cargo' } }],
     goals: 3,
   },
@@ -396,7 +401,7 @@ const defs: MissionDef[] = [
     ],
     objectives: [
       coordinate(260, 30),
-      quiz('kompas-10'),
+      slot('kompas', 'kompas-arah'),
       coordinate(500, -90),
       field('heading'),
       coordinate(760, 20),
@@ -416,7 +421,7 @@ const defs: MissionDef[] = [
       speed: 8,
     },
     objectives: [
-      quiz('kecepatan-6'),
+      slot('kecepatan', 'kecepatan-satuan'),
       reachAt({ fwd: 220, right: 60 }, 22),
       reachAt({ fwd: 420, right: -110 }, 22),
       reachAt({ fwd: 600, right: 70 }, 22),
@@ -434,7 +439,7 @@ const defs: MissionDef[] = [
     encounters: false,
     calm: true,
     sonar: true,
-    objectives: [{ type: 'sonar-profile', points: 12, relief: 600 }, quiz('bunyi-5')],
+    objectives: [{ type: 'sonar-profile', points: 12, relief: 600 }, slot('bunyi', 'sonar-kedalaman')],
     script: [{ at: 1.5, action: { do: 'hint', key: 'hint.sonar' } }],
     goals: 3,
   },
@@ -448,7 +453,7 @@ const defs: MissionDef[] = [
     calm: true,
     needs: 'dive',
     floorSeed: 23,
-    objectives: [reachAt(riverMouth(23), 45), { type: 'river-ride', hold: 6 }, quiz('dasarlaut-5'), quiz('dasarlaut-1')],
+    objectives: [reachAt(riverMouth(23), 45), { type: 'river-ride', hold: 6 }, slot('dasarlaut', 'dasarlaut-salinitas'), slot('dasarlaut', 'dasarlaut-bentuk-urutan')],
     script: [{ at: 1.5, action: { do: 'hint', key: 'hint.river' } }],
     goals: 3,
   },
@@ -462,7 +467,7 @@ const defs: MissionDef[] = [
     calm: true,
     needs: 'dive',
     floorSeed: 17,
-    objectives: [reachAt(floorPoint(17, 720), 45), { type: 'depth-reach', meters: 52 }, quiz('dasarlaut-4'), quiz('dasarlaut-3'), quiz('dasarlaut-2')],
+    objectives: [reachAt(floorPoint(17, 720), 45), { type: 'depth-reach', meters: 52 }, slot('dasarlaut', 'tekanan-kedalaman'), slot('dasarlaut', 'dasarlaut-cahaya'), slot('dasarlaut', 'dasarlaut-palung')],
     script: [{ at: 1.5, action: { do: 'hint', key: 'hint.deep' } }],
     goals: 3,
   },

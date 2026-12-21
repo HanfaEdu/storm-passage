@@ -286,7 +286,9 @@ test('Every question a mission asks exists in the bank, and the bank stays valid
   const ids = new Set(bank.map((q) => q.id))
   for (const m of missions)
     for (const o of m.objectives) {
-      if (o.type === 'quiz') assert.ok(ids.has(o.id), `${m.id}: ${o.id}`)
+      if (o.type === 'quiz' && o.id) assert.ok(ids.has(o.id), `${m.id}: ${o.id}`)
+      // 13C: a slot names a topic and an idea, and the bank has a question of that idea in that topic.
+      if (o.type === 'quiz' && !o.id) assert.ok(bank.some((q) => q.konsep === o.konsep && q.id.startsWith(o.pool + '-')), `${m.id}: ${o.pool}/${o.konsep}`)
       if (o.type === 'gate-quiz') {
         assert.ok(o.id || o.pool, `${m.id}: a gate-quiz needs an id or a pool`)
         if (o.id) assert.ok(ids.has(o.id), `${m.id}: ${o.id}`)
@@ -367,7 +369,7 @@ test('A coordinate goal is reached by the position, and help is asked for again 
 test('A quiz goal asks once and finishes only after the answer', () => {
   const run = new MissionRunner({ ...missionById('jalur-suar'), objectives: [{ type: 'quiz', id: 'kompas-4' }], script: [], timer: undefined }, origin)
   const first = run.update(0.1, boat())
-  assert.deepEqual(first.filter((e) => e.type === 'quiz'), [{ type: 'quiz', id: 'kompas-4' }])
+  assert.deepEqual(first.filter((e) => e.type === 'quiz'), [{ type: 'quiz', id: 'kompas-4', pool: undefined, konsep: undefined }])
   assert.equal(run.update(1, boat()).filter((e) => e.type === 'quiz').length, 0, 'not asked twice')
   assert.equal(run.done, false)
   run.quizDone()
@@ -485,14 +487,14 @@ test('Mission 6 (Jejak Paus) can be finished: dive, stay near the whale, answer 
       stepDive(d, autopilot(d), 0.05)
       for (const e of run.update(0.05, { x: d.x, z: d.z, speed: 0, heading: d.heading, hull: 100, whaleDistance: whaleDistance(d) })) {
         if (e.type === 'quiz') {
-          asked.push(e.id)
+          asked.push(e.konsep)
           run.quizDone()
         }
         if (e.type === 'mission-complete') result = e
       }
     }
     assert.ok(result, `heading ${heading}: not finished, whale ${whaleDistance(d).toFixed(1)} m`)
-    assert.deepEqual(asked, ['paus-1', 'paus-2', 'paus-3'])
+    assert.deepEqual(asked, ['paus-bernapas', 'paus-semburan', 'paus-naik-permukaan'])
   }
 })
 
@@ -509,7 +511,7 @@ test('An autopilot finishes Mission 4 (Jarak Petir): three counts, three distanc
   const result = sail(missionById('jarak-petir'))
   assert.equal(result.type, 'mission-complete', JSON.stringify({ ...result, events: result.events.length }))
   assert.deepEqual(result.events.filter((e) => e.type === 'strike').map((e) => e.distance), [1029, 686, 1715])
-  assert.deepEqual(result.events.filter((e) => e.type === 'quiz').map((e) => e.id), ['petir-hitung-1', 'petir-hitung-2', 'petir-hitung-3', 'petir-1'])
+  assert.deepEqual(result.events.filter((e) => e.type === 'quiz').map((e) => e.id ?? e.konsep), ['petir-hitung-1', 'petir-hitung-2', 'petir-hitung-3', 'petir-kilat-guntur'])
 })
 
 test('An autopilot finishes Mission 8 (Pulang Sebelum Badai) inside the 60 s the answers give', () => {
@@ -573,7 +575,7 @@ test('Bintang Penunjuk: the goal lies due south, the compass and radar go dark u
 test('Bintang Penunjuk completes after the south point and three star questions', () => {
   const def = missionById('bintang-penunjuk')
   const run = new MissionRunner(def, origin)
-  assert.deepEqual(def.objectives.filter((o) => o.type === 'quiz').map((o) => o.id), ['bintang-1', 'bintang-2', 'bintang-3'])
+  assert.deepEqual(def.objectives.filter((o) => o.type === 'quiz').map((o) => o.konsep), ['bintang-gerak-semu', 'bintang-rasi-pari', 'bintang-navigasi-malam'])
   const far = run.update(1, boat({ x: 0, z: 300 }))
   assert.equal(far.some((e) => e.type === 'objective-done'), false, 'short of the 60 m ring')
   const near = run.update(1, boat({ x: 30, z: 420 }))
@@ -584,13 +586,13 @@ test('Bintang Penunjuk completes after the south point and three star questions'
   for (let i = 0; i < 6 && !end; i++) {
     for (const e of i === 0 ? near : run.update(1, boat({ x: 30, z: 420 }))) {
       if (e.type === 'quiz') {
-        asked.push(e.id)
+        asked.push(e.konsep)
         run.quizDone()
       }
       if (e.type === 'mission-complete') end = e
     }
   }
-  assert.deepEqual(asked, ['bintang-1', 'bintang-2', 'bintang-3'])
+  assert.deepEqual(asked, ['bintang-gerak-semu', 'bintang-rasi-pari', 'bintang-navigasi-malam'])
   assert.ok(end, 'the mission ends')
 })
 
@@ -665,7 +667,7 @@ test('Checkpoint: starting again resumes at that goal, with the clock, hull and 
   for (let i = 0; i < 40; i++) events.push(...second.update(0.1, at(second.markers[1], { speed: 1 })))
   for (let i = 0; i < 40; i++) events.push(...second.update(0.1, at(second.markers[2], { speed: 1 })))
   const quiz = events.find((e) => e.type === 'quiz')
-  assert.equal(quiz.id, 'keselamatan-1')
+  assert.equal(quiz.konsep, 'keselamatan-apung')
   second.quizDone()
   const end = second.update(0.1, at(second.markers[2], { hull: 100 })).find((e) => e.type === 'mission-complete')
   assert.ok(end, 'finishes without replaying the beacon')

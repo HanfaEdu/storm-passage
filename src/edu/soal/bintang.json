@@ -14,7 +14,8 @@
       "benar": 0,
       "petunjuk": "Bayangkan kamu naik komidi putar: pemandangan di sekitarmu tampak bergerak, padahal kamu yang berputar.",
       "pembahasan": "Bumi berotasi, yaitu berputar pada porosnya dari barat ke timur, satu putaran sekitar 24 jam. Karena itu bintang tampak bergerak dari timur ke barat. Gerak ini hanya tampak (gerak semu); bintang tidak mengelilingi Bumi setiap hari.",
-      "tingkat": 1
+      "tingkat": 1,
+      "konsep": "bintang-gerak-semu"
     },
     {
       "id": "bintang-2",
@@ -27,7 +28,8 @@
       "benar": 0,
       "petunjuk": "Panjangkan garis dari bintang paling atas ke bintang paling bawah salib itu. Ke mana garis itu menuju?",
       "pembahasan": "Jika garis dari bintang atas ke bintang bawah Rasi Pari diperpanjang sekitar 4,5 kali panjangnya, garis itu menuju titik di langit tepat di atas arah Selatan (kutub selatan langit). Jadi Rasi Pari menolong pelaut menemukan arah Selatan.",
-      "tingkat": 2
+      "tingkat": 2,
+      "konsep": "bintang-rasi-pari"
     },
     {
       "id": "bintang-3",
@@ -40,7 +42,8 @@
       "benar": 0,
       "petunjuk": "Pikirkan benda di langit yang terlihat jelas pada malam yang cerah.",
       "pembahasan": "Pelaut tradisional mengenali arah dari tempat bintang dan rasi bintang terbit dan terbenam, misalnya Rasi Pari di selatan. Pengetahuan itu diwariskan dari pelaut ke pelaut.",
-      "tingkat": 2
+      "tingkat": 2,
+      "konsep": "bintang-navigasi-malam"
     },
     {
       "id": "bintang-4",

@@ -14,7 +14,8 @@
       "benar": 1,
       "petunjuk": "Paus adalah mamalia, sama seperti manusia.",
       "pembahasan": "Paus adalah mamalia, bukan ikan. Ia bernapas dengan paru-paru, bukan insang.",
-      "tingkat": 1
+      "tingkat": 1,
+      "konsep": "paus-bernapas"
     },
     {
       "id": "paus-2",
@@ -27,7 +28,8 @@
       "benar": 1,
       "petunjuk": "Lubang itu adalah lubang hidung paus. Apa yang keluar saat kita mengembuskan napas?",
       "pembahasan": "Lubang itu adalah lubang hidung paus. Saat paus mengembuskan napas, udara hangat yang beruap air keluar dan mengembun menjadi kabut.",
-      "tingkat": 2
+      "tingkat": 2,
+      "konsep": "paus-semburan"
     },
     {
       "id": "paus-3",
@@ -40,7 +42,8 @@
       "benar": 0,
       "petunjuk": "Ingat alat pernapasan paus. Bisakah paru-paru mengambil oksigen dari dalam air?",
       "pembahasan": "Paru-paru tidak bisa mengambil oksigen dari dalam air, jadi paus naik ke permukaan untuk menghirup udara.",
-      "tingkat": 2
+      "tingkat": 2,
+      "konsep": "paus-naik-permukaan"
     },
     {
       "id": "paus-4",

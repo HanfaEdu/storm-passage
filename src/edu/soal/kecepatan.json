@@ -43,7 +43,8 @@
       "satuan": "km/jam",
       "petunjuk": "Bagi jarak dengan waktu.",
       "pembahasan": "60 km ÷ 3 jam = 20 km/jam.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "kecepatan-waktu"
     },
     {
       "id": "kecepatan-4",
@@ -85,7 +86,8 @@
       "satuan": "m/detik",
       "petunjuk": "36 km = 36.000 m. 1 jam = 3.600 detik.",
       "pembahasan": "36.000 m ÷ 3.600 detik = 10 m/detik.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "kecepatan-satuan"
     },
     {
       "id": "kecepatan-7",

@@ -133,7 +133,8 @@
       "jawabArah": "BL",
       "petunjuk": "Kiri berarti berlawanan arah jarum jam.",
       "pembahasan": "Dari Utara putar kiri 45° menjadi Barat Laut.",
-      "perluCekGuru": true
+      "perluCekGuru": true,
+      "konsep": "kompas-arah"
     }
   ]
 }

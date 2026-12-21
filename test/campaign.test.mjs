@@ -293,7 +293,7 @@ test('The first waterspout appears in Jarak Petir and Tembok Air has two, with a
   const wall = missionById('tembok-air')
   assert.equal(wall.phenomena.filter((p) => p.kind === 'waterspout').length, 2)
   assert.ok(wall.phenomena.some((p) => p.kind === 'debris'))
-  assert.ok(wall.objectives.some((o) => o.type === 'quiz' && o.id === 'petir-5'))
+  assert.ok(wall.objectives.some((o) => o.type === 'quiz' && o.konsep === 'petir-kilat-guntur'))
 })
 
 test('A sea floor placed at the boat\'s start has the same shape, shifted', () => {
