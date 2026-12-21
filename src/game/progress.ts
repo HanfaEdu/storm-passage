@@ -2,6 +2,7 @@
 // Pure logic plus storage helpers that never throw.
 import type { BiotaRecord } from '../edu/biota.ts'
 import { sanitizeNotebook, type Entry } from '../edu/notebook.ts'
+import { emptyAfter, sanitizeAfter, type AfterState } from './after-state.ts'
 import { clampCoins } from './coins.ts'
 import { sanitizeLook, defaultLook, type Look } from './cosmetics.ts'
 import { buy, noUpgrades, sanitizeUpgrades, type PartId, type Upgrades } from './upgrades.ts'
@@ -49,6 +50,8 @@ export interface Progress {
   seen: Record<string, number>
   /** 13C: how many runs have been started; with `seen` it tells which questions are fresh. */
   run: number
+  /** 13E: what was done after the campaign: daily voyages, remixes, practice, expert runs. */
+  after: AfterState
 }
 
 /** The history keeps at most this many entries (the newest). */
@@ -62,7 +65,7 @@ export const campaignVersion = 2
 export const progressKey = 'storm-passage.progress'
 
 export function emptyProgress(): Progress {
-  return { unlocked: 1, best: {}, journal: [], distance: 0, edu: {}, nature: [], biota: {}, bestCombo: 0, notebook: [], coins: 0, upgrades: noUpgrades(), cosmetics: defaultLook(), order: campaignVersion, seen: {}, run: 0 }
+  return { unlocked: 1, best: {}, journal: [], distance: 0, edu: {}, nature: [], biota: {}, bestCombo: 0, notebook: [], coins: 0, upgrades: noUpgrades(), cosmetics: defaultLook(), order: campaignVersion, seen: {}, run: 0, after: emptyAfter() }
 }
 
 export function sanitizeProgress(raw: unknown): Progress {
@@ -117,6 +120,7 @@ export function sanitizeProgress(raw: unknown): Progress {
       if (value > out.run) out.run = value
     }
   }
+  out.after = sanitizeAfter(o.after)
   if (Array.isArray(o.nature)) out.nature = o.nature.filter((e): e is string => typeof e === 'string').slice(0, 50)
   out.notebook = sanitizeNotebook(o.notebook)
   out.coins = clampCoins(o.coins)
@@ -178,6 +182,7 @@ export function recordResult(
     order: p.order,
     seen: p.seen,
     run: p.run,
+    after: p.after,
   }
 }
 

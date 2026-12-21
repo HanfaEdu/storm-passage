@@ -89,7 +89,7 @@ export type RunnerEvent =
   /** Show a question; answer with `quizDone()`. `question` is set when it was made on the spot. */
   | { type: 'quiz'; id?: string; pool?: string; konsep?: string; question?: Soal }
   /** 12D1: ask a question with answer gates (or on the card if it does not fit); answer with `quizDone()`. */
-  | { type: 'gate-quiz'; id?: string; pool?: string; reward?: string }
+  | { type: 'gate-quiz'; id?: string; pool?: string; konsep?: string; reward?: string }
   /** 12D7: the Strait Guard round: `questions` rapid gate questions; answer with `quizDone()` when it is over. */
   | { type: 'strait'; questions: number }
   /** 12D8: a question read from the world; the caller builds it (it knows the wind, compass and radar). */
@@ -567,7 +567,7 @@ export class MissionRunner {
       events.push({ type: 'quiz', id: o.id, pool: o.pool, konsep: o.konsep })
     } else if (o.type === 'gate-quiz') {
       this.waiting = true
-      events.push({ type: 'gate-quiz', id: o.id, pool: o.pool, reward: o.reward })
+      events.push({ type: 'gate-quiz', id: o.id, pool: o.pool, reward: o.reward, ...(o.konsep ? { konsep: o.konsep } : {}) })
     } else if (o.type === 'strait-guard') {
       this.waiting = true
       events.push({ type: 'strait', questions: o.questions })

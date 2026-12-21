@@ -65,14 +65,44 @@ export class QuizCard {
     this.hooks.onOpen(false)
   }
 
-  ask(session: QuizSession, id: string, fresh = false): Promise<Outcome> {
+  /** `seconds` (13E, Expert Mode) puts a countdown on the card: when it runs out the answer counts as one miss, and it starts again. */
+  ask(session: QuizSession, id: string, fresh = false, seconds: number | null = null): Promise<Outcome> {
     const asked = session.ask(id)
     return new Promise((resolve) => {
+      let ticking: number | undefined
       const card = this.questionCard(session, asked, fresh, () => {
+        window.clearInterval(ticking)
         const outcome = session.lastOutcome ?? { id, attempts: 1, firstTry: true }
         this.close()
         resolve(outcome)
       })
+      if (seconds) {
+        const timer = el('p', 'quiz-timer')
+        timer.id = 'quiz-timer'
+        const bar = el('span', 'quiz-timer-bar')
+        const fill = el('i')
+        bar.append(fill)
+        const label = el('span', undefined, t('quiz.timer', { s: seconds }))
+        timer.append(bar, label)
+        card.insertBefore(timer, card.children[1] ?? null)
+        let left = seconds
+        ticking = window.setInterval(() => {
+          if (session.lastOutcome) {
+            window.clearInterval(ticking)
+            return
+          }
+          left = Math.max(0, left - 0.25)
+          fill.style.width = `${Math.round((100 * left) / seconds)}%`
+          label.textContent = t('quiz.timer', { s: Math.ceil(left) })
+          if (left > 0) return
+          left = seconds
+          const miss = session.miss()
+          this.hooks.cue('wrong')
+          const feedback = card.querySelector('.quiz-feedback')
+          feedback?.replaceChildren(el('p', 'quiz-verdict wrong', t('quiz.timeout')), el('p', undefined, `${t('quiz.hint')}: ${miss.petunjuk}`))
+        }, 250)
+        fill.style.width = '100%'
+      }
       this.show(card)
       card.querySelector<HTMLButtonElement>('.quiz-choice')?.focus({ preventScroll: true })
     })

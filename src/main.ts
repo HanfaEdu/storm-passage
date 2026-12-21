@@ -64,6 +64,10 @@ import { chapterOf, chapters, isOpen, legacyOrder, slotOf, waitsFor } from './ga
 import { Cargo, slamLimit } from './game/cargo.ts'
 import { faster, ghostAt, ghostKey, loadTrack, pathAlong, Recorder, type Track } from './game/ghost.ts'
 import { isPlayable, missionById, missions as missionList, nextMission, unlockAfter, type MissionDef } from './game/missions.ts'
+import { addGenRight, daysSailed, sanitizeAfter, practiceRound, recordDaily, recordExpert, recordPractice, recordRemix } from './game/after-state.ts'
+import { afterOpen, collection as badgeList, expertBadges, expertId, practiceConcepts, practiceId, practiceKonsep, remixStars, resolveMission, badgeGoals } from './game/after.ts'
+import { dailyId, dailyNumber, dateSeed } from './game/daily.ts'
+import { remixId } from './game/remix.ts'
 import {
   addDistance,
   addJournal,
@@ -81,7 +85,7 @@ import { Hud } from './ui/hud.ts'
 import './ui/hud.css'
 import { needsOnboarding, runOnboarding } from './ui/help.ts'
 import { baseRadarRange } from './ui/radar.ts'
-import { Menu, type CollectionView, type MissionCard, type NotebookView, type ShipyardView, type ResultView, type TeacherExtra, type TeacherTopic } from './ui/menu.ts'
+import { Menu, type AfterView, type CollectionView, type MissionCard, type NotebookView, type ShipyardView, type ResultView, type TeacherExtra, type TeacherTopic } from './ui/menu.ts'
 import { QuizCard } from './ui/quiz-card.ts'
 import { ShotUi } from './ui/shot-ui.ts'
 import { modalOpen } from './ui/layout.ts'
@@ -242,6 +246,16 @@ async function launch() {
     t('goal.time', { par: minutes(m.par) }),
     bonusName(m.bonus),
   ]
+  /** The title of a mission as the player reads it: a remix or an expert run wears its base title with a tag. */
+  const titleOf = (m: MissionDef) => {
+    const v = m.variant
+    const base = t(`m${m.number}.title` as StringKey)
+    if (!v) return base
+    if (v.kind === 'remix') return `${base} · ${t('variant.remix')}`
+    if (v.kind === 'expert') return `${base} · ${t('variant.expert')}`
+    if (v.kind === 'practice') return `${base} · ${t(`topic.${v.topic}` as StringKey)}`
+    return base
+  }
   const bonusName = (b: BonusDef) => {
     switch (b.kind) {
       case 'hull':
@@ -264,6 +278,25 @@ async function launch() {
         return t('bonus.beat-ghost')
     }
   }
+  /** The date seed of today (the local calendar day); `?debug=1&day=20261221` sets another one for tests. */
+  const dayOverride = options.get('debug') === '1' ? /^\d{8}$/.exec(options.get('day') ?? '')?.[0] : undefined
+  const today = () => (dayOverride ? Number(dayOverride) : dateSeed(new Date()))
+  /** 13E: the page After the Voyage. */
+  const afterView = (): AfterView => {
+    const record = progress.after.daily[String(today())]
+    const topicList = topics.filter((x) => x.soal.length >= 10)
+    return {
+      open: afterOpen(progress, teacherMode),
+      daily: { summary: t(`m${dailyNumber}.summary` as StringKey), done: !!record, stars: record?.stars ?? 0, days: daysSailed(progress.after), goal: badgeGoals.days },
+      topics: topicList.map((x) => {
+        const r = progress.after.practice[x.topik]
+        return { id: x.topik, name: t(`topic.${x.topik}` as StringKey), best: r?.best ?? 0, total: r?.total ?? practiceRound, rounds: r?.rounds ?? 0 }
+      }),
+      badges: badgeList(progress).map((b) => ({ id: b.id, name: t(`badge.${b.id}` as StringKey), text: t(`badge.${b.id}.text` as StringKey), n: b.n, of: b.of, have: b.have })),
+      expert: expertBadges(progress),
+      remixStars: remixStars(progress),
+    }
+  }
   const cards = (): MissionCard[] =>
     demoCards ??
     missionList.map((m) => ({
@@ -280,6 +313,10 @@ async function launch() {
       goalNames: goalNames(m),
       bestGoals: progress.best[m.id]?.goals,
       bestScore: bestScore(progress, m.id),
+      variants:
+        afterOpen(progress, teacherMode) && progress.best[m.id]
+          ? { remix: progress.after.remix[m.id]?.stars ?? 0, expert: progress.after.expert[m.id]?.stars ?? 0 }
+          : undefined,
       locked: !isOpen(m.id, progress) || !isPlayable(m),
       soon: !isPlayable(m),
     }))
@@ -377,7 +414,7 @@ async function launch() {
       return {
         frame,
         scene: true,
-        title: def ? t(`m${def.number}.title` as StringKey) : t('menu.free'),
+        title: def ? titleOf(def) : t('menu.free'),
         stars: frame === 'voyage' && best ? best.stars : undefined,
         score: frame === 'voyage' && best?.score ? best.score : undefined,
       }
@@ -1036,13 +1073,14 @@ async function launch() {
     controls.resetLevers()
     endSession()
     stormOver = false
-    const def = flow.mode === 'mission' && flow.missionId ? missionById(flow.missionId) : undefined
+    const def = flow.mode === 'mission' && flow.missionId ? resolveMission(flow.missionId) : undefined
     if (!def) return
     // Starting again from a checkpoint keeps the answers already given and the goals already reached.
     const resume = resumeNext && lastCheckpoint?.id === def.id ? lastCheckpoint : null
     resumeNext = false
     if (!resume) lastCheckpoint = null
-    const level = store.value.difficulty
+    // 13E: Expert Mode is always the hard level, whatever the setting says.
+    const level: Difficulty = def.variant?.kind === 'expert' ? 'sulit' : store.value.difficulty
     const gear = gearOf(progress.upgrades)
     const base = rulesFor(level)
     // 12E: the Ulin Hull takes less damage from everything that uses the difficulty's damage factor.
@@ -1062,7 +1100,7 @@ async function launch() {
       // The same mission always has the same wind. The battery is not part of a checkpoint: a restart gets 60%.
       sail: def.wind
         ? {
-            field: new WindField(def.number * 7919 + 13, {
+            field: new WindField(def.windSeed ?? def.number * 7919 + 13, {
               from: origin.heading + def.wind.from,
               speed: def.wind.speed,
               shifts: def.wind.shifts,
@@ -1132,9 +1170,16 @@ async function launch() {
   /** Show one question; its result goes into the saved progress. Used by the quiz missions (11C). */
   /** 13C: ids of the questions shown for the first time (they get the "Baru!" ribbon). */
   const freshIds = new Set<string>()
-  async function askQuestion(id: string) {
-    const outcome = await quiz.ask(quizSession, id, freshIds.delete(id))
+  /** A finished question goes into the progress; a generated one answered right at the first go counts for "Ahli Hitung" (13E). */
+  function recordAnswer(outcome: { id: string; attempts: number; firstTry: boolean }) {
     save(recordQuiz(progress, outcome.id, outcome.attempts, outcome.firstTry))
+    if (outcome.firstTry && outcome.id.startsWith('gen-')) save({ ...progress, after: addGenRight(progress.after) })
+  }
+  async function askQuestion(id: string) {
+    // Expert Mode puts the level's answer timer on the cards.
+    const seconds = session?.def.variant?.kind === 'expert' ? session.rules.quizTimer : null
+    const outcome = await quiz.ask(quizSession, id, freshIds.delete(id), seconds)
+    recordAnswer(outcome)
     return outcome
   }
   // ── 12D: answer gates, combo, crew spirit and powers ──
@@ -1149,6 +1194,8 @@ async function launch() {
   let reviewGiven = false
   /** 13C: the form of the question asked last, so the next one tries a different form. */
   let lastForm: Bentuk | undefined
+  /** 13E: gates asked so far in a practice round (each takes the next idea of the topic). */
+  let practiceGates = 0
   let storedPowers: BoostPower[] = []
   let tailwindLeft = 0
   let eagleLeft = 0
@@ -1176,7 +1223,9 @@ async function launch() {
     combo = new Combo()
     comboPaid = false
     guideCheered = false
-    adaptive = new Adaptive(startLevel(session?.level ?? 'normal'))
+    // Expert Mode starts with the questions of level 3; practice and the rest start by the level.
+    adaptive = new Adaptive(session?.def.variant?.kind === 'expert' ? 3 : startLevel(session?.level ?? 'normal'))
+    practiceGates = 0
     usedQuestions.clear()
     reviewGiven = false
     lastForm = undefined
@@ -1359,7 +1408,8 @@ async function launch() {
       sound.cue('wrong')
       missionWorld.markGate(ev.choice, false)
       if (strait) callStraitWave()
-      const damage = wrongGateDamage(session.level) * gearOf(progress.upgrades).hullDamage
+      // Practice cannot fail: a wrong gate costs nothing.
+      const damage = session.def.variant?.kind === 'practice' ? 0 : wrongGateDamage(session.level) * gearOf(progress.upgrades).hullDamage
       if (damage > 0) hull.hit(damage)
       run.note = t('gate.wrong.short', { label })
       run.noteKind = 'wrong'
@@ -1369,7 +1419,7 @@ async function launch() {
     sound.cue('checkpoint')
     missionWorld.markGate(ev.choice, true)
     const outcome = quizSession.lastOutcome ?? { id: run.asked.id, attempts: 1, firstTry: true }
-    save(recordQuiz(progress, outcome.id, outcome.attempts, outcome.firstTry))
+    recordAnswer(outcome)
     run.note = t('gate.right.short')
     run.noteKind = 'ok'
     toast.push({ id: 'gate-note', kind: 'ok', text: t('gate.right', { text: answer.pembahasan ?? '' }), duration: 9000 })
@@ -1453,12 +1503,12 @@ async function launch() {
     const won = event.type === 'mission-complete'
     const view: ResultView = {
       success: won,
-      title: t(`m${def.number}.title` as StringKey),
+      title: titleOf(def),
       reason: won ? undefined : `${t(`result.reason.${event.reason}` as StringKey)} ${t('daeng.fail')}`,
       time: minutes(event.time),
       hull: `${Math.round(hull.value)}%`,
       stars: won ? event.stars : 0,
-      hasNext: won && nextMission(def.id) !== undefined,
+      hasNext: won && !def.variant && nextMission(def.id) !== undefined,
       level: t(`difficulty.${level}` as StringKey),
       canResume: !won && lastCheckpoint?.id === def.id,
     }
@@ -1469,14 +1519,34 @@ async function launch() {
       view.record = isNewRecord(progress, def.id, event.score)
     }
     sound.cue(won ? 'complete' : 'fail')
-    if (won) {
-      // 12E: Keping Rempah for the stars and the score.
+    const kind = def.variant?.kind
+    const wasOpen = afterOpen(progress)
+    // 12E: Keping Rempah for the stars and the score (a practice round pays none, and a day's voyage pays once).
+    const dayDone = def.variant?.kind === 'daily' && !!progress.after.daily[String(def.variant.seed)]
+    if (won && kind !== 'practice' && !dayDone) {
       const earned = missionCoins(event.stars, event.score)
       save(addCoins(progress, earned))
       view.coins = { earned, total: progress.coins }
     }
-    if (won)
-      save(recordResult(progress, def.id, unlockAfter(def.id) - 1, event.stars, event.time, { score: event.score, goals: event.goals }))
+    if (won) {
+      const run = { stars: event.stars, time: event.time, score: event.score }
+      if (!def.variant) save(recordResult(progress, def.id, unlockAfter(def.id) - 1, event.stars, event.time, { score: event.score, goals: event.goals }))
+      else if (def.variant.kind === 'daily') {
+        save({ ...progress, after: recordDaily(progress.after, String(def.variant.seed), run) })
+        if (dayDone) (view.notes ??= []).push(t('result.day.again'))
+      } else if (def.variant.kind === 'remix') {
+        save({ ...progress, after: recordRemix(progress.after, def.variant.base, run) })
+        view.blue = true
+      } else if (def.variant.kind === 'expert') save({ ...progress, after: recordExpert(progress.after, def.variant.base, run) })
+      else if (def.variant.kind === 'practice') {
+        const flags = quizSession.firstTryFlags()
+        const right = flags.filter(Boolean).length
+        save({ ...progress, after: recordPractice(progress.after, def.variant.topic, right, Math.max(flags.length, practiceRound)) })
+        ;(view.notes ??= []).push(t('result.practice', { right, total: Math.max(flags.length, practiceRound) }))
+      }
+      // The last mission of the campaign opens the new modes: say so once.
+      if (!wasOpen && afterOpen(progress)) (view.notes ??= []).push(t('result.after.opened'))
+    }
     // 12F: the quickest run of a race is kept (one recording) and becomes the next ghost.
     if (won && session.ghost) {
       const run = session.ghost.recorder.finish(def.id, event.time)
@@ -1551,7 +1621,10 @@ async function launch() {
       }
     } else if (event.type === 'gate-quiz') {
       const runner = session.runner
-      const soal = event.id ? allQuestions.find((q) => q.id === event.id) : fromPool(event.pool ?? '')
+      // Practice takes the ideas of the topic one after the other, those with a generator first.
+      const practice = session.def.variant?.kind === 'practice'
+      const konsep = practice ? practiceKonsep(practiceConcepts(topics.find((x) => x.topik === event.pool)?.soal ?? []), practiceGates++) : event.konsep
+      const soal = event.id ? allQuestions.find((q) => q.id === event.id) : fromPool(event.pool ?? '', konsep)
       if (!soal) runner.quizDone()
       else void askGates(soal, event.reward).then(() => runner.quizDone())
     } else if (event.type === 'strait') {
@@ -1638,6 +1711,10 @@ async function launch() {
         menu.render()
       },
       shot: (request) => void shotUi.make(request),
+      startDaily: () => flow.launch(dailyId(today())),
+      startPractice: (topic) => flow.launch(practiceId(topic, 1 + Math.floor(Math.random() * 99999))),
+      startRemix: (id) => flow.launch(remixId(id, 1 + Math.floor(Math.random() * 99999))),
+      startExpert: (id) => flow.launch(expertId(id)),
       showWeb: () => void quiz.showWeb({ pool: biotaList.filter((b) => progress.biota[b.id]?.identified).map((b) => b.id) }),
     },
     () => ({
@@ -1653,6 +1730,7 @@ async function launch() {
       notebook: notebookView(),
       shipyard: shipyardView(),
       collection: collectionView(),
+      after: afterView(),
       coins: progress.coins,
     }),
   )
@@ -1729,6 +1807,8 @@ async function launch() {
             quizSession.add(q)
             return askQuestion(q.id)
           },
+          /** 13E (debug): a question card with the Expert Mode countdown. */
+          askTimed: (id: string, seconds: number) => quiz.ask(quizSession, id, false, seconds),
           /** 13C (debug): the variant a mission slot would ask now. */
           slot: (pool: string, konsep: string) => {
             const soal = fromPool(pool, konsep)
@@ -1789,6 +1869,18 @@ async function launch() {
         bottles: () => session?.bottles.map((b) => ({ ...b })) ?? [],
         /** 12D10 test hooks: the notebook cycle state, and a notebook filled from outside. */
         concludeLab: () => concludeLab(),
+        /** 13E test hooks: the mission being played, the saved after-the-voyage state, and a finished run. */
+        mission: () =>
+          session
+            ? { id: session.def.id, variant: session.def.variant ?? null, level: session.level, adaptive: adaptive.level, goals: session.def.objectives.length, calm: !!session.def.calm, wind: session.def.wind ?? null, par: session.def.par }
+            : null,
+        afterState: () => progress.after,
+        seedAfter: (raw: unknown) => {
+          save({ ...progress, after: sanitizeAfter(raw) })
+          menu.render()
+        },
+        finishRun: (stars = 3, won = true) =>
+          finish(won ? { type: 'mission-complete', stars, goals: [true, stars > 1, stars > 2], score: 1500 + stars * 100, time: 100, hull: 90 } : { type: 'mission-failed', reason: 'hull', time: 40 }),
         /** 12E test hooks: coins and stars given from outside. */
         giveCoins: (n: number) => {
           save(addCoins(progress, n))
