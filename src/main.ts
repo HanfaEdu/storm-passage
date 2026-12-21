@@ -37,7 +37,7 @@ import { chooseReward, powerNumbers, wrongGateDamage } from './game/powers.ts'
 import { biota as biotaList, biotaById, photoRange, photoResult, scares, type PhotoResult } from './edu/biota.ts'
 import { iconOf } from './edu/biota-icons.ts'
 import { Census, plotsDone, type CensusTable } from './edu/census.ts'
-import { activeKinds, shapeOf, spawnsAround, type Patch } from './world/reef.ts'
+import { habitatHint, luckFrom, selectLife, spawnsAround, type Patch } from './world/reef.ts'
 import { lookOf } from './dive/biota-view.ts'
 import { Ocean } from './ocean/grid.ts'
 import { Lens } from './render/post.ts'
@@ -50,7 +50,7 @@ import { Power } from './simulation/power.ts'
 import { deadAngle, sailPush, WindField, windRef, wrapPi, type SailPush } from './simulation/wind.ts'
 import { FpsGuard } from './game/fps-guard.ts'
 import { Flow } from './game/flow.ts'
-import { detectDevice, isSetting, lighterLevel, resolveQuality, skipFrame } from './game/quality.ts'
+import { detectDevice, isSetting, lifeBudget, lighterLevel, resolveQuality, skipFrame } from './game/quality.ts'
 import { Hull, damageLevel } from './game/hull.ts'
 import { MissionWorld } from './world/objects.ts'
 import { HazardTracker, hazardsOf, kitsOf, pickKits, relative, repairKitAmount, type Hazard, type Kit } from './world/hazards.ts'
@@ -78,7 +78,7 @@ import {
   recordResult,
   isNewRecord,
   bestScore,
-  saveProgress, recordIdentified, recordPhoto, startRun, markSeen } from './game/progress.ts'
+  saveProgress, recordDive, recordIdentified, recordPhoto, startRun, markSeen } from './game/progress.ts'
 import { browserStore } from './game/settings.ts'
 import { mountFps } from './ui/fps.ts'
 import { Hud } from './ui/hud.ts'
@@ -577,6 +577,13 @@ async function launch() {
     const s = Math.floor(seconds)
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
   }
+  /** 13F: "Often found in seagrass meadows" for a kind that is not logged yet. */
+  const hintText = (id: string) => {
+    const h = habitatHint(id)
+    if (h.when === 'mission') return t('bio.hint.mission')
+    const places = h.places.map((p) => t(`hab.${p}` as StringKey)).join(t('bio.hint.or'))
+    return t(h.when === 'night' ? 'bio.hint.night' : 'bio.hint', { places })
+  }
   const save = (next: typeof progress) => {
     progress = next
     saveProgress(progress)
@@ -634,6 +641,24 @@ async function launch() {
   let censusTable: CensusTable = {}
   const runIdentified = new Set<string>()
   let lastScareAt = -99
+  /** 13F: kinds that were on screen this dive, how many times the life was loaded, and what the marker "Biota di sekitar" says. */
+  const diveSeen = new Set<string>()
+  let diveLoads = 0
+  let lifeInfo: { kinds: number; unrecorded: number; dots: { x: number; z: number; id: string }[] } | null = null
+  /** A night mission: lantern fish come up near the surface (`kabut-malam`, `bintang-penunjuk` and any calm, starry mission such as a night Remix). */
+  const nightDive = () => !!session && (session.def.calm === true || session.def.id === 'kabut-malam' || session.def.id === 'bintang-penunjuk')
+  /** The marker's numbers as of now: a kind identified a moment ago is no longer "not logged". */
+  const liveLife = (info: NonNullable<typeof lifeInfo>) => {
+    const dots = info.dots.filter((d) => !progress.biota[d.id]?.identified)
+    return { kinds: info.kinds, unrecorded: dots.length, dots }
+  }
+  /** The dive is over: kinds not met raise their pity, kinds met lose it (short dips change nothing). */
+  function closeDiveLife() {
+    if (diveLoads > 0) save(recordDive(progress, biotaList.map((b) => b.id).filter((id) => id !== 'paus'), diveSeen, diveLoads))
+    diveSeen.clear()
+    diveLoads = 0
+    lifeInfo = null
+  }
   const lifeSeed = () => floor.seed * 131 + 17
   const worldDepth = (lx: number, lz: number) => depthAt(floor, diveOrigin.x + lx, diveOrigin.z + lz)
   const shiftPatch = (p: Patch): Patch => ({ ...p, x: p.x - diveOrigin.x, z: p.z - diveOrigin.z })
@@ -644,11 +669,26 @@ async function launch() {
     const wz = diveOrigin.z + diveWorld.z
     // 13-0: the census counts parrotfish, so in a reef mission their school comes first and is never cut by the limits
     // of a light graphics level (before this, Sangat Hemat often left the plot with no fish to count).
-    const found = spawnsAround(lifeSeed(), wx, wz, (x, z) => depthAt(floor, x, z), reefs)
+    // 13F: night missions bring lantern fish up, and a kind missed in earlier dives gets a little luckier (pity).
+    const found = spawnsAround(lifeSeed(), wx, wz, (x, z) => depthAt(floor, x, z), reefs, { night: nightDive(), luck: luckFrom(progress.biotaMiss) })
     if (session?.def.reefs) found.sort((a, b) => Number(b.id === 'ikan-kakatua' && !!b.patch) - Number(a.id === 'ikan-kakatua' && !!a.patch))
-    const all = activeKinds(found, quality.kinds)
-    let schools = 0
-    const picked = all.filter((sp) => (sp.n > 1 && shapeOf[sp.id] === 'ikan' ? ++schools <= quality.schools : true))
+    const missed = new Set(Object.keys(progress.biotaMiss))
+    const picked = selectLife(found, lifeBudget(quality), {
+      pinned: session?.def.reefs ? (sp) => sp.id === 'ikan-kakatua' && !!sp.patch : undefined,
+      prefer: missed,
+    })
+    diveLoads++
+    for (const sp of picked) diveSeen.add(sp.id)
+    // The marker "Biota di sekitar": the kinds on show within 150 m of here, and the nearest of those not yet logged shows on the radar.
+    const nearPicked = picked.filter((sp) => Math.hypot(sp.x - wx, sp.z - wz) <= 150)
+    const kinds = new Set(nearPicked.map((sp) => sp.id))
+    const fresh: { x: number; z: number; id: string }[] = []
+    for (const id of kinds) {
+      if (progress.biota[id]?.identified) continue
+      const nearest = nearPicked.find((sp) => sp.id === id)!
+      fresh.push({ id, x: nearest.x, z: nearest.z })
+    }
+    lifeInfo = { kinds: kinds.size, unrecorded: fresh.length, dots: fresh.slice(0, 8) }
     lifePatches = []
     for (const sp of picked) if (sp.patch && !lifePatches.includes(sp.patch)) lifePatches.push(sp.patch)
     deep.life.set(
@@ -843,6 +883,7 @@ async function launch() {
     refreshHud()
   }
   function resetDive() {
+    closeDiveLife()
     camera.dive = null
     diveCam.locked = false
     dive.reset()
@@ -870,6 +911,8 @@ async function launch() {
     camera.dive = diveCam
     diveWorld = startDive(vessel.heading)
     diveOrigin = { x: vessel.position.x, z: vessel.position.z }
+    diveSeen.clear()
+    diveLoads = 0
     whaleSeen = false
     pressureCardShown = false
     riverWas = false
@@ -887,6 +930,7 @@ async function launch() {
     toast.push({ id: 'dive', kind: 'info', text: t(controls.touchActive && controls.style === 'lever' ? 'dive.down.lever' : 'dive.down'), duration: 5200 })
   }
   function leaveDeep() {
+    closeDiveLife()
     camera.dive = null
     diveCam.locked = false
     sound.submerge(false)
@@ -1734,7 +1778,7 @@ async function launch() {
       distance: progress.distance,
       concepts: conceptsMastered(progress.edu, topics),
       difficulty: store.value.difficulty,
-      biota: biotaList.map((b) => ({ id: b.id, name: b.nama, state: progress.biota[b.id]?.identified ? ('known' as const) : progress.biota[b.id]?.seen ? ('seen' as const) : ('unknown' as const) })),
+      biota: biotaList.map((b) => ({ id: b.id, hint: hintText(b.id), name: b.nama, state: progress.biota[b.id]?.identified ? ('known' as const) : progress.biota[b.id]?.seen ? ('seen' as const) : ('unknown' as const) })),
       teacher: teacherList(),
       teacherExtra: teacherExtra(),
       notebook: notebookView(),
@@ -2196,6 +2240,7 @@ async function launch() {
         floor: dive.submerged && diveWorld && Number.isFinite(diveGap()) ? Math.max(0, Math.round(diveGap())) : null,
         sonar: sonarAllowed(),
         photo: dive.submerged ? { on: photoMode, hint: t('photo.hint') } : null,
+        life: dive.submerged && lifeInfo ? liveLife(lifeInfo) : null,
         census: censusView(),
       },
     })

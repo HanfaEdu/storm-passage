@@ -155,6 +155,32 @@ Semua mode membuat `MissionDef` biasa; `scripts/bot.mjs` (bot yang sama dengan `
 - Simpanan baru `Progress.after` (harian, remix, ahli, latihan, penghitung soal hitungan); simpanan lama terbaca kosong dan mode terkunci sampai Bab 4 selesai (`test/after.test.mjs`).
 - Bot diubah sedikit agar sesuai pemain nyata: memakai mesin saat tinggal profil sonar di laut berangin, dan untuk 140 m terakhir menuju rakit. Hasil `bench:balance` untuk 16 misi tidak berubah (Mudah 16/16 dalam par, Normal 15/16, Sulit 15/16 untuk pilot mahir).
 
+### 13F: biota lebih ramai saat menyelam
+
+`npm run bench:biota` (`scripts/biota-census.mjs`): 20 dasar laut, tiap dasar diselami lurus 1 km ke arah berbeda (sudut emas), biota dimuat ulang tiap 100 m seperti `refreshLife`. "Jenis hewan bergerak" menghitung jenis berbentuk ikan, penyu, pari, ubur-ubur, cumi-cumi, dan mamalia yang tampil di titik itu. Angka sebelum (kode 13E, `BIOTA_ROOT=<salinan main>`):
+
+| Tingkat grafis | Jenis tampil | Jenis di sekitar | Jenis hewan bergerak/titik | Titik <3 hewan | Instance | Jenis terlihat | Sisik | Hijau | Dugong |
+|---|---|---|---|---|---|---|---|---|---|
+| Sangat Hemat | 4.0 | 17.3 | 1.1 | 98% | 368 | 21/25 | 0/20 | 3/20 | 5/20 |
+| Hemat | 5.0 | 17.3 | 1.6 | 86% | 425 | 23/25 | 1/20 | 4/20 | 5/20 |
+| Sedang | 6.0 | 17.3 | 2.0 | 69% | 459 | 23/25 | 2/20 | 7/20 | 5/20 |
+| Tinggi | 6.0 | 17.3 | 2.0 | 69% | 461 | 23/25 | 2/20 | 7/20 | 5/20 |
+
+Sesudah (13F):
+
+| Tingkat grafis | Jenis tampil | Jenis di sekitar | Jenis hewan bergerak/titik | Titik <3 hewan | Instance | Jenis terlihat | Sisik | Hijau | Dugong |
+|---|---|---|---|---|---|---|---|---|---|
+| Sangat Hemat | 8.0 | 21.8 | 5.0 | 0% | 122 | 24/25 | 11/20 | 20/20 | 10/20 |
+| Hemat | 10.0 | 21.8 | 6.7 | 0% | 167 | 24/25 | 12/20 | 20/20 | 11/20 |
+| Sedang | 12.0 | 21.8 | 7.5 | 0% | 278 | 24/25 | 13/20 | 20/20 | 15/20 |
+| Tinggi | 12.0 | 21.8 | 7.5 | 0% | 316 | 24/25 | 13/20 | 20/20 | 15/20 |
+
+- `activeKinds` diganti `selectLife(spawns, budget)` (murni, `src/world/reef.ts`): minimal satu hewan besar, kawanan ≥ 25 %, jenis diam ≤ 45 % selama masih ada jenis lain di dekat, lalu anggaran instance (`kinds` 8/10/12/12, `instances` 160/260/400/600, `perShape` 80/120/160/200, `schools` 2/3/4/5) yang mengurangi **jumlah per jenis** (karang, kawanan), bukan jenisnya. Petak sensus (kakatua) tetap utuh dan tidak dikurangi.
+- Peluang jenis memakai `rarityChance` sekali (dulu dikalikan dua kali), dikalikan afinitas habitat (penyu sisik: terumbu sehat; dugong dan penyu hijau: padang lamun; pari manta dan hiu paus: laut terbuka), ditambah **penjamin** `Progress.biotaMiss`: +15 % tiap penyelaman (minimal 3 pemuatan, ±200 m) tanpa jenis itu, maksimal 6 kali, kembali 0 begitu terlihat. Lemparan acak tiap kandidat tetap diambil, jadi keberuntungan tidak menggeser posisi hewan lain (`test/life.test.mjs`).
+- Ikan lentera: malam (`calm`: Bintang Penunjuk, Sensus Terumbu, Sungai Dasar, Palung, dan Remix malam) kawanan 24 ekor bercahaya di 10–40 m; siang hanya 6 ekor redup di dasar > 50 m. Cahaya dibuat di shader `biota-view` (atribut `glow` per instance).
+- HUD selam: "🐠 n jenis · m belum tercatat" (jenis yang tampil dalam 150 m) dan titik kuning kecil di radar untuk yang belum tercatat; tombol Aksi utama berbunyi "Foto Biota"; Jurnal menampilkan "Tercatat n/25" dan petunjuk tempat mencari tiap jenis yang belum tercatat (nama tetap disembunyikan).
+- `bench:quality` scenario `dive` (potato, 20 detik): 60,0 fps sebelum dan sesudah di mesin ini; **angka ini tidak membedakan** karena adegan selam di software GL selalu secepat vsync. Ukuran yang lebih berguna di dekat titik muat: panggilan gambar 16 → 18 dan segitiga 15,1 rb → 17,5 rb (potato), hewan 2 jenis/13 instance → 5 jenis/19 instance dalam 120 m.
+
 ## 7. Ukuran dan kinerja (12G)
 
 - `dist/index.html`: **2.200,38 kB** (gzip 1.178,39 kB; 1 kB = 1000 byte) = 2,10 MiB. Sasaran "≤ 2,2 MB" tercapai bila MB = MiB, dan **pas di batas** bila MB = 1.000.000 byte (lebih 0,4 kB). 12G tidak menambah aset; sejak 12E ukuran naik hanya dari kode dan teks.
@@ -166,6 +192,9 @@ Semua mode membuat `MissionDef` biasa; `scripts/bot.mjs` (bot yang sama dengan `
 - 13E: bagian selam dan sonar pada Pelayaran Harian diuji bot dengan kecepatan yang diasumsikan (sama dengan misi kampanye); sensus dan paus di dalamnya belum dimainkan manusia.
 - 13E: "siang/malam" pada Remix berarti langit badai atau langit bersih berbintang (belum ada siklus hari sungguhan).
 
+- 13F: **siluet paus 5 % di misi lain tidak dibuat**: paus sudah ada di setiap penyelaman (mengorbit; kapal berhenti 9 m darinya; misi Jejak Paus butuh ≤ 14 m), jadi aturan "tak bisa didekati < 30 m" tidak dapat diberlakukan tanpa merusak misi itu. Pertanyaan Buku Catatan "kenapa ikan lentera dekat permukaan pada malam hari" juga belum dibuat.
+- 13F: rata-rata 12 jenis di Sedang/Tinggi tercapai (11,99 pada satu titik palung, karena laut terbuka hanya memuat 10 jenis); angka frame di HP sungguhan belum diukur.
+- 13F: penyu hijau terlihat di 20 dari 20 penyelaman (jenis "jarang" yang hidup di tiga habitat); sasaran ≥ 5/20 untuk tiga jenis tercapai, tetapi penyu hijau jadi biasa.
 - Belum diuji di HP sungguhan dan bersama siswa (bagian 1 dan 5).
 - Dari rencana Fase 12 yang belum dibuat: lumba-lumba pemandu, ROV/biota berpendar/ventilasi hidrotermal, siklus penuh buku catatan di Sungai Dasar, klakson berarah dan baling-baling angin di Kabut Malam, titik radar kapal hantu.
 - Misi **Sungai Dasar**: penyelesaiannya (soal "urutkan" setelah naik) hanya diuji lewat tes unit; uji otomatis di peramban berhenti di kartu itu.

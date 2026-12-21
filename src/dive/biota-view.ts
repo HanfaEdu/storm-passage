@@ -144,11 +144,15 @@ const vertex = `
   attribute vec3 shade;
   attribute vec3 tint;
   attribute vec2 motion; // phase, wobble amount
+  attribute float glow; // 13F: lantern fish shine (0 = not at all)
   uniform float uTime;
   uniform float uSwim;
-  varying vec3 vWorld, vNormal, vColor;
+  varying vec3 vWorld, vNormal, vColor, vLocal;
+  varying float vGlow;
   void main() {
     vec3 p = position;
+    vLocal = position;
+    vGlow = glow;
     // Tail and edge wobble: grows away from the middle along z (fish), x (wings), y (bells).
     float w = motion.y;
     p.x += sin(uTime * 7. + motion.x + p.z * 4.) * 0.08 * w * max(0., -p.z);
@@ -161,11 +165,16 @@ const vertex = `
   }`
 
 const fragment = (fogChunk: string) => `
-  varying vec3 vNormal, vColor;
+  varying vec3 vNormal, vColor, vLocal;
+  varying float vGlow;
   ${fogChunk}
   void main() {
     float lit = .4 + .6 * max(dot(normalize(vNormal), normalize(vec3(.2, 1., .3))), 0.);
-    gl_FragColor = vec4(fogged(vColor * lit), 1.);
+    vec3 col = vColor * lit;
+    // 13F: a row of light organs along the belly, and a faint glow all over; it is added after the light, so it shines in the dark.
+    float organs = step(.62, fract(vLocal.z * 8.)) * (1. - smoothstep(-.05, .12, vLocal.y + .12));
+    col += vGlow * (vec3(.1, .35, .4) * .5 + vec3(.5, 1., .9) * organs * 1.4);
+    gl_FragColor = vec4(fogged(col), 1.);
   }`
 
 interface Entity {
@@ -198,6 +207,7 @@ export class BiotaView {
   private material: ShaderMaterial
   private tints = new Map<string, InstancedBufferAttribute>()
   private motions = new Map<string, InstancedBufferAttribute>()
+  private glows = new Map<string, InstancedBufferAttribute>()
 
   constructor(private scene: Scene, uniforms: Record<string, { value: unknown }>, fogChunk: string) {
     this.material = new ShaderMaterial({ uniforms: { ...uniforms, uSwim: { value: 1 } }, vertexShader: vertex, fragmentShader: fragment(fogChunk), side: DoubleSide })
@@ -218,6 +228,9 @@ export class BiotaView {
       const motion = new InstancedBufferAttribute(new Float32Array(capacity * 2), 2)
       g.setAttribute('tint', tint)
       g.setAttribute('motion', motion)
+      const glow = new InstancedBufferAttribute(new Float32Array(capacity), 1)
+      g.setAttribute('glow', glow)
+      this.glows.set(key, glow)
       this.tints.set(key, tint)
       this.motions.set(key, motion)
       this.meshes.set(key, mesh)
@@ -269,12 +282,14 @@ export class BiotaView {
       this.entities.push(e)
       const tint = this.tints.get(shape)!
       const motion = this.motions.get(shape)!
+      const glow = this.glows.get(shape)!
       for (let i = 0; i < n; i++) {
         const k = (have + i) * 3
         const v = 0.9 + 0.2 * rand()
         tint.array[k] = color[0] * v
         tint.array[k + 1] = color[1] * v
         tint.array[k + 2] = color[2] * v
+        glow.array[have + i] = s.glow ?? 0
         motion.array[(have + i) * 2] = rand() * 6.28
         motion.array[(have + i) * 2 + 1] = shape === 'ikan' || shape === 'pari' || shape === 'ubur' ? 1 : 0
       }
@@ -283,6 +298,7 @@ export class BiotaView {
       mesh.count = used.get(shape) ?? 0
       this.tints.get(shape)!.needsUpdate = true
       this.motions.get(shape)!.needsUpdate = true
+      this.glows.get(shape)!.needsUpdate = true
       mesh.instanceMatrix.needsUpdate = true
     }
     if (this.clouds) {

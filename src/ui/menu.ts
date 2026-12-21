@@ -166,7 +166,7 @@ export interface MenuData {
   concepts?: { mastered: number; total: number }
   difficulty?: Difficulty
   /** The Sea Encyclopedia (12C4): every animal with what the student has done with it. */
-  biota?: { id: string; name: string; state: 'unknown' | 'seen' | 'known' }[]
+  biota?: { id: string; name: string; state: 'unknown' | 'seen' | 'known'; /** 13F: where to look for it (shown while it is not logged). */ hint?: string }[]
   /** Empty unless teacher mode is on. */
   teacher: TeacherTopic[]
   teacherExtra?: TeacherExtra
@@ -460,6 +460,15 @@ export class Menu {
           grid.append(item)
         }
         grid.append(button(t('web.button'), () => this.act.showWeb(), { id: 'bio-web' }))
+        // 13F: where to look for the kinds that are not logged yet (the names stay hidden).
+        const missing = biota.filter((b) => b.state !== 'known' && b.hint)
+        if (missing.length) {
+          add(el('h3', 'sub', t('bio.hints')))
+          const list = add(el('ul', 'objectives bio-hints'))
+          const groups = new Map<string, number>()
+          for (const b of missing) groups.set(b.hint!, (groups.get(b.hint!) ?? 0) + 1)
+          for (const [hint, n] of groups) list.append(el('li', undefined, n > 1 ? `? ×${n} — ${hint}` : `? — ${hint}`))
+        }
       }
       if (notebook) add(this.notebookPage(notebook))
       add(button(t('missions.back'), () => this.flow.back(), { id: 'journal-back' }))

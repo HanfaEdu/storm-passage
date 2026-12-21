@@ -3,7 +3,7 @@ import { radarPoint } from '../game/nav.ts'
 export interface RadarItem {
   x: number
   z: number
-  kind: 'goal' | 'next' | 'done' | 'creature' | 'hazard' | 'kit' | 'reef'
+  kind: 'goal' | 'next' | 'done' | 'creature' | 'hazard' | 'kit' | 'reef' | 'life'
   /** The letter beside a reef plot's ring. */
   label?: string
   /** A reef plot whose census is done: drawn faint. */
@@ -61,7 +61,7 @@ export class Radar {
       const b = radarPoint(item.x - boatX, item.z - boatZ, heading, this.range)
       const x = mid + b.x * rim
       const y = mid + b.y * rim
-      const r = (item.kind === 'goal' ? 4.5 : 3.2) * this.ratio
+      const r = (item.kind === 'goal' ? 4.5 : item.kind === 'life' ? 2.4 : 3.2) * this.ratio
       if (item.kind === 'reef') {
         // A ring with its letter: a reef plot to dive on (13-0).
         g.strokeStyle = item.faint ? '#7fe0d060' : '#7fe0d0'
@@ -89,7 +89,9 @@ export class Radar {
                 ? '#ff7a3dd0'
                 : item.kind === 'kit'
                   ? '#6fe39a'
-                  : '#7fd8ffa0'
+                  : item.kind === 'life'
+                    ? '#ffe9a8e0'
+                    : '#7fd8ffa0'
       g.beginPath()
       if (item.kind === 'goal' || item.kind === 'next') {
         g.moveTo(x, y - r)
