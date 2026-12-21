@@ -2,7 +2,7 @@
 // the numbers are for comparing levels with each other, not for real devices).
 // Usage: node scripts/quality-bench.mjs [seconds] [levels] [scenario]   (needs `npm run build` first)
 //   levels    comma list of potato,low,medium,high (default: all four)
-//   scenario  "free" (free roam, default) or "mission" (campaign Mission 1 under way: wind, sail, HUD)
+//   scenario  "free" (free roam, default), "mission" (campaign Mission 1 under way: wind, sail, HUD) or "dive" (free roam, under water over the shelf with sea life: 13F)
 //   BENCH_MISSION=<mission id> picks another mission for the "mission" scenario (started through the debug hook; default lepas-tambat via the menu; jalur-suar has the reef field).
 //   BENCH_PHENO=<k> speeds up the phenomena clock (tembok-air has a waterspout; k=12 keeps it up for most of a 25 s run).
 //   BENCH_DIST=<path to an index.html> measures another build, e.g. the one before a change.
@@ -30,8 +30,15 @@ for (const level of levels) {
   if (process.env.BENCH_LEVEL)
     await context.addInitScript((level) => localStorage.setItem('storm-passage.settings', JSON.stringify({ difficulty: level })), process.env.BENCH_LEVEL)
   const page = await context.newPage()
-  await page.goto(pathToFileURL(file) + `?quality=${level}&lightning=off&event=off${scenario === 'mission' ? '&debug=1' : ''}`)
+  await page.goto(pathToFileURL(file) + `?quality=${level}&lightning=off&event=off${scenario === 'mission' || scenario === 'dive' ? '&debug=1' : ''}`)
   await page.waitForSelector('#loading', { state: 'detached', timeout: 120000 })
+  if (scenario === 'dive') {
+    await page.click('#menu-free')
+    await page.waitForSelector('#dive-button:not([hidden])')
+    await page.evaluate(() => window.stormPassage.forceDive())
+    await page.waitForFunction(() => window.stormPassage.diveState().phase === 'under', null, { timeout: 120000 })
+    await page.evaluate(() => window.stormPassage.diveTo(0, 0, 0))
+  }
   if (scenario === 'mission') {
     // Start Mission 1 the way a player does, then let the boat sail on its own (no input: autopilot cruise).
     if (process.env.BENCH_MISSION) await page.evaluate((id) => window.stormPassage.flow.launch(id), process.env.BENCH_MISSION)

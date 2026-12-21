@@ -12,6 +12,7 @@
     "check:layout": "npm run build && node scripts/layout-check.mjs",
     "check:touch": "npm run build && node scripts/touch-check.mjs",
     "bench:quality": "npm run build && node scripts/quality-bench.mjs",
+    "bench:biota": "node --experimental-strip-types scripts/biota-census.mjs",
     "bench:balance": "node --experimental-strip-types scripts/balance.mjs",
     "check:shot": "npm run build && node scripts/shot-check.mjs"
   },

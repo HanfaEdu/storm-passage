@@ -2,8 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { biota, biotaById, checkBiota, eatenBy, identify, keyStep, photoResult, scares, validChain } from '../src/edu/biota.ts'
 import { makeSchool, spread, stepSchool, defaultRules } from '../src/world/schools.ts'
-import { activeKinds, cellSize, insidePatch, patchInCell, reefFish, shapeOf, spawnsAround, spawnsInCell } from '../src/world/reef.ts'
+import { selectLife, cellSize, insidePatch, patchInCell, reefFish, shapeOf, spawnsAround, spawnsInCell } from '../src/world/reef.ts'
 import { depthAt, makeFloor } from '../src/world/seafloor.ts'
+import { lifeBudget, presets } from '../src/game/quality.ts'
 
 test('Biota: the data is sound and every animal is reached by exactly one path of 2-4 questions', () => {
   assert.deepEqual(checkBiota(), [])
@@ -96,11 +97,11 @@ test('Reef: a healthy reef has more fish than a bleached one; spawns are repeata
       assert.ok(s.y <= -1.2, `${s.id} above water`)
       assert.ok(shapeOf[s.id], s.id)
       assert.ok(-s.y <= d(s.x, s.z) + 1e-6 + 0.01, `${s.id} below the floor`)
+      if (s.id === 'ikan-lentera') assert.ok(d(s.x, s.z) > 50 && -s.y >= 45, 'by day lantern fish stay on the deepest floor')
     }
   }
   assert.ok(patches > 5, `patches ${patches}`)
   for (const id of ['karang', 'ikan-badut', 'lamun', 'ikan-kakatua', 'ubur-ubur', 'fitoplankton']) assert.ok(seen.has(id), `${id} never spawns`)
-  assert.ok(!seen.has('ikan-lentera'), 'the dark-zone fish waits for the ROV')
 })
 
 test('Reef: mission patches replace chance ones and active kinds are capped', () => {
@@ -111,9 +112,9 @@ test('Reef: mission patches replace chance ones and active kinds are capped', ()
   const kakatua = around.filter((s) => s.id === 'ikan-kakatua')
   assert.ok(kakatua.length >= 1)
   assert.equal(kakatua.find((s) => s.patch?.health === 'memutih')?.n, reefFish('memutih'))
-  const capped = activeKinds(around)
-  assert.ok(new Set(capped.map((s) => s.id)).size <= 6)
-  assert.ok(capped.length > 0 && capped[0] === around[0])
+  const capped = selectLife(around, lifeBudget(presets.potato))
+  assert.ok(new Set(capped.map((s) => s.id)).size <= presets.potato.kinds)
+  assert.ok(capped.length > 0 && capped.some((s) => s.id === 'ikan-kakatua'))
   assert.ok(cellSize > 0)
 })
 

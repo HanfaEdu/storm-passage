@@ -1,6 +1,7 @@
 // Mission progress: what is unlocked, the best result per mission, a journal.
 // Pure logic plus storage helpers that never throw.
 import type { BiotaRecord } from '../edu/biota.ts'
+import { pityMax } from '../world/reef.ts'
 import { sanitizeNotebook, type Entry } from '../edu/notebook.ts'
 import { emptyAfter, sanitizeAfter, type AfterState } from './after-state.ts'
 import { clampCoins } from './coins.ts'
@@ -50,6 +51,8 @@ export interface Progress {
   seen: Record<string, number>
   /** 13C: how many runs have been started; with `seen` it tells which questions are fresh. */
   run: number
+  /** 13F: dives in a row without meeting this kind of sea life (0 is not stored); each one raises its chance a little (pity). */
+  biotaMiss: Record<string, number>
   /** 13E: what was done after the campaign: daily voyages, remixes, practice, expert runs. */
   after: AfterState
 }
@@ -65,7 +68,7 @@ export const campaignVersion = 2
 export const progressKey = 'storm-passage.progress'
 
 export function emptyProgress(): Progress {
-  return { unlocked: 1, best: {}, journal: [], distance: 0, edu: {}, nature: [], biota: {}, bestCombo: 0, notebook: [], coins: 0, upgrades: noUpgrades(), cosmetics: defaultLook(), order: campaignVersion, seen: {}, run: 0, after: emptyAfter() }
+  return { unlocked: 1, best: {}, journal: [], distance: 0, edu: {}, nature: [], biota: {}, bestCombo: 0, notebook: [], coins: 0, upgrades: noUpgrades(), cosmetics: defaultLook(), order: campaignVersion, seen: {}, run: 0, after: emptyAfter(), biotaMiss: {} }
 }
 
 export function sanitizeProgress(raw: unknown): Progress {
@@ -121,6 +124,13 @@ export function sanitizeProgress(raw: unknown): Progress {
     }
   }
   out.after = sanitizeAfter(o.after)
+  if (o.biotaMiss && typeof o.biotaMiss === 'object') {
+    for (const [id, value] of Object.entries(o.biotaMiss as Record<string, unknown>)) {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 1) continue
+      out.biotaMiss[id.slice(0, 40)] = Math.min(pityMax, Math.floor(value))
+      if (Object.keys(out.biotaMiss).length >= 60) break
+    }
+  }
   if (Array.isArray(o.nature)) out.nature = o.nature.filter((e): e is string => typeof e === 'string').slice(0, 50)
   out.notebook = sanitizeNotebook(o.notebook)
   out.coins = clampCoins(o.coins)
@@ -183,6 +193,7 @@ export function recordResult(
     seen: p.seen,
     run: p.run,
     after: p.after,
+    biotaMiss: p.biotaMiss,
   }
 }
 
@@ -252,6 +263,24 @@ export function recordPhoto(p: Progress, id: string, quality: 'biasa' | 'bagus',
 export function recordIdentified(p: Progress, id: string): Progress {
   const old = p.biota[id]
   return { ...p, biota: { ...p.biota, [id]: { ...(old ?? { photos: 0 }), seen: true, identified: true } as BiotaRecord } }
+}
+
+/** Dives shorter than this many life loads (every 100 m) do not count for the pity of 13F. */
+export const minDiveLoads = 3
+
+/**
+ * A dive ended (13F): kinds of `ids` that were on screen at some point lose their miss count, the others gain one (at most `pityMax`).
+ * Short dives change nothing, so that a quick dip does not make every rare animal likelier.
+ */
+export function recordDive(p: Progress, ids: readonly string[], seen: ReadonlySet<string>, loads: number): Progress {
+  if (loads < minDiveLoads) return p
+  const biotaMiss: Record<string, number> = {}
+  for (const id of ids) {
+    if (seen.has(id)) continue
+    const n = Math.min(pityMax, (p.biotaMiss[id] ?? 0) + 1)
+    biotaMiss[id] = n
+  }
+  return { ...p, biotaMiss }
 }
 
 /** Biota identified so far. */

@@ -84,6 +84,8 @@ export interface HudState {
     sonar?: boolean
     /** Photo button (12C4): shown while under water; `on` is photo mode. */
     photo?: { on: boolean; hint: string } | null
+    /** 13F: kinds of sea life in the nine cells around, how many are not logged yet, and where the nearest of those are (radar dots). */
+    life?: { kinds: number; unrecorded: number; dots: { x: number; z: number }[] } | null
     /** The reef census counter (12C4), or null when none is running. */
     census?: { mode: 'offer' | 'run'; title: string; start: string; count: number; left: number; ready?: boolean } | null
   }
@@ -144,6 +146,7 @@ export class Hud {
   private readonly speed = document.getElementById('speed-value')!
   private readonly leverSpeed = document.getElementById('lever-speed')!
   private readonly diveFloor = document.getElementById('dive-floor')!
+  private readonly diveLife = document.getElementById('dive-life')!
   private readonly throttle = document.getElementById('throttle-fill')!
   private readonly hull = document.getElementById('hull')!
   private readonly bars = document.getElementById('bars')!
@@ -340,6 +343,14 @@ export class Hud {
     }
     // 13A: how far the sea floor is, with a warning inside 3 m.
     const floor = under ? (d.floor ?? null) : null
+    const life = under ? d.life ?? null : null
+    this.diveLife.hidden = life === null
+    if (life) {
+      this.set('life', `${life.kinds}|${life.unrecorded}`, () => {
+        this.diveLife.textContent = t(life.unrecorded > 0 ? 'life.around.new' : 'life.around', { n: life.kinds, m: life.unrecorded })
+        this.diveLife.dataset.new = String(life.unrecorded > 0)
+      })
+    }
     this.diveFloor.hidden = floor === null
     if (floor !== null) {
       this.set('floor', String(floor), () => {
@@ -402,6 +413,7 @@ export class Hud {
     for (const h of s.hazards ?? []) items.push({ x: h.x, z: h.z, kind: 'hazard' })
     for (const k of s.kits ?? []) items.push({ x: k.x, z: k.z, kind: 'kit' })
     if (s.creature) items.push({ x: s.creature.x, z: s.creature.z, kind: 'creature' })
+    for (const dot of s.dive.life?.dots ?? []) items.push({ x: dot.x, z: dot.z, kind: 'life' })
     this.radar.draw(boat.x, boat.z, boat.heading, items)
   }
 
